@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>配送列表 · 华医汇宇智能营养诊疗系统</title>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/delivery.css" />
+  </head>
+  <body data-page="delivery-list">
+    <div id="page-root">
+      <section class="hy-panel">
+        <div class="hy-panel__body is-padded">
+          <div class="filters">
+            <div id="f-execFrom" data-hy-date data-placeholder="执行起" data-value="2026-12-07" style="width: 140px"></div>
+            <span class="sep">至</span>
+            <div id="f-execTo" data-hy-date data-placeholder="执行止" data-value="2026-12-07" style="width: 140px"></div>
+            <div
+              id="f-dept"
+              data-hy-select
+              data-placeholder="科室"
+              data-options='[{"label":"内分泌科","value":"内分泌科"},{"label":"普外科","value":"普外科"},{"label":"ICU","value":"ICU"},{"label":"产科","value":"产科"},{"label":"肿瘤科","value":"肿瘤科"},{"label":"肾内科","value":"肾内科"},{"label":"老年科","value":"老年科"}]'
+              style="width: 140px"
+            ></div>
+            <div
+              id="f-ward"
+              data-hy-select
+              data-placeholder="病区"
+              data-options='[{"label":"内分泌一区","value":"内分泌一区"},{"label":"外科一区","value":"外科一区"},{"label":"外科二区","value":"外科二区"},{"label":"重症监护","value":"重症监护"},{"label":"产科一区","value":"产科一区"},{"label":"肿瘤三区","value":"肿瘤三区"},{"label":"内科一区","value":"内科一区"},{"label":"老年病区","value":"老年病区"}]'
+              style="width: 140px"
+            ></div>
+            <label class="hy-input" style="width: 120px"><input id="f-name" placeholder="姓名" /></label>
+            <label class="hy-input" style="width: 150px"><input id="f-hospNo" placeholder="住院/门诊号" /></label>
+            <label class="hy-input" style="width: 160px"><input id="f-product" placeholder="商品内容" /></label>
+            <div
+              id="f-orderType"
+              data-hy-select
+              data-placeholder="订单类型"
+              data-options='[{"label":"预包装","value":"预包装"},{"label":"配制","value":"配制"}]'
+              style="width: 120px"
+            ></div>
+            <button type="button" class="hy-btn hy-btn--primary" id="btn-search">查询</button>
+            <button type="button" class="hy-btn hy-btn--ghost" id="btn-reset">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="hy-panel">
+        <div class="hy-panel__header del-list-header">
+          <div class="del-list-header__main">
+            <h3 class="hy-panel__title">配送列表</h3>
+            <div class="del-toolbar-actions">
+              <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" id="btn-create-wo">创建配送工单</button>
+              <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" id="btn-confirm">配送确定</button>
+              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-print-label">打印标签</button>
+              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-print-list">打印配送清单</button>
+            </div>
+          </div>
+          <div class="stats">
+            <button type="button" class="stat" data-status="">全部 <b id="stat-total">0</b></button>
+            <button type="button" class="stat high" data-status="pending">待配送 <b id="stat-pending">0</b></button>
+            <button type="button" class="stat mid" data-status="delivering">配送中 <b id="stat-delivering">0</b></button>
+            <button type="button" class="stat low" data-status="done">已配送 <b id="stat-done">0</b></button>
+            <span class="stat-tip">商品合计 <span id="stat-qty">0</span> 件</span>
+          </div>
+        </div>
+        <div class="hy-panel__body">
+          <div class="hy-table-wrap">
+            <table class="hy-table">
+              <thead>
+                <tr>
+                  <th style="width: 44px">
+                    <label class="hy-checkbox hy-checkbox--solo"
+                      ><input type="checkbox" id="chk-all" /><span class="hy-checkbox__box"></span
+                    ></label>
+                  </th>
+                  <th style="width: 80px">订单类型</th>
+                  <th style="width: 72px">院区</th>
+                  <th style="width: 100px">执行日期</th>
+                  <th style="width: 96px">配送要求</th>
+                  <th style="width: 80px">配送时间</th>
+                  <th style="width: 120px">执行餐次</th>
+                  <th style="min-width: 180px">商品内容</th>
+                  <th style="width: 56px">制剂</th>
+                  <th style="width: 72px">液量</th>
+                  <th style="width: 120px">住院/门诊号</th>
+                  <th style="width: 160px">患者信息</th>
+                  <th style="width: 90px">科室</th>
+                  <th style="width: 100px">病区</th>
+                  <th style="width: 120px">数量</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-prev">上一页</button>
+            <span id="pager-text" style="margin: 0 8px">共 0 条</span>
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-next">下一页</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="js/icons.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/hy-widgets.js"></script>
+    <script src="js/mock-inpatients.js"></script>
+    <script src="js/mock-delivery.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/delivery-list.js"></script>
+  </body>
+</html>

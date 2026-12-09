@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UI 组件库 · 华医汇宇智能营养诊疗系统</title>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/components.css" />
+  </head>
+  <body data-page="ui-kit">
+    <div id="page-root">
+      <section class="hy-panel">
+        <div class="hy-panel__header"><h3 class="hy-panel__title">主题与基础控件</h3></div>
+        <div class="hy-panel__body is-padded">
+          <p style="margin-bottom: 12px; font-size: 13px; color: var(--hy-color-text-secondary)">
+            主题色 <code>#00A478</code>。纯 HTML 交付，公共样式在 <code>css/components.css</code>。
+          </p>
+          <div class="filters">
+            <button type="button" class="hy-btn hy-btn--primary">主按钮</button>
+            <button type="button" class="hy-btn hy-btn--secondary">次按钮</button>
+            <button type="button" class="hy-btn hy-btn--ghost">描边按钮</button>
+            <button type="button" class="hy-btn hy-btn--link">文字按钮</button>
+            <button type="button" class="hy-btn hy-btn--danger">危险按钮</button>
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--danger">危险描边</button>
+            <button type="button" class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm">删除</button>
+            <button type="button" class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm">停止</button>
+            <button type="button" class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm">作废</button>
+            <button type="button" class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm">移除</button>
+            <button type="button" class="hy-btn hy-btn--primary hy-btn--icon" aria-label="添加" id="kit-plus-md"></button>
+            <button type="button" class="hy-btn hy-btn--primary hy-btn--icon hy-btn--sm" aria-label="添加" id="kit-plus-sm"></button>
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--icon hy-btn--sm" aria-label="添加" id="kit-plus-ghost"></button>
+            <span class="hy-kit-row-demo" style="display:inline-flex;align-items:center;gap:24px;min-width:160px;padding:4px 0;border-bottom:1px solid var(--hy-color-border-light)">
+              <span style="flex:1;font-size:13px">馒头</span>
+              <button type="button" class="hy-btn hy-btn--primary hy-btn--icon hy-btn--sm" aria-label="添加馒头" id="kit-plus-row"></button>
+            </span>
+            <label class="hy-input" style="width: 160px"><input placeholder="请输入姓名" /></label>
+            <div
+              data-hy-select
+              data-placeholder="查询科室"
+              data-options='[{"label":"营养科","value":"营养科"},{"label":"内分泌科","value":"内分泌科"},{"label":"ICU","value":"ICU"}]'
+              style="width: 140px"
+            ></div>
+            <div data-hy-date data-placeholder="入院起" style="width: 140px"></div>
+            <div data-hy-date data-placeholder="入院止" data-value="2026-11-11" style="width: 140px"></div>
+            <label class="hy-checkbox"><input type="checkbox" checked /><span class="hy-checkbox__box"></span>仅关注</label>
+            <label class="hy-checkbox"><input type="checkbox" /><span class="hy-checkbox__box"></span>明日查房</label>
+            <label class="hy-checkbox"><input type="checkbox" /><span class="hy-checkbox__box"></span>肺炎</label>
+            <label class="hy-checkbox"><input type="checkbox" /><span class="hy-checkbox__box"></span>贫血</label>
+            <span class="hy-tag">默认</span>
+            <span class="hy-tag hy-tag--primary">主题</span>
+            <span class="hy-tag hy-tag--risk-high">高风险</span>
+            <span class="hy-tag hy-tag--risk-mid">中风险</span>
+            <span class="hy-tag hy-tag--risk-low">低风险</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="hy-panel" style="margin-top: 8px">
+        <div class="hy-panel__header"><h3 class="hy-panel__title">表单字段</h3></div>
+        <div class="hy-panel__body is-padded">
+          <div class="hy-field-grid">
+            <label class="hy-field">
+              <span class="hy-field__label">姓名</span>
+              <span class="hy-input hy-input--block"><input placeholder="请输入姓名" /></span>
+            </label>
+            <label class="hy-field">
+              <span class="hy-field__label">身高</span>
+              <span class="hy-input hy-input--block"><input type="number" value="160" /><span class="hy-input__suffix">cm</span></span>
+            </label>
+            <label class="hy-field">
+              <span class="hy-field__label">蛋白质强度</span>
+              <span class="hy-input hy-input--block"><input type="number" step="0.01" value="1.48" /><span class="hy-input__suffix">g/(kg·d)</span></span>
+            </label>
+            <label class="hy-field">
+              <span class="hy-field__label">能量</span>
+              <span class="hy-input hy-input--block"><input type="number" value="2027" /><span class="hy-input__suffix">kcal/d</span></span>
+            </label>
+            <div class="hy-field">
+              <span class="hy-field__label">性别</span>
+              <div
+                data-hy-select
+                data-clearable="false"
+                data-filterable="false"
+                data-placeholder="请选择"
+                data-value="男"
+                data-options='[{"label":"男","value":"男"},{"label":"女","value":"女"}]'
+              ></div>
+            </div>
+            <label class="hy-field">
+              <span class="hy-field__label">只读 BMI</span>
+              <span class="hy-input hy-input--block is-readonly"><input value="22.0" readonly /></span>
+            </label>
+            <label class="hy-field">
+              <span class="hy-field__label">只读 · 带单位</span>
+              <span class="hy-input hy-input--block"><input value="76.02" readonly /><span class="hy-input__suffix">g/d</span></span>
+            </label>
+            <label class="hy-field" style="grid-column: 1 / -1">
+              <span class="hy-field__label">备注</span>
+              <textarea class="hy-textarea" rows="2" placeholder="请输入备注"></textarea>
+            </label>
+          </div>
+          <div class="filters" style="margin-top: 12px">
+            <label class="hy-radio hy-radio--inline"><input type="radio" name="kit-scope" checked /><span class="hy-radio__dot"></span><span class="hy-radio__text">全部</span></label>
+            <label class="hy-radio hy-radio--inline"><input type="radio" name="kit-scope" /><span class="hy-radio__dot"></span><span class="hy-radio__text">当日</span></label>
+            <label class="hy-checkbox"><input type="checkbox" checked /><span class="hy-checkbox__box"></span>早餐</label>
+            <label class="hy-checkbox"><input type="checkbox" /><span class="hy-checkbox__box"></span>午餐</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="hy-panel" style="margin-top: 8px">
+        <div class="hy-panel__header"><h3 class="hy-panel__title">数据表格</h3></div>
+        <div class="hy-panel__body is-padded">
+          <div class="hy-table-wrap" style="max-height: 220px">
+            <table class="hy-table">
+              <thead>
+                <tr>
+                  <th style="width: 120px">姓名</th>
+                  <th style="width: 72px">性别</th>
+                  <th style="width: 72px">年龄</th>
+                  <th>科室</th>
+                  <th style="width: 100px" class="is-num">余额(元)</th>
+                  <th style="width: 88px">风险</th>
+                  <th style="width: 160px">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>张三</td>
+                  <td>男</td>
+                  <td class="is-num">58</td>
+                  <td>内分泌科</td>
+                  <td class="is-num">1280.00</td>
+                  <td><span class="hy-tag hy-tag--risk-high">高风险</span></td>
+                  <td>
+                    <div class="action-cell" id="kit-ops-1"></div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>李四</td>
+                  <td>女</td>
+                  <td class="is-num">42</td>
+                  <td>营养科</td>
+                  <td class="is-num">86.50</td>
+                  <td><span class="hy-tag hy-tag--risk-mid">中风险</span></td>
+                  <td>
+                    <div class="action-cell" id="kit-ops-2"></div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>王五</td>
+                  <td>男</td>
+                  <td class="is-num">-</td>
+                  <td>-</td>
+                  <td class="is-num">-</td>
+                  <td><span class="hy-tag hy-tag--risk-low">低风险</span></td>
+                  <td>
+                    <div class="action-cell" id="kit-ops-3"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="hy-table-wrap" style="margin-top: 12px; max-width: 560px; max-height: 180px">
+            <table class="hy-table hy-table--sticky-ends">
+              <thead>
+                <tr>
+                  <th style="width: 100px">项目</th>
+                  <th style="width: 120px">规格</th>
+                  <th style="width: 90px">用法</th>
+                  <th style="width: 72px">疗程</th>
+                  <th style="width: 100px">餐次</th>
+                  <th style="width: 88px" class="is-num">金额(元)</th>
+                  <th style="width: 140px">开嘱时间</th>
+                  <th style="width: 72px">状态</th>
+                  <th style="width: 140px">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>优博启瑞特医食品整蛋白配方</td>
+                  <td>400g/盒 · 规格说明较长</td>
+                  <td>口服，一日两次，每次22g，温水冲调</td>
+                  <td class="is-num">3</td>
+                  <td>早餐、早点、午餐、晚餐</td>
+                  <td class="is-num">138.00</td>
+                  <td>2026-11-09 09:20:00</td>
+                  <td>已提交</td>
+                  <td><div class="action-cell" id="kit-ops-sticky"></div></td>
+                </tr>
+                <tr>
+                  <td>整蛋白型肠内营养乳剂</td>
+                  <td>2 袋</td>
+                  <td>鼻饲</td>
+                  <td class="is-num">7</td>
+                  <td>随医嘱</td>
+                  <td class="is-num">256.00</td>
+                  <td>2026-11-08 14:05:00</td>
+                  <td>暂存</td>
+                  <td><div class="action-cell" id="kit-ops-sticky-2"></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="hy-panel" style="margin-top: 8px">
+        <div class="hy-panel__header"><h3 class="hy-panel__title">Tooltip / Toast</h3></div>
+        <div class="hy-panel__body is-padded">
+          <div class="filters">
+            <button type="button" class="icon-btn" data-tip="消息通知" style="width:30px;height:30px;border:1px solid var(--hy-color-border);border-radius:6px;background:#fff">
+              <!-- filled by script -->
+            </button>
+            <button type="button" class="hy-btn hy-btn--primary" id="demo-toast-ok">成功 Toast</button>
+            <button type="button" class="hy-btn hy-btn--ghost" id="demo-toast-info">信息 Toast</button>
+            <button type="button" class="hy-btn hy-btn--secondary" id="demo-toast-warn">警告 Toast</button>
+            <button type="button" class="hy-btn hy-btn--ghost" id="demo-toast-err">错误 Toast</button>
+            <button type="button" class="hy-btn hy-btn--danger" id="demo-confirm-void">二次确认·作废</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script src="js/icons.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/hy-widgets.js"></script>
+    <script src="js/shell.js"></script>
+    <script>
+      document.querySelector('.icon-btn[data-tip="消息通知"]').innerHTML = hyIcon('bell', 16)
+      ;['kit-plus-md', 'kit-plus-sm', 'kit-plus-ghost', 'kit-plus-row'].forEach(function (id) {
+        var el = document.getElementById(id)
+        if (el) el.innerHTML = hyIcon('plus', id === 'kit-plus-md' ? 16 : 14)
+      })
+      function fillOps(id, withVoid) {
+        var el = document.getElementById(id)
+        if (!el || !window.HyWidgets) return
+        el.innerHTML =
+          HyWidgets.linkBtn('data-kit-op', 'view', '详情') +
+          HyWidgets.linkBtn('data-kit-op', 'print', '打印') +
+          (withVoid ? HyWidgets.linkBtn('data-kit-op', 'void', '作废') : '')
+      }
+      fillOps('kit-ops-1', true)
+      fillOps('kit-ops-2', true)
+      fillOps('kit-ops-3', false)
+      fillOps('kit-ops-sticky', true)
+      fillOps('kit-ops-sticky-2', true)
+      if (HyWidgets.syncTableCellTips) HyWidgets.syncTableCellTips(document)
+
+      document.getElementById('demo-toast-ok').onclick = function () {
+        HyWidgets.toast('成功关注', 'success')
+      }
+      document.getElementById('demo-toast-info').onclick = function () {
+        HyWidgets.toast('已同步患者信息', 'info')
+      }
+      document.getElementById('demo-toast-warn').onclick = function () {
+        HyWidgets.toast('余额偏低，请注意', 'warning')
+      }
+      document.getElementById('demo-toast-err').onclick = function () {
+        HyWidgets.toast('操作失败，请重试', 'error')
+      }
+      document.getElementById('demo-confirm-void').onclick = function () {
+        HyWidgets.confirmDanger('作废', '该记录', function () {
+          HyWidgets.toast('已作废', 'warning')
+        })
+      }
+      document.body.addEventListener('click', function (e) {
+        var voidBtn = e.target.closest('[data-kit-op="void"]')
+        if (!voidBtn) return
+        HyWidgets.confirmDanger('作废', '该医嘱', function () {
+          HyWidgets.toast('已作废（演示）', 'warning')
+        })
+      })
+    </script>
+  </body>
+</html>

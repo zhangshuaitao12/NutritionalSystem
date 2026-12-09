@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>查房任务 · 华医汇宇智能营养诊疗系统</title>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/rounds.css" />
+  </head>
+  <body data-page="tasks-rounds">
+    <div id="page-root">
+      <section class="hy-panel">
+        <div class="hy-panel__body is-padded">
+          <div class="filters">
+            <label class="hy-input" style="width: 140px"><input id="f-hospNo" placeholder="住院号" /></label>
+            <label class="hy-input" style="width: 120px"><input id="f-name" placeholder="姓名" /></label>
+            <div
+              id="f-dept"
+              data-hy-select
+              data-placeholder="科室"
+              data-options='[{"label":"内分泌科","value":"内分泌科"},{"label":"普外科","value":"普外科"},{"label":"ICU","value":"ICU"},{"label":"产科","value":"产科"},{"label":"肿瘤科","value":"肿瘤科"},{"label":"肾内科","value":"肾内科"},{"label":"老年科","value":"老年科"}]'
+              style="width: 140px"
+            ></div>
+            <label class="hy-input" style="width: 140px"><input id="f-tag" placeholder="院方标识" /></label>
+            <button type="button" class="hy-btn hy-btn--primary" id="btn-search">查询</button>
+            <button type="button" class="hy-btn hy-btn--ghost" id="btn-reset">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="hy-panel">
+        <div class="hy-panel__header">
+          <h3 class="hy-panel__title">查房任务列表</h3>
+          <div class="panel-toolbar">
+            <div class="stats" id="round-stats">
+              <button type="button" class="stat is-active" data-range="today">今日 <b id="stat-today">0</b></button>
+              <button type="button" class="stat" data-range="history">历史 <b id="stat-history">0</b></button>
+              <button type="button" class="stat high" data-range="overdue">逾期 <b id="stat-overdue">0</b></button>
+            </div>
+            <div class="ops">
+              <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" id="btn-add">新增查房任务</button>
+              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-print">打印查房任务清单</button>
+            </div>
+          </div>
+        </div>
+        <div class="hy-panel__body">
+          <div class="hy-table-wrap round-table-wrap">
+            <table class="hy-table hy-table--sticky-ends">
+              <thead>
+                <tr>
+                  <th style="width: 44px">
+                    <label class="hy-checkbox hy-checkbox--solo"
+                      ><input type="checkbox" id="chk-all" /><span class="hy-checkbox__box"></span
+                    ></label>
+                  </th>
+                  <th style="width: 110px">任务日期</th>
+                  <th style="width: 120px">住院号</th>
+                  <th style="width: 160px">患者信息</th>
+                  <th style="width: 90px">科室</th>
+                  <th style="width: 100px">病区</th>
+                  <th style="width: 72px">床号</th>
+                  <th style="width: 160px">最近处方</th>
+                  <th style="width: 180px">上次查房记录</th>
+                  <th style="width: 100px">任务来源</th>
+                  <th style="width: 110px">查房状态</th>
+                  <th style="width: 200px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-prev">上一页</button>
+            <span id="pager-text" style="margin: 0 8px">共 0 条</span>
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-next">下一页</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="js/icons.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/hy-widgets.js"></script>
+    <script src="js/mock-inpatients.js"></script>
+    <script src="js/mock-rounds.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/rounds-tasks.js"></script>
+  </body>
+</html>

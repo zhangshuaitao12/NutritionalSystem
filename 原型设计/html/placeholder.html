@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>占位页 · 华医汇宇智能营养诊疗系统</title>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/components.css" />
+  </head>
+  <body data-page="placeholder">
+    <div id="page-root">
+      <section class="hy-panel">
+        <div class="hy-panel__header">
+          <h3 class="hy-panel__title" id="ph-title">功能占位</h3>
+        </div>
+        <div class="hy-panel__body is-padded">
+          <p style="margin-top: 4px">
+            <a class="hy-btn hy-btn--primary" href="index.html">个人工作台</a>
+            <a class="hy-btn hy-btn--ghost" href="patients-in.html">在院患者</a>
+          </p>
+        </div>
+      </section>
+    </div>
+    <script src="js/icons.js"></script>
+    <script src="js/menu.js"></script>
+    <script>
+      ;(function () {
+        var m = /[?&]title=([^&]*)/.exec(location.search)
+        var title = m ? decodeURIComponent(m[1]) : '功能占位'
+        document.getElementById('ph-title').textContent = title
+        document.title = title + ' · 华医汇宇智能营养诊疗系统'
+        var found = null
+        window.menuGroups.forEach(function (g) {
+          ;(g.children || []).forEach(function (c) {
+            if (c.title === title) found = c.page
+          })
+          if (g.title === title) found = g.page
+        })
+        if (found) document.body.setAttribute('data-page', found)
+      })()
+    </script>
+    <script src="js/shell.js"></script>
+  </body>
+</html>

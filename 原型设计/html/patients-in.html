@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>在院患者 · 华医汇宇智能营养诊疗系统</title>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/components.css" />
+  </head>
+  <body data-page="patients-in">
+    <div id="page-root">
+      <section class="hy-panel">
+        <div class="hy-panel__body is-padded">
+          <div class="filters">
+            <label class="hy-input" style="width: 120px"><input id="f-keyword" placeholder="姓名" /></label>
+            <label class="hy-input" style="width: 140px"><input id="f-hospNo" placeholder="住院号" /></label>
+            <div
+              id="f-dept"
+              data-hy-select
+              data-placeholder="查询科室"
+              data-options='[{"label":"内分泌科","value":"内分泌科"},{"label":"普外科","value":"普外科"},{"label":"ICU","value":"ICU"},{"label":"产科","value":"产科"},{"label":"肿瘤科","value":"肿瘤科"},{"label":"肾内科","value":"肾内科"},{"label":"老年科","value":"老年科"}]'
+              style="width: 140px"
+            ></div>
+            <div
+              id="f-ward"
+              data-hy-select
+              data-placeholder="查询病区"
+              data-options='[{"label":"内分泌一区","value":"内分泌一区"},{"label":"外科一区","value":"外科一区"},{"label":"外科二区","value":"外科二区"},{"label":"重症监护","value":"重症监护"},{"label":"产科一区","value":"产科一区"},{"label":"肿瘤三区","value":"肿瘤三区"},{"label":"内科一区","value":"内科一区"},{"label":"老年病区","value":"老年病区"}]'
+              style="width: 140px"
+            ></div>
+            <div
+              id="f-tag"
+              data-hy-select
+              data-placeholder="查询标签"
+              data-options='[{"label":"糖尿病","value":"糖尿病"},{"label":"术后","value":"术后"},{"label":"ICU","value":"ICU"},{"label":"孕产妇","value":"孕产妇"},{"label":"肿瘤","value":"肿瘤"},{"label":"肾病","value":"肾病"},{"label":"老年","value":"老年"}]'
+              style="width: 130px"
+            ></div>
+            <div
+              id="f-risk"
+              data-hy-select
+              data-placeholder="查询风险"
+              data-options='[{"label":"高风险","value":"high"},{"label":"中风险","value":"mid"},{"label":"低风险/无风险","value":"low"}]'
+              style="width: 130px"
+            ></div>
+            <div
+              id="f-treat"
+              data-hy-select
+              data-placeholder="查询治疗记录"
+              data-options='[{"label":"有肠内医嘱","value":"肠内"},{"label":"有肠外医嘱","value":"肠外"},{"label":"有膳食医嘱","value":"膳食"},{"label":"未开营养医嘱","value":"未开"}]'
+              style="width: 150px"
+            ></div>
+            <div id="f-admitFrom" data-hy-date data-placeholder="入院起" style="width: 140px"></div>
+            <span class="sep">至</span>
+            <div id="f-admitTo" data-hy-date data-placeholder="入院止" style="width: 140px"></div>
+            <label class="hy-checkbox"><input id="f-onlyStar" type="checkbox" /><span class="hy-checkbox__box"></span>仅关注</label>
+            <label class="hy-checkbox"><input id="f-onlyRound" type="checkbox" /><span class="hy-checkbox__box"></span>明日查房</label>
+            <button type="button" class="hy-btn hy-btn--primary" id="btn-search">查询</button>
+            <button type="button" class="hy-btn hy-btn--ghost" id="btn-reset">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="hy-panel">
+        <div class="hy-panel__header">
+          <h3 class="hy-panel__title">在院患者列表</h3>
+          <div class="panel-toolbar">
+            <div class="stats">
+              <button type="button" class="stat" data-risk="">全部 <b id="stat-total">0</b></button>
+              <button type="button" class="stat high" data-risk="high">高风险 <b id="stat-high">0</b></button>
+              <button type="button" class="stat mid" data-risk="mid">中风险 <b id="stat-mid">0</b></button>
+              <button type="button" class="stat low" data-risk="low">低风险 <b id="stat-low">0</b></button>
+              <span class="stat-tip">明日查房计划 <span id="stat-round">0</span> 人</span>
+            </div>
+            <div class="view-switch" role="group" aria-label="视图切换">
+              <button type="button" class="view-switch__btn is-active" data-view="list" data-tip="列表视图" id="btn-view-list"></button>
+              <button type="button" class="view-switch__btn" data-view="card" data-tip="卡片视图" id="btn-view-card"></button>
+            </div>
+          </div>
+        </div>
+        <div class="hy-panel__body">
+          <div class="hy-table-wrap" id="list-view">
+            <table class="hy-table hy-table--sticky-patient">
+              <thead>
+                <tr>
+                  <th style="width: 52px">关注</th>
+                  <th style="width: 118px">住院号</th>
+                  <th style="width: 168px">患者信息</th>
+                  <th style="width: 120px">标签</th>
+                  <th style="width: 88px">余额(元)</th>
+                  <th style="width: 90px">科室</th>
+                  <th style="width: 64px">床号</th>
+                  <th style="width: 150px">营养筛查</th>
+                  <th style="width: 100px">营养会诊</th>
+                  <th style="width: 100px">营养评估</th>
+                  <th style="width: 130px">营养治疗</th>
+                  <th style="width: 130px">检验异常</th>
+                  <th style="width: 90px">查房计划</th>
+                  <th style="width: 100px">入院时间</th>
+                  <th style="width: 200px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+          <div class="patient-card-grid" id="card-view" hidden></div>
+          <div class="pager">
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-prev">上一页</button>
+            <span id="pager-text" style="margin: 0 8px">共 0 条</span>
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-next">下一页</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="js/icons.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/hy-widgets.js"></script>
+    <script src="js/mock-inpatients.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/patients-in.js"></script>
+  </body>
+</html>

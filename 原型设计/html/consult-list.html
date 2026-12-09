@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>会诊列表 · 华医汇宇智能营养诊疗系统</title>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/consult.css" />
+  </head>
+  <body data-page="tasks-consult">
+    <div id="page-root">
+      <section class="hy-panel">
+        <div class="hy-panel__body is-padded">
+          <div class="filters">
+            <div id="f-reqFrom" data-hy-date data-placeholder="请求起" style="width: 140px"></div>
+            <span class="sep">至</span>
+            <div id="f-reqTo" data-hy-date data-placeholder="请求止" style="width: 140px"></div>
+            <div
+              id="f-invited"
+              data-hy-select
+              data-placeholder="被邀科室"
+              data-options='[{"label":"营养科","value":"营养科"}]'
+              style="width: 140px"
+            ></div>
+            <div
+              id="f-status"
+              data-hy-select
+              data-placeholder="会诊状态"
+              data-options='[{"label":"待会诊","value":"pending"},{"label":"已会诊","value":"done"},{"label":"已作废","value":"void"}]'
+              data-value="pending"
+              style="width: 130px"
+            ></div>
+            <label class="hy-input" style="width: 100px"><input id="f-bed" placeholder="床号" /></label>
+            <label class="hy-input" style="width: 140px"><input id="f-tag" placeholder="院方标识" /></label>
+            <label class="hy-input" style="width: 120px"><input id="f-name" placeholder="患者姓名" /></label>
+            <div
+              id="f-reqDept"
+              data-hy-select
+              data-placeholder="请求会诊科室"
+              data-options='[{"label":"内分泌科","value":"内分泌科"},{"label":"普外科","value":"普外科"},{"label":"ICU","value":"ICU"},{"label":"产科","value":"产科"},{"label":"肿瘤科","value":"肿瘤科"},{"label":"肾内科","value":"肾内科"},{"label":"老年科","value":"老年科"}]'
+              style="width: 150px"
+            ></div>
+            <label class="hy-checkbox"
+              ><input id="f-onlyStar" type="checkbox" /><span class="hy-checkbox__box"></span>仅关注</label
+            >
+            <button type="button" class="hy-btn hy-btn--primary" id="btn-search">查询</button>
+            <button type="button" class="hy-btn hy-btn--ghost" id="btn-reset">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="hy-panel">
+        <div class="hy-panel__header">
+          <h3 class="hy-panel__title">会诊患者列表</h3>
+          <div class="panel-toolbar">
+            <div class="stats" id="consult-stats">
+              <button type="button" class="stat is-active" data-status="pending">
+                待会诊 <b id="stat-pending">0</b>
+              </button>
+              <button type="button" class="stat" data-status="done">已会诊 <b id="stat-done">0</b></button>
+              <button type="button" class="stat" data-status="void">已作废 <b id="stat-void">0</b></button>
+              <button type="button" class="stat" data-status="all">全部 <b id="stat-all">0</b></button>
+            </div>
+            <div class="ops">
+              <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" id="btn-sync">同步数据</button>
+              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-print">批量打印</button>
+              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-disease">批量移入专病</button>
+              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-export">导出 Excel</button>
+              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-export-log">导出记录</button>
+            </div>
+          </div>
+        </div>
+        <div class="hy-panel__body">
+          <div class="hy-table-wrap">
+            <table class="hy-table hy-table--sticky-patient">
+              <thead>
+                <tr>
+                  <th style="width: 44px">
+                    <label class="hy-checkbox hy-checkbox--solo"
+                      ><input type="checkbox" id="chk-all" /><span class="hy-checkbox__box"></span
+                    ></label>
+                  </th>
+                  <th style="width: 52px">关注</th>
+                  <th style="width: 118px">住院号</th>
+                  <th style="width: 168px">患者信息</th>
+                  <th style="width: 180px">营养评估</th>
+                  <th style="width: 90px">科室</th>
+                  <th style="width: 100px">病区</th>
+                  <th style="width: 64px">床号</th>
+                  <th style="width: 100px">会诊类型</th>
+                  <th style="width: 110px">请求会诊科室</th>
+                  <th style="width: 100px">请求会诊医生</th>
+                  <th style="width: 90px">会诊状态</th>
+                  <th style="width: 150px">请求时间</th>
+                  <th style="width: 220px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-prev">上一页</button>
+            <span id="pager-text" style="margin: 0 8px">共 0 条</span>
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" id="btn-next">下一页</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="js/icons.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/hy-widgets.js"></script>
+    <script src="js/mock-inpatients.js"></script>
+    <script src="js/mock-consult.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/consult-list.js"></script>
+  </body>
+</html>
