@@ -1468,6 +1468,7 @@
 
     /* 颜色语义对齐列表：常规=secondary，作废/停止=ghost+danger；暂存可编辑续编 */
     var isDraft = ord.status === '暂存'
+    var canCopy = ord.category === '膳食' || ord.category === '肠外' || isEnteralOrderCat(ord.category)
     var ops =
       '<button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" data-thr-back-list>返回</button>' +
       (isDraft
@@ -1492,6 +1493,16 @@
         ? '<button type="button" class="hy-btn hy-btn--ghost hy-btn--danger hy-btn--sm" data-thr-stop="' +
           ord.id +
           '">停止</button>'
+        : '') +
+      (canCopy
+        ? '<button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" data-thr-copy-as="临嘱" data-thr-copy-id="' +
+          ord.id +
+          '">复制为临嘱</button>'
+        : '') +
+      (canCopy && ord.category !== '膳食'
+        ? '<button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" data-thr-copy-as="长嘱" data-thr-copy-id="' +
+          ord.id +
+          '">复制为长嘱</button>'
         : '') +
       '<button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" data-thr-print="' +
       ord.id +
@@ -3901,94 +3912,227 @@
     )
   }
 
+  function anaMacroIntakeCol(ctx) {
+    if (state.anaScope === 'rx') return '处方合计摄入'
+    if (state.anaScope === 'overall') return '总摄入'
+    return (ctx.typeLabel || '肠内') + '合计摄入'
+  }
+
+  /** SVG 环图 + 外侧引线标注（三大营养素供能比） */
+  function renderMacroDonutSvg(items) {
+    var cx = 200
+    var cy = 150
+    var rOut = 72
+    var rIn = 42
+    var labelR = 118
+    var total = items.reduce(function (s, it) {
+      return s + (Number(it.pct) || 0)
+    }, 0)
+    if (!(total > 0)) {
+      return (
+        '<div class="thr-ana-macro__chart thr-ana-macro__chart--empty">' +
+        '<svg viewBox="0 0 400 300" class="thr-ana-macro-svg" aria-hidden="true">' +
+        '<circle cx="' +
+        cx +
+        '" cy="' +
+        cy +
+        '" r="' +
+        rOut +
+        '" fill="none" stroke="var(--hy-color-border-light)" stroke-width="' +
+        (rOut - rIn) +
+        '"/>' +
+        '</svg><span class="thr-ana-macro__empty-tip">暂无供能数据</span></div>'
+      )
+    }
+
+    function polar(deg, r) {
+      var rad = ((deg - 90) * Math.PI) / 180
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) }
+    }
+
+    function arcPath(startDeg, endDeg) {
+      var large = endDeg - startDeg > 180 ? 1 : 0
+      var p0 = polar(startDeg, rOut)
+      var p1 = polar(endDeg, rOut)
+      var p2 = polar(endDeg, rIn)
+      var p3 = polar(startDeg, rIn)
+      return (
+        'M ' +
+        p0.x.toFixed(2) +
+        ' ' +
+        p0.y.toFixed(2) +
+        ' A ' +
+        rOut +
+        ' ' +
+        rOut +
+        ' 0 ' +
+        large +
+        ' 1 ' +
+        p1.x.toFixed(2) +
+        ' ' +
+        p1.y.toFixed(2) +
+        ' L ' +
+        p2.x.toFixed(2) +
+        ' ' +
+        p2.y.toFixed(2) +
+        ' A ' +
+        rIn +
+        ' ' +
+        rIn +
+        ' 0 ' +
+        large +
+        ' 0 ' +
+        p3.x.toFixed(2) +
+        ' ' +
+        p3.y.toFixed(2) +
+        ' Z'
+      )
+    }
+
+    var start = 0
+    var paths = ''
+    var guides = ''
+    items.forEach(function (it) {
+      var pct = Number(it.pct) || 0
+      if (!(pct > 0)) return
+      var sweep = (pct / total) * 360
+      var end = start + sweep
+      var mid = start + sweep / 2
+      paths +=
+        '<path d="' +
+        arcPath(start, end) +
+        '" fill="' +
+        it.color +
+        '" />'
+      var edge = polar(mid, rOut + 4)
+      var midPt = polar(mid, (rOut + labelR) / 2)
+      var lab = polar(mid, labelR)
+      var side = lab.x >= cx ? 1 : -1
+      var elbowX = lab.x + side * 14
+      var textAnchor = side > 0 ? 'start' : 'end'
+      var textX = elbowX + side * 6
+      guides +=
+        '<polyline fill="none" stroke="' +
+        it.color +
+        '" stroke-width="1.2" points="' +
+        edge.x.toFixed(1) +
+        ',' +
+        edge.y.toFixed(1) +
+        ' ' +
+        midPt.x.toFixed(1) +
+        ',' +
+        midPt.y.toFixed(1) +
+        ' ' +
+        elbowX.toFixed(1) +
+        ',' +
+        lab.y.toFixed(1) +
+        '" />' +
+        '<circle cx="' +
+        elbowX.toFixed(1) +
+        '" cy="' +
+        lab.y.toFixed(1) +
+        '" r="2.5" fill="' +
+        it.color +
+        '" />' +
+        '<text class="thr-ana-macro-label" text-anchor="' +
+        textAnchor +
+        '" x="' +
+        textX.toFixed(1) +
+        '" y="' +
+        (lab.y - 6).toFixed(1) +
+        '">' +
+        it.name +
+        '</text>' +
+        '<text class="thr-ana-macro-label thr-ana-macro-label--pct" text-anchor="' +
+        textAnchor +
+        '" x="' +
+        textX.toFixed(1) +
+        '" y="' +
+        (lab.y + 10).toFixed(1) +
+        '">' +
+        pct +
+        '%</text>' +
+        '<text class="thr-ana-macro-label thr-ana-macro-label--kcal" text-anchor="' +
+        textAnchor +
+        '" x="' +
+        textX.toFixed(1) +
+        '" y="' +
+        (lab.y + 24).toFixed(1) +
+        '">' +
+        fmtNum(it.kcal) +
+        ' kcal</text>'
+      start = end
+    })
+
+    return (
+      '<div class="thr-ana-macro__chart">' +
+      '<svg viewBox="0 0 400 300" class="thr-ana-macro-svg" role="img" aria-label="三大营养素供能比">' +
+      paths +
+      guides +
+      '</svg></div>'
+    )
+  }
+
   function renderAnaMacroPanel(ctx) {
     var share = macroEnergyShare(ctx.intake)
-    var t = ctx.fullTargets || ctx.targets || {}
-    var setP = Number(t.proteinRatio) || 15
-    var setF = Number(t.fatRatio) || 25
-    var setC = Number(t.carbRatio) || 55
+    var intake = ctx.intake || {}
+    var col = anaMacroIntakeCol(ctx)
     var items = [
       {
         key: 'protein',
         name: '蛋白质',
-        color: 'var(--hy-chart-protein)',
-        actual: share.protein,
-        set: setP,
+        unit: 'g',
+        grams: round2(Number(intake.protein) || 0),
         kcal: share.proteinKcal,
+        pct: share.protein,
+        color: 'var(--hy-chart-protein)',
       },
       {
         key: 'fat',
         name: '脂肪',
-        color: 'var(--hy-chart-fat)',
-        actual: share.fat,
-        set: setF,
+        unit: 'g',
+        grams: round2(Number(intake.fat) || 0),
         kcal: share.fatKcal,
+        pct: share.fat,
+        color: 'var(--hy-chart-fat)',
       },
       {
         key: 'carb',
         name: '碳水化合物',
-        color: 'var(--hy-chart-carb)',
-        actual: share.carb,
-        set: setC,
+        unit: 'g',
+        grams: round2(Number(intake.carb) || 0),
         kcal: share.carbKcal,
+        pct: share.carb,
+        color: 'var(--hy-chart-carb)',
       },
     ]
-    var legend = ''
-    var bars = ''
-    items.forEach(function (it) {
-      var gap = Math.abs(it.actual - it.set) > 2
-      legend +=
-        '<div class="thr-ana-legend__item' +
-        (gap ? ' is-gap' : '') +
-        '"><span class="thr-ana-dot" style="background:' +
-        it.color +
-        '"></span><b>' +
-        it.name +
-        '</b><em>实际 ' +
-        it.actual +
-        '%</em><em>设定 ' +
-        it.set +
-        '%</em><em>' +
-        it.kcal +
-        ' kcal</em></div>'
-      bars +=
-        '<div class="thr-ana-bar-row' +
-        (gap ? ' is-gap' : '') +
-        '"><div class="thr-ana-bar-row__label">' +
-        it.name +
-        '</div><div class="thr-ana-bar-row__track"><span class="thr-ana-bar-row__fill" style="width:' +
-        Math.min(100, it.actual) +
-        '%;background:' +
-        it.color +
-        '"></span><i class="thr-ana-bar-row__mark" style="left:' +
-        Math.min(100, it.set) +
-        '%" title="设定 ' +
-        it.set +
-        '%"></i></div><div class="thr-ana-bar-row__vals">' +
-        it.actual +
-        '% / ' +
-        it.set +
-        '%</div></div>'
-    })
+
+    var rows = items
+      .map(function (it) {
+        return (
+          '<tr><td>' +
+          it.name +
+          '</td><td>' +
+          fmtNum(it.grams) +
+          it.unit +
+          ' , ' +
+          fmtNum(it.kcal) +
+          'kcal</td></tr>'
+        )
+      })
+      .join('')
 
     return (
       '<div class="thr-ana-panel thr-ana-macro">' +
-      '<div class="thr-ana-macro__visual">' +
-      '<div class="thr-ana-donut" style="--p:' +
-      share.protein +
-      ';--f:' +
-      share.fat +
-      ';--c:' +
-      share.carb +
-      '"><span>' +
-      share.totalKcal +
-      '<small>kcal</small></span></div>' +
-      '<div class="thr-ana-legend">' +
-      legend +
-      '</div></div>' +
-      '<div class="thr-ana-macro__bars">' +
-      bars +
-      '</div></div>'
+      '<div class="thr-ana-macro__table-wrap">' +
+      '<table class="hy-table thr-ana-macro-table"><thead><tr>' +
+      '<th>元素名称</th><th>' +
+      col +
+      '</th></tr></thead><tbody>' +
+      rows +
+      '</tbody></table></div>' +
+      renderMacroDonutSvg(items) +
+      '</div>'
     )
   }
 
@@ -4600,6 +4744,28 @@
     return applyOrderContentToDraft(ord)
   }
 
+  /** 详情「复制为临嘱/长嘱」：带入内容开新单，强制目标类型 */
+  function copyOrderAsType(patientId, orderId, orderType) {
+    var ord = global.TherapyMock.getOrderById
+      ? global.TherapyMock.getOrderById(patientId, orderId)
+      : global.TherapyMock.getOrders(patientId, 'all').find(function (o) {
+          return o.id === orderId
+        })
+    if (!ord) return { ok: false, reason: 'missing' }
+    var cat = normalizeOrderCategory(ord.category)
+    if (cat !== '肠内' && cat !== '肠外' && cat !== '膳食') {
+      return { ok: false, reason: 'unsupported' }
+    }
+    if (cat === '膳食' && orderType === '长嘱') {
+      return { ok: false, reason: 'diet-long' }
+    }
+    state.editingOrderId = ''
+    state.mode = 'order'
+    if (!applyOrderContentToDraft(ord)) return { ok: false, reason: 'missing' }
+    state.orderType = orderType === '长嘱' ? '长嘱' : '临嘱'
+    return { ok: true }
+  }
+
   function openHistoryOrderModal(patient, rerender) {
     var box = document.getElementById('thr-hist-modal')
     if (!box) {
@@ -5183,6 +5349,20 @@
           return
         }
         toast('已载入重开')
+        rerender()
+        return
+      }
+      if ((t = e.target.closest('[data-thr-copy-as]'))) {
+        var copyType = t.getAttribute('data-thr-copy-as') || '临嘱'
+        var copyId = t.getAttribute('data-thr-copy-id') || ''
+        var copied = copyOrderAsType(patient.id, copyId, copyType)
+        if (!copied.ok) {
+          if (copied.reason === 'diet-long') toast('长嘱不支持膳食', 'warning')
+          else if (copied.reason === 'unsupported') toast('该分类暂不支持复制开嘱', 'info')
+          else toast('未找到该医嘱', 'warning')
+          return
+        }
+        toast('已复制为' + (copyType === '长嘱' ? '长嘱' : '临嘱'))
         rerender()
         return
       }

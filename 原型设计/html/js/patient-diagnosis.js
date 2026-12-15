@@ -30,6 +30,46 @@
     return escapeHtml(str).replace(/'/g, '&#39;')
   }
 
+  /** 依据：去标签取纯文本（校验空值 / 草稿） */
+  function basisPlainText(html) {
+    return String(html == null ? '' : html)
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  }
+
+  function basisIsEmpty(html) {
+    return !basisPlainText(html)
+  }
+
+  /** 纯文本转编辑器 HTML；已是 HTML 则原样返回 */
+  function plainToBasisHtml(text) {
+    var t = String(text == null ? '' : text).trim()
+    if (!t) return ''
+    if (/<[a-z][\s\S]*>/i.test(t)) return t
+    return t
+      .split(/\n/)
+      .map(function (line) {
+        return '<p>' + escapeHtml(line) + '</p>'
+      })
+      .join('')
+  }
+
+  function formatBasisViewHtml(basis) {
+    var b = String(basis == null ? '' : basis).trim()
+    if (!b) return '—'
+    if (/<[a-z][\s\S]*>/i.test(b)) return b
+    return escapeHtml(b).replace(/\n/g, '<br>')
+  }
+
   function nowStr() {
     var d = new Date()
     function p(n) {
@@ -67,7 +107,8 @@
   }
 
   function applyBasisFromTemplate(code) {
-    state.basis = code ? global.DiagnosisMock.getBasisByDiagCode(code) : ''
+    var raw = code ? global.DiagnosisMock.getBasisByDiagCode(code) : ''
+    state.basis = plainToBasisHtml(raw)
   }
 
   function resetDraft() {
@@ -100,12 +141,12 @@
 
   function isFormIncomplete() {
     if (!isFormEditing()) return false
-    return !state.code || !String(state.basis || '').trim()
+    return !state.code || basisIsEmpty(state.basis)
   }
 
   function hasDraftContent() {
     if (!isFormEditing()) return false
-    return !!state.code || !!String(state.basis || '').trim()
+    return !!state.code || !basisIsEmpty(state.basis)
   }
 
   function discardForm() {
@@ -263,9 +304,17 @@
       '<button type="button" class="hy-btn hy-btn--primary" data-diag-open-tpl>引入模板</button>' +
       '<button type="button" class="hy-btn hy-btn--primary" data-diag-open-clinical>插入诊疗数据</button>' +
       '</div></div>' +
-      '<textarea class="hy-textarea" data-diag-basis rows="10" placeholder="诊断依据">' +
-      escapeHtml(state.basis) +
-      '</textarea></div>' +
+      '<div class="edu-rte diag-rte">' +
+      '<div class="edu-rte__toolbar">' +
+      '<button type="button" data-diag-cmd="bold" title="加粗">B</button>' +
+      '<button type="button" data-diag-cmd="italic" title="斜体"><i>I</i></button>' +
+      '<button type="button" data-diag-cmd="insertUnorderedList" title="无序列表">•</button>' +
+      '<button type="button" data-diag-cmd="insertOrderedList" title="有序列表">1.</button>' +
+      '<button type="button" data-diag-insert-img title="插入图片">图</button>' +
+      '</div>' +
+      '<div class="edu-rte__body diag-rte__body" data-diag-basis contenteditable="true" data-placeholder="诊断依据">' +
+      (state.basis || '') +
+      '</div></div></div>' +
       '</div>' +
       panelFooter(
         '<button type="button" class="hy-btn hy-btn--ghost" data-diag-back>返回</button>' +
@@ -333,9 +382,9 @@
       '<div><span class="diag-detail-meta__label">状态</span>' +
       statusHtml(record) +
       '</div></div>' +
-      '<div class="diag-detail-block"><h4>诊断依据</h4><p class="diag-detail-text">' +
-      escapeHtml(record.basis || '-') +
-      '</p></div>' +
+      '<div class="diag-detail-block"><h4>诊断依据</h4><div class="diag-detail-text diag-basis-html">' +
+      formatBasisViewHtml(record.basis) +
+      '</div></div>' +
       '</div></div>'
     )
   }
@@ -362,7 +411,7 @@
       toast('请选择诊断名称', 'warning')
       return
     }
-    if (!String(state.basis || '').trim()) {
+    if (basisIsEmpty(state.basis)) {
       toast('请填写诊断依据', 'warning')
       return
     }
@@ -370,7 +419,7 @@
     var rec = global.DiagnosisMock.addRecord(patient.id, {
       id: global.DiagnosisMock.nextNo(),
       items: items,
-      basis: String(state.basis).trim(),
+      basis: String(state.basis || '').trim(),
       diagTime: nowStr(),
       operator:
         (global.HySession && global.HySession.userName) || '演示',
@@ -440,7 +489,7 @@
           metaHtml: table,
           bodyHtml: global.TplModalUI.renderPreviewBlock(
             '诊断依据',
-            escapeHtml(tpl.basis || '-'),
+            formatBasisViewHtml(tpl.basis),
           ),
         })
       },
@@ -451,8 +500,8 @@
           if (first) setDiagnosis(first.code, first.name)
           else if (replace) setDiagnosis('', '')
         }
-        if (replace || !String(state.basis || '').trim()) {
-          state.basis = tpl.basis || ''
+        if (replace || basisIsEmpty(state.basis)) {
+          state.basis = plainToBasisHtml(tpl.basis || '')
         }
         toast('已引入模板「' + tpl.name + '」')
         rerender()
@@ -462,7 +511,7 @@
 
   function openSaveTpl(rerender) {
     syncNameFromSelect()
-    if (!state.code && !String(state.basis || '').trim()) {
+    if (!state.code && basisIsEmpty(state.basis)) {
       toast('请先填写诊断名称或诊断依据再存为模板', 'warning')
       return
     }
@@ -506,8 +555,16 @@
       existingText: state.basis || '',
       onConfirm: function (fresh) {
         var existingBasis = String(state.basis || '').trim()
-        var joined = fresh.join('\n')
-        state.basis = existingBasis ? existingBasis + '\n' + joined : joined
+        var joined = (fresh || [])
+          .map(function (t) {
+            return (
+              '<p>' +
+              escapeHtml(t).replace(/\n/g, '<br>') +
+              '</p>'
+            )
+          })
+          .join('')
+        state.basis = existingBasis ? existingBasis + joined : joined
         rerender()
       },
     })
@@ -526,7 +583,7 @@
   function syncDraftFromDom(bodyEl) {
     if (!bodyEl) return
     var basis = bodyEl.querySelector('[data-diag-basis]')
-    if (basis) state.basis = basis.value
+    if (basis) state.basis = basis.innerHTML
     syncNameFromSelect()
   }
 
@@ -537,8 +594,8 @@
     } else {
       applyBasisFromTemplate(state.code)
     }
-    var ta = bodyEl && bodyEl.querySelector('[data-diag-basis]')
-    if (ta) ta.value = state.basis
+    var ed = bodyEl && bodyEl.querySelector('[data-diag-basis]')
+    if (ed) ed.innerHTML = state.basis || ''
   }
 
   function mountNameSelect(bodyEl) {
@@ -650,10 +707,37 @@
         submit(patient, true, rerender)
         return
       }
+
+      var cmd = e.target.closest('[data-diag-cmd]')
+      if (cmd) {
+        document.execCommand(cmd.getAttribute('data-diag-cmd'), false, null)
+        var editor = bodyEl.querySelector('[data-diag-basis]')
+        if (editor) {
+          editor.focus()
+          state.basis = editor.innerHTML
+        }
+        return
+      }
+      if (e.target.closest('[data-diag-insert-img]')) {
+        var editor2 = bodyEl.querySelector('[data-diag-basis]')
+        if (editor2) {
+          editor2.focus()
+          document.execCommand(
+            'insertHTML',
+            false,
+            '<p>【图片】示例配图占位（原型）</p>',
+          )
+          state.basis = editor2.innerHTML
+        }
+        return
+      }
     })
 
     bodyEl.addEventListener('input', function (e) {
-      if (e.target.hasAttribute('data-diag-basis')) state.basis = e.target.value
+      if (e.target.closest && e.target.closest('[data-diag-basis]')) {
+        var ed = bodyEl.querySelector('[data-diag-basis]')
+        if (ed) state.basis = ed.innerHTML
+      }
     })
   }
 

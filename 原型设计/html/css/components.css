@@ -922,6 +922,159 @@
   color: var(--hy-color-risk-low);
 }
 
+.hy-tag--token {
+  gap: 4px;
+  max-width: 100%;
+}
+
+.hy-tag__remove {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 0 0 2px;
+  opacity: 0.7;
+}
+
+.hy-tag__remove:hover {
+  opacity: 1;
+}
+
+/* 标签录入：框内标签 + 回车添加
+ * <div data-hy-tags data-placeholder="回车添加" data-value='["海鲜"]'></div>
+ */
+.hy-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--hy-control-h-md);
+  padding: 4px 8px;
+  border: 1px solid var(--hy-color-border);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  box-sizing: border-box;
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hy-tags:hover {
+  border-color: var(--hy-color-primary-border);
+}
+
+.hy-tags:focus-within {
+  border-color: var(--hy-color-primary);
+  box-shadow: 0 0 0 3px var(--hy-color-focus-ring);
+}
+
+.hy-tags.is-disabled {
+  background: var(--hy-color-fill);
+  cursor: default;
+  pointer-events: none;
+}
+
+.hy-tags__list {
+  display: contents;
+}
+
+.hy-tags__input {
+  flex: 1 1 72px;
+  min-width: 72px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  line-height: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--hy-color-text);
+}
+
+.hy-tags__input::placeholder {
+  color: var(--hy-color-text-placeholder);
+}
+
+/* 下拉多选：框内标签 + 面板勾选
+ * <div data-hy-multiselect data-placeholder="请选择" data-options='[...]' data-value='[]'></div>
+ */
+.hy-multiselect {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--hy-control-h-md);
+  padding: 4px 4px 4px 8px;
+  border: 1px solid var(--hy-color-border);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hy-multiselect:hover {
+  border-color: var(--hy-color-primary-border);
+}
+
+.hy-multiselect.is-open {
+  border-color: var(--hy-color-primary);
+  box-shadow: 0 0 0 3px var(--hy-color-focus-ring);
+}
+
+.hy-multiselect.is-disabled {
+  background: var(--hy-color-fill);
+  cursor: default;
+  pointer-events: none;
+}
+
+.hy-multiselect__body {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+
+.hy-multiselect__list {
+  display: contents;
+}
+
+.hy-multiselect__placeholder {
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--hy-color-text-placeholder);
+}
+
+.hy-multiselect__arrow {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hy-color-text-placeholder);
+  transition: transform 0.15s ease, color 0.15s ease;
+  margin-top: 0;
+}
+
+.hy-multiselect.is-open .hy-multiselect__arrow {
+  transform: rotate(180deg);
+  color: var(--hy-color-primary);
+}
+
+.hy-field > [data-hy-tags],
+.hy-field > [data-hy-multiselect],
+.hy-field > .hy-tags,
+.hy-field > .hy-multiselect {
+  width: 100%;
+}
+
 /* 表格
  * 结构：.hy-table-wrap > table.hy-table
  * 修饰：.hy-table--sticky-ends（首末列固定）
@@ -1034,6 +1187,7 @@
 }
 
 .hy-table td:has(> .action-cell),
+.hy-table td:has(> .star-btn),
 .hy-table td:has(.hy-checkbox),
 .hy-table td:has(input),
 .hy-table td:has(select) {
@@ -1799,6 +1953,55 @@
 
 .detail-placeholder .hy-btn {
   margin-top: 12px;
+}
+
+/* 病史（院方同步 · 只读） */
+.hist-page {
+  min-width: 0;
+}
+
+.hist-sync-meta {
+  flex: none;
+  font-size: 12px;
+  color: var(--hy-color-text-placeholder);
+  line-height: 32px;
+  white-space: nowrap;
+}
+
+.hist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hist-card {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-fill);
+}
+
+.hist-card__label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+}
+
+.hist-card__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--hy-color-text);
+  word-break: break-word;
+}
+
+@media (max-width: 900px) {
+  .hist-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .timeline .day {

@@ -12,18 +12,16 @@ yarn-debug.log*
 pnpm-debug.log*
 
 # Editor / OS
-.cursor/
-.vscode/
-.idea/
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 
-# Env / secrets
-.env
-.env.*
-!.env.example
+# Cursor local (keep project rules if needed separately)
+.cursor/

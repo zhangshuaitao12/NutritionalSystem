@@ -927,56 +927,343 @@
     },
   ]
 
+  function pgItem(name, suggest, rangeLabel, exchange, note, unit) {
+    return {
+      name: name,
+      suggest: suggest,
+      rangeLabel: rangeLabel || '-',
+      exchange: exchange == null || exchange === '' ? null : exchange,
+      note: note || '',
+      unit: unit || '克',
+    }
+  }
+
+  function pgLevel(key, label, color, items) {
+    return { key: key, label: label, color: color, items: items }
+  }
+
+  /** 标准五层 + 饮水；数值按人群微调 */
+  function buildPagodaLevels(v) {
+    v = v || {}
+    return [
+      pgLevel('oil-salt', '油盐', '#b8892d', [
+        pgItem('盐', v.salt != null ? v.salt : 5, v.saltRange || '<5 克', null, ''),
+        pgItem('油', v.oil != null ? v.oil : 25, v.oilRange || '25-30 克', 10, ''),
+      ]),
+      pgLevel('dairy-soy', '奶豆坚果', '#2a9d8f', [
+        pgItem('奶及奶制品', v.dairy != null ? v.dairy : 300, v.dairyRange || '300-500 克', 160, ''),
+        pgItem('大豆及坚果类', v.soy != null ? v.soy : 25, v.soyRange || '25-35 克', 25, ''),
+      ]),
+      pgLevel('animal', '动物性食物', '#00a478', [
+        pgItem(
+          '动物性食物',
+          v.animal != null ? v.animal : 120,
+          v.animalRange || '120-200 克',
+          25,
+          v.animalNote != null ? v.animalNote : '每周至少2次水产品；每天一个鸡蛋',
+        ),
+      ]),
+      pgLevel('produce', '蔬果', '#3db892', [
+        pgItem('蔬菜类', v.veg != null ? v.veg : 300, v.vegRange || '300-500 克', 500, ''),
+        pgItem('水果类', v.fruit != null ? v.fruit : 200, v.fruitRange || '200-350 克', 200, ''),
+      ]),
+      pgLevel('grain', '谷薯', '#6b8f71', [
+        pgItem('谷薯类', v.grain != null ? v.grain : 250, v.grainRange || '200-300 克', 25, ''),
+      ]),
+      pgLevel('water', '水', '#5ba8a0', [
+        pgItem('水', v.water != null ? v.water : 1500, v.waterRange || '1500-1700 毫升', null, '', '毫升'),
+      ]),
+    ]
+  }
+
   var PAGODA_PRESETS = [
     {
-      id: 'pg-adult',
-      name: '成人膳食宝塔（一般人群）',
+      id: 'pg-lactate',
+      name: '中国哺乳期妇女平衡膳食宝塔',
       ageMin: 18,
-      ageMax: 64,
-      crowd: '一般人群',
-      layers: [
-        { name: '盐', detail: '食盐', defValue: 5, rangeMin: 0, rangeMax: 5, unit: 'g', energyPer: 0 },
-        { name: '油', detail: '烹调油', defValue: 25, rangeMin: 25, rangeMax: 30, unit: 'g', energyPer: 9 },
-        { name: '奶豆坚果', detail: '奶类 / 大豆 / 坚果', defValue: 300, rangeMin: 300, rangeMax: 500, unit: 'g', energyPer: 0.6 },
-        { name: '畜禽鱼蛋', detail: '动物性食物', defValue: 120, rangeMin: 120, rangeMax: 200, unit: 'g', energyPer: 1.5 },
-        { name: '蔬果', detail: '蔬菜 / 水果', defValue: 500, rangeMin: 500, rangeMax: 850, unit: 'g', energyPer: 0.35 },
-        { name: '谷薯', detail: '谷类 / 薯类', defValue: 250, rangeMin: 200, rangeMax: 300, unit: 'g', energyPer: 3.5 },
-        { name: '水', detail: '饮水', defValue: 1500, rangeMin: 1500, rangeMax: 1700, unit: 'ml', energyPer: 0 },
-      ],
+      ageMax: 45,
+      crowd: '哺乳期妇女',
+      levels: buildPagodaLevels({
+        oil: 30,
+        oilRange: '25-30 克',
+        dairy: 400,
+        dairyRange: '400-500 克',
+        soy: 25,
+        animal: 220,
+        animalRange: '200-250 克',
+        animalNote: '保证优质蛋白；每周水产品≥2次',
+        veg: 500,
+        fruit: 300,
+        fruitRange: '200-400 克',
+        grain: 300,
+        grainRange: '250-300 克',
+        water: 1700,
+        waterRange: '1500-2000 毫升',
+      }),
+    },
+    {
+      id: 'pg-preg-late',
+      name: '中国孕期（孕晚期）妇女平衡膳食宝塔',
+      ageMin: 18,
+      ageMax: 45,
+      crowd: '孕晚期妇女',
+      levels: buildPagodaLevels({
+        oil: 30,
+        dairy: 500,
+        dairyRange: '400-600 克',
+        soy: 30,
+        animal: 200,
+        animalRange: '150-250 克',
+        animalNote: '每周至少2次水产品；每天一个鸡蛋',
+        veg: 500,
+        fruit: 300,
+        grain: 300,
+        grainRange: '250-350 克',
+        water: 1700,
+        waterRange: '1500-2000 毫升',
+      }),
+    },
+    {
+      id: 'pg-preg-mid',
+      name: '中国孕期（孕中期）妇女平衡膳食宝塔',
+      ageMin: 18,
+      ageMax: 45,
+      crowd: '孕中期妇女',
+      levels: buildPagodaLevels({
+        oil: 30,
+        dairy: 400,
+        dairyRange: '300-500 克',
+        animal: 175,
+        animalRange: '150-200 克',
+        animalNote: '每周至少2次水产品；每天一个鸡蛋',
+        veg: 450,
+        fruit: 250,
+        grain: 275,
+        grainRange: '250-300 克',
+        water: 1700,
+      }),
+    },
+    {
+      id: 'pg-prepreg',
+      name: '中国备孕妇女平衡膳食宝塔',
+      ageMin: 18,
+      ageMax: 45,
+      crowd: '备孕妇女',
+      levels: buildPagodaLevels({
+        dairy: 300,
+        animal: 150,
+        animalNote: '均衡摄入畜禽鱼蛋',
+        veg: 400,
+        fruit: 250,
+        grain: 250,
+      }),
     },
     {
       id: 'pg-elder',
-      name: '老年人膳食宝塔',
+      name: '中国老年人平衡膳食宝塔',
       ageMin: 65,
       ageMax: 120,
       crowd: '老年人',
-      layers: [
-        { name: '盐', detail: '食盐', defValue: 5, rangeMin: 0, rangeMax: 5, unit: 'g', energyPer: 0 },
-        { name: '油', detail: '烹调油', defValue: 25, rangeMin: 20, rangeMax: 25, unit: 'g', energyPer: 9 },
-        { name: '奶豆坚果', detail: '奶类 / 大豆 / 坚果', defValue: 350, rangeMin: 300, rangeMax: 500, unit: 'g', energyPer: 0.6 },
-        { name: '畜禽鱼蛋', detail: '动物性食物', defValue: 120, rangeMin: 120, rangeMax: 150, unit: 'g', energyPer: 1.5 },
-        { name: '蔬果', detail: '蔬菜 / 水果', defValue: 450, rangeMin: 400, rangeMax: 700, unit: 'g', energyPer: 0.35 },
-        { name: '谷薯', detail: '谷类 / 薯类', defValue: 200, rangeMin: 150, rangeMax: 250, unit: 'g', energyPer: 3.5 },
-        { name: '水', detail: '饮水', defValue: 1500, rangeMin: 1500, rangeMax: 1700, unit: 'ml', energyPer: 0 },
-      ],
+      levels: buildPagodaLevels({
+        oil: 25,
+        oilRange: '20-25 克',
+        dairy: 350,
+        soy: 25,
+        animal: 120,
+        animalRange: '120-150 克',
+        animalNote: '优选易消化优质蛋白',
+        veg: 300,
+        fruit: 200,
+        fruitRange: '150-250 克',
+        grain: 200,
+        grainRange: '150-250 克',
+      }),
     },
     {
-      id: 'pg-preg',
-      name: '孕中晚期膳食宝塔',
+      id: 'pg-resident',
+      name: '中国居民平衡膳食宝塔',
       ageMin: 18,
-      ageMax: 45,
-      crowd: '孕产妇',
-      layers: [
-        { name: '盐', detail: '食盐', defValue: 5, rangeMin: 0, rangeMax: 5, unit: 'g', energyPer: 0 },
-        { name: '油', detail: '烹调油', defValue: 30, rangeMin: 25, rangeMax: 30, unit: 'g', energyPer: 9 },
-        { name: '奶豆坚果', detail: '奶类 / 大豆 / 坚果', defValue: 500, rangeMin: 400, rangeMax: 600, unit: 'g', energyPer: 0.6 },
-        { name: '畜禽鱼蛋', detail: '动物性食物', defValue: 200, rangeMin: 150, rangeMax: 250, unit: 'g', energyPer: 1.5 },
-        { name: '蔬果', detail: '蔬菜 / 水果', defValue: 700, rangeMin: 600, rangeMax: 900, unit: 'g', energyPer: 0.35 },
-        { name: '谷薯', detail: '谷类 / 薯类', defValue: 300, rangeMin: 250, rangeMax: 350, unit: 'g', energyPer: 3.5 },
-        { name: '水', detail: '饮水', defValue: 1700, rangeMin: 1500, rangeMax: 2000, unit: 'ml', energyPer: 0 },
-      ],
+      ageMax: 64,
+      crowd: '一般人群',
+      levels: buildPagodaLevels({}),
+    },
+    {
+      id: 'pg-child-14-17',
+      name: '14~17岁学龄儿童平衡膳食宝塔',
+      ageMin: 14,
+      ageMax: 17,
+      crowd: '学龄儿童',
+      levels: buildPagodaLevels({
+        dairy: 300,
+        animal: 150,
+        animalRange: '120-200 克',
+        veg: 400,
+        fruit: 250,
+        grain: 300,
+        grainRange: '250-350 克',
+        water: 1400,
+        waterRange: '1200-1600 毫升',
+      }),
+    },
+    {
+      id: 'pg-child-11-13',
+      name: '11~13岁学龄儿童平衡膳食宝塔',
+      ageMin: 11,
+      ageMax: 13,
+      crowd: '学龄儿童',
+      levels: buildPagodaLevels({
+        dairy: 300,
+        animal: 120,
+        veg: 350,
+        fruit: 200,
+        grain: 275,
+        grainRange: '250-300 克',
+        water: 1300,
+        waterRange: '1100-1500 毫升',
+      }),
+    },
+    {
+      id: 'pg-child-6-10',
+      name: '6~10岁学龄儿童平衡膳食宝塔',
+      ageMin: 6,
+      ageMax: 10,
+      crowd: '学龄儿童',
+      levels: buildPagodaLevels({
+        oil: 20,
+        oilRange: '15-25 克',
+        dairy: 300,
+        soy: 20,
+        soyRange: '15-25 克',
+        animal: 100,
+        animalRange: '80-120 克',
+        animalNote: '每天一个鸡蛋；适量水产品',
+        veg: 300,
+        fruit: 150,
+        fruitRange: '150-200 克',
+        grain: 200,
+        grainRange: '150-250 克',
+        water: 1200,
+        waterRange: '1000-1400 毫升',
+      }),
+    },
+    {
+      id: 'pg-pre-4-5',
+      name: '4~5岁学龄前儿童平衡膳食宝塔',
+      ageMin: 4,
+      ageMax: 5,
+      crowd: '学龄前儿童',
+      levels: buildPagodaLevels({
+        salt: 3,
+        saltRange: '<3 克',
+        oil: 20,
+        oilRange: '15-20 克',
+        dairy: 350,
+        soy: 15,
+        soyRange: '10-20 克',
+        animal: 80,
+        animalRange: '60-100 克',
+        animalNote: '每天一个鸡蛋',
+        veg: 250,
+        vegRange: '200-300 克',
+        fruit: 150,
+        fruitRange: '100-200 克',
+        grain: 150,
+        grainRange: '125-175 克',
+        water: 1000,
+        waterRange: '800-1200 毫升',
+      }),
+    },
+    {
+      id: 'pg-pre-2-3',
+      name: '2~3岁学龄前儿童平衡膳食宝塔',
+      ageMin: 2,
+      ageMax: 3,
+      crowd: '学龄前儿童',
+      levels: buildPagodaLevels({
+        salt: 2,
+        saltRange: '<3 克',
+        oil: 15,
+        oilRange: '10-20 克',
+        dairy: 400,
+        soy: 15,
+        animal: 60,
+        animalRange: '50-75 克',
+        animalNote: '每天一个鸡蛋',
+        veg: 200,
+        vegRange: '150-250 克',
+        fruit: 150,
+        fruitRange: '100-150 克',
+        grain: 125,
+        grainRange: '100-150 克',
+        water: 900,
+        waterRange: '700-1100 毫升',
+      }),
+    },
+    {
+      id: 'pg-infant-13-24m',
+      name: '13~24月龄婴幼儿平衡膳食宝塔',
+      ageMin: 1,
+      ageMax: 2,
+      crowd: '婴幼儿',
+      levels: buildPagodaLevels({
+        salt: 1,
+        saltRange: '尽量不额外加盐',
+        oil: 10,
+        oilRange: '5-15 克',
+        dairy: 500,
+        dairyRange: '400-600 克',
+        soy: 10,
+        soyRange: '5-15 克',
+        animal: 50,
+        animalRange: '25-75 克',
+        animalNote: '逐步引入多样化辅食',
+        veg: 100,
+        vegRange: '50-150 克',
+        fruit: 100,
+        fruitRange: '50-150 克',
+        grain: 75,
+        grainRange: '50-100 克',
+        water: 600,
+        waterRange: '按需饮用',
+      }),
+    },
+    {
+      id: 'pg-infant-7-12m',
+      name: '7~12月龄婴幼儿平衡膳食宝塔',
+      ageMin: 0,
+      ageMax: 1,
+      crowd: '婴幼儿',
+      levels: buildPagodaLevels({
+        salt: 0,
+        saltRange: '不额外加盐',
+        oil: 5,
+        oilRange: '3-10 克',
+        dairy: 600,
+        dairyRange: '以乳类为主',
+        soy: 5,
+        soyRange: '按辅食引入',
+        animal: 30,
+        animalRange: '15-50 克',
+        animalNote: '辅食由少到多、由稀到稠',
+        veg: 50,
+        vegRange: '25-100 克',
+        fruit: 50,
+        fruitRange: '25-100 克',
+        grain: 40,
+        grainRange: '20-75 克',
+        water: 400,
+        waterRange: '按需',
+      }),
     },
   ]
+
+  function countPagodaItems(levels) {
+    var n = 0
+    ;(levels || []).forEach(function (lv) {
+      n += (lv.items || []).length
+    })
+    return n
+  }
 
   /** patientId -> records[] */
   var recordsByPatient = {
@@ -1252,7 +1539,7 @@
             : diseaseHit(hay, keys) ||
               (keys.indexOf('妊娠') >= 0 && /孕/.test(hay)) ||
               (keys.indexOf('营养不良') >= 0 && /老年/.test(hay)) ||
-              t.id === 'pg-adult'
+              t.id === 'pg-resident'
         if (!hit || !kwHit(hay, kw)) return
         list.push({
           id: 'rec-pg-' + t.id,
@@ -1261,7 +1548,7 @@
           name: t.name,
           reason: t.crowd || '膳食宝塔方案',
           refId: t.id,
-          score: textHit(t.crowd, keys) ? 3 : t.id === 'pg-adult' ? 1 : 2,
+          score: textHit(t.crowd, keys) ? 3 : t.id === 'pg-resident' ? 1 : 2,
         })
       })
     }
@@ -1638,11 +1925,26 @@
   }
 
   function matchPagoda(patient) {
-    var age = (patient && patient.age) || 50
+    var age = Number((patient && patient.age) || 50)
     var tags = ((patient && patient.tags) || []).join('')
-    if (/孕|产妇/.test(tags)) {
+    if (/哺乳|泌乳/.test(tags)) {
       return PAGODA_PRESETS.find(function (p) {
-        return p.id === 'pg-preg'
+        return p.id === 'pg-lactate'
+      })
+    }
+    if (/孕晚|晚期/.test(tags)) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-preg-late'
+      })
+    }
+    if (/孕中|孕|产妇/.test(tags)) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-preg-mid'
+      })
+    }
+    if (/备孕/.test(tags)) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-prepreg'
       })
     }
     if (age >= 65) {
@@ -1650,41 +1952,158 @@
         return p.id === 'pg-elder'
       })
     }
+    if (age >= 14 && age <= 17) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-child-14-17'
+      })
+    }
+    if (age >= 11 && age <= 13) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-child-11-13'
+      })
+    }
+    if (age >= 6 && age <= 10) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-child-6-10'
+      })
+    }
+    if (age >= 4 && age <= 5) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-pre-4-5'
+      })
+    }
+    if (age >= 2 && age <= 3) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-pre-2-3'
+      })
+    }
+    if (age > 0 && age < 2) {
+      return PAGODA_PRESETS.find(function (p) {
+        return p.id === 'pg-infant-13-24m'
+      })
+    }
     return PAGODA_PRESETS.find(function (p) {
-      return p.id === 'pg-adult'
+      return p.id === 'pg-resident'
     })
   }
 
   function generateSmartRecipe(opts) {
-    var days = Math.max(1, Math.min(7, Number(opts.days) || 3))
+    opts = opts || {}
+    var days = Math.max(1, Math.min(14, Number(opts.days) || 3))
+    var noRepeat = days > 1 && !!opts.noRepeat
+    var meals = (opts.meals && opts.meals.length ? opts.meals : ['早餐', '午餐', '晚餐']).slice()
+    var avoidText = []
+      .concat(opts.avoidFoods || [])
+      .concat(opts.avoidCats || [])
+      .concat(opts.avoid ? [opts.avoid] : [])
+      .join('|')
+    var preferText = []
+      .concat(opts.preferFoods || [])
+      .concat(opts.preferCats || [])
+      .concat(opts.prefer ? [opts.prefer] : [])
+      .join('、')
+    var nutrientLabel = (opts.nutrients && opts.nutrients.length
+      ? opts.nutrients
+      : opts.nutrient
+        ? [opts.nutrient]
+        : []
+    ).join('、')
+
+    var mealAlias = { 早加: '早点', 午加: '午点', 晚加: '晚点', 早点: '早点', 午点: '午点', 晚点: '晚点' }
+    var pools = {
+      早餐: [
+        { meal: '早餐', dish: '杂粮粥', food: '燕麦片', amount: '40g', energy: 146, protein: 5.4, fat: 2.8, carb: 24 },
+        { meal: '早餐', dish: '水煮蛋', food: '鸡蛋', amount: '50g', energy: 72, protein: 6.5, fat: 5.0, carb: 0.7 },
+        { meal: '早餐', dish: '全麦馒头', food: '全麦粉', amount: '60g', energy: 148, protein: 5.2, fat: 1.1, carb: 28 },
+        { meal: '早餐', dish: '无糖酸奶', food: '酸奶', amount: '150g', energy: 90, protein: 5.0, fat: 3.0, carb: 10 },
+      ],
+      早加: [
+        { meal: '早加', dish: '苹果', food: '苹果', amount: '150g', energy: 78, protein: 0.3, fat: 0.3, carb: 20.7 },
+        { meal: '早加', dish: '猕猴桃', food: '猕猴桃', amount: '100g', energy: 61, protein: 0.8, fat: 0.6, carb: 14.5 },
+      ],
+      午餐: [
+        { meal: '午餐', dish: '清蒸鱼', food: '鲈鱼', amount: '100g', energy: 105, protein: 18.6, fat: 3.4, carb: 0 },
+        { meal: '午餐', dish: '香菇鸡胸', food: '鸡胸肉', amount: '80g', energy: 106, protein: 18.6, fat: 3.2, carb: 0 },
+        { meal: '午餐', dish: '时蔬', food: '西兰花', amount: '150g', energy: 54, protein: 4.5, fat: 0.6, carb: 7.2 },
+        { meal: '午餐', dish: '米饭', food: '大米', amount: '80g（生）', energy: 276, protein: 5.8, fat: 0.8, carb: 62 },
+        { meal: '午餐', dish: '番茄炒蛋', food: '鸡蛋', amount: '80g', energy: 115, protein: 8.0, fat: 7.0, carb: 4 },
+      ],
+      午加: [
+        { meal: '午加', dish: '香蕉', food: '香蕉', amount: '100g', energy: 89, protein: 1.1, fat: 0.3, carb: 22.8 },
+        { meal: '午加', dish: '原味坚果', food: '杏仁', amount: '15g', energy: 87, protein: 3.2, fat: 7.5, carb: 2.5 },
+      ],
+      晚餐: [
+        { meal: '晚餐', dish: '豆腐汤', food: '北豆腐', amount: '100g', energy: 82, protein: 8.1, fat: 3.7, carb: 2.4 },
+        { meal: '晚餐', dish: '瘦肉炒青菜', food: '瘦猪肉', amount: '50g', energy: 72, protein: 10.2, fat: 3.1, carb: 0.8 },
+        { meal: '晚餐', dish: '清炒油麦菜', food: '油麦菜', amount: '150g', energy: 22, protein: 1.8, fat: 0.3, carb: 3.5 },
+        { meal: '晚餐', dish: '杂粮饭', food: '糙米', amount: '60g（生）', energy: 207, protein: 4.5, fat: 1.5, carb: 44 },
+      ],
+      晚加: [
+        { meal: '晚加', dish: '牛奶', food: '纯牛奶', amount: '200ml', energy: 108, protein: 6.0, fat: 6.0, carb: 6.8 },
+        { meal: '晚加', dish: '苏打饼干', food: '苏打饼干', amount: '20g', energy: 86, protein: 1.6, fat: 2.4, carb: 14 },
+      ],
+    }
+
+    function hitAvoid(item) {
+      if (!avoidText) return false
+      var re
+      try {
+        re = new RegExp(avoidText, 'i')
+      } catch (err) {
+        return false
+      }
+      return re.test(item.dish || '') || re.test(item.food || '') || re.test(item.meal || '')
+    }
+
+    function pickForMeal(meal, dayIndex) {
+      var key = mealAlias[meal] || meal
+      var list = (pools[meal] || pools[key] || []).filter(function (x) {
+        return !hitAvoid(x)
+      })
+      if (!list.length) {
+        list = [
+          {
+            meal: meal,
+            dish: meal + '配餐',
+            food: '基础食材',
+            amount: '1份',
+            energy: 120,
+            protein: 6,
+            fat: 3,
+            carb: 15,
+          },
+        ]
+      }
+      if (!noRepeat) {
+        return list.slice(0, Math.min(2, list.length)).map(function (x) {
+          return Object.assign({}, x, { meal: meal })
+        })
+      }
+      var start = dayIndex % list.length
+      var picked = []
+      for (var i = 0; i < Math.min(2, list.length); i++) {
+        picked.push(Object.assign({}, list[(start + i) % list.length], { meal: meal }))
+      }
+      return picked
+    }
+
     var plan = []
-    var pool = [
-      { meal: '早餐', dish: '杂粮粥', food: '燕麦片', amount: '40g', energy: 146, protein: 5.4, fat: 2.8, carb: 24 },
-      { meal: '早餐', dish: '水煮蛋', food: '鸡蛋', amount: '50g', energy: 72, protein: 6.5, fat: 5.0, carb: 0.7 },
-      { meal: '午餐', dish: '清蒸鱼', food: '鲈鱼', amount: '100g', energy: 105, protein: 18.6, fat: 3.4, carb: 0 },
-      { meal: '午餐', dish: '时蔬', food: '西兰花', amount: '150g', energy: 54, protein: 4.5, fat: 0.6, carb: 7.2 },
-      { meal: '午餐', dish: '米饭', food: '大米', amount: '80g（生）', energy: 276, protein: 5.8, fat: 0.8, carb: 62 },
-      { meal: '晚餐', dish: '豆腐汤', food: '北豆腐', amount: '100g', energy: 82, protein: 8.1, fat: 3.7, carb: 2.4 },
-      { meal: '晚餐', dish: '瘦肉炒青菜', food: '瘦猪肉', amount: '50g', energy: 72, protein: 10.2, fat: 3.1, carb: 0.8 },
-    ]
-    if (opts.avoid && /鱼/.test(opts.avoid)) {
-      pool = pool.map(function (x) {
-        if (x.food === '鲈鱼') {
-          return Object.assign({}, x, { dish: '香菇鸡胸', food: '鸡胸肉', energy: 133, protein: 23.3, fat: 4.0 })
-        }
-        return x
-      })
-    }
     for (var d = 1; d <= days; d++) {
-      plan.push({
-        day: d,
-        items: pool.map(function (x) {
-          return Object.assign({}, x)
-        }),
+      var items = []
+      meals.forEach(function (m) {
+        items = items.concat(pickForMeal(m, d - 1))
       })
+      plan.push({ day: d, items: items })
     }
+
+    var titleBits = []
+    if (nutrientLabel) titleBits.push(nutrientLabel)
+    if (preferText) titleBits.push('优先' + preferText.split('、')[0])
+    titleBits.push(days + ' 日智能食谱')
+    if (noRepeat) titleBits.push('不重样')
+
     return {
-      title: (opts.crowd || '通用') + ' · ' + days + ' 日智能食谱',
+      title: titleBits.join(' · '),
       days: days,
       conditions: opts,
       plan: plan,
@@ -1877,6 +2296,7 @@
       }
       return null
     },
+    countPagodaItems: countPagodaItems,
     matchPagoda: matchPagoda,
     generateSmartRecipe: generateSmartRecipe,
     sumPlanNutrients: sumPlanNutrients,

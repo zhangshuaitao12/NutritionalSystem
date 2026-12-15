@@ -33,10 +33,10 @@
   --hy-color-risk-mid: #e6a23c;
   --hy-color-risk-low: #00a478;
 
-  /* Chart series · 三大营养素（贴合 primary / warning 族） */
-  --hy-chart-protein: #00a478;
-  --hy-chart-fat: #e6a23c;
-  --hy-chart-carb: #3d8f9e;
+  /* Chart series · 三大营养素（软色板，与主题绿 chrome 并存） */
+  --hy-chart-protein: #5b79c6;
+  --hy-chart-fat: #7ec87a;
+  --hy-chart-carb: #f5c15d;
 
   /* Radius / shadow */
   --hy-radius-md: 4px;

@@ -217,6 +217,19 @@
   color: var(--hy-color-text-secondary);
 }
 
+.round-list-item__preview {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--hy-color-text);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  white-space: normal;
+}
+
 .round-list-status {
   font-size: 12px;
   font-weight: 500;

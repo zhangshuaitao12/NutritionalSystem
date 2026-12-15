@@ -90,40 +90,91 @@
     return name || '-'
   }
 
+  /** 插入文案优先用完整量表名 */
+  function scaleFullName(rec) {
+    var name = String((rec && rec.templateName) || '').trim()
+    return name || scaleTableName(rec)
+  }
+
   function cleanClause(text) {
     return String(text || '-')
       .replace(/^[，,;；\s]+/, '')
       .replace(/[。；;]+$/g, '')
   }
 
-  /** 筛查插入文案：筛查表 + 筛查评分 + 筛查结论 */
-  function formatScreenBasis(rec) {
-    var score =
-      rec && rec.score != null && rec.score !== '' ? String(rec.score) : '-'
-    return (
-      '筛查表：' +
-      scaleTableName(rec) +
-      '，筛查评分：' +
-      score +
-      '，筛查结论：' +
-      cleanClause(rec && rec.result) +
-      '；'
-    )
+  /** 诊疗插入时间：26/11/11 11:34 */
+  function formatClinicalTime(t) {
+    var s = String(t || '').trim()
+    if (!s || s === '-') return '-'
+    var m = s.match(/(\d{2})?(\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/)
+    if (!m) return s
+    var yy = m[2]
+    var mm = ('0' + m[3]).slice(-2)
+    var dd = ('0' + m[4]).slice(-2)
+    if (m[5] != null && m[6] != null) {
+      var hh = ('0' + m[5]).slice(-2)
+      return yy + '/' + mm + '/' + dd + ' ' + hh + ':' + m[6]
+    }
+    return yy + '/' + mm + '/' + dd
   }
 
-  /** 评估插入文案：评估表 + 评估评分 + 评估结论 */
+  /** 筛查插入文案（多行） */
+  function formatScreenBasis(rec) {
+    var lines = [scaleFullName(rec)]
+    if (rec && rec.score != null && rec.score !== '') {
+      lines.push('分数：' + String(rec.score))
+    }
+    lines.push('结果：' + cleanClause(rec && rec.result))
+    lines.push('筛查时间：' + formatClinicalTime(rec && rec.surveyTime))
+    return lines.join('\n')
+  }
+
+  /** 评估插入文案（多行；无分数则省略） */
   function formatAssessBasis(rec) {
-    var score =
-      rec && rec.score != null && rec.score !== '' ? String(rec.score) : '-'
-    return (
-      '评估表：' +
-      scaleTableName(rec) +
-      '，评估评分：' +
-      score +
-      '，评估结论：' +
-      cleanClause(rec && rec.result) +
-      '；'
-    )
+    var lines = [scaleFullName(rec)]
+    if (rec && rec.score != null && rec.score !== '') {
+      lines.push('分数：' + String(rec.score))
+    }
+    lines.push('结果：' + cleanClause(rec && rec.result))
+    lines.push('评估时间：' + formatClinicalTime(rec && rec.surveyTime))
+    return lines.join('\n')
+  }
+
+  /** 检验指标插入文案（不含报告标题；同报告标题只在组装时写一次） */
+  function formatLabItem(item) {
+    var tip = item && item.tip ? '（' + item.tip + '）' : ''
+    var lines = [
+      (item && item.name ? item.name : '指标') +
+        '：' +
+        (item && item.value != null ? item.value : '-') +
+        (item && item.unit ? ' ' + item.unit : '') +
+        tip,
+    ]
+    if (item && item.ref) lines.push('参考：' + item.ref)
+    return lines.join('\n')
+  }
+
+  /** 营养设定插入文案 */
+  function formatSettingBasis(s) {
+    var energy = s.energy != null ? s.energy : s.targets && s.targets.energy
+    var protein = s.protein != null ? s.protein : s.targets && s.targets.protein
+    var fat = s.fat != null ? s.fat : s.targets && s.targets.fat
+    var carb = s.carb != null ? s.carb : s.targets && s.targets.carb
+    var lines = [(s.formula || '营养设定') + (s.status ? ' · ' + s.status : '')]
+    lines.push('能量：' + (energy != null ? energy + ' kcal' : '-'))
+    lines.push('蛋白：' + (protein != null ? protein + ' g' : '-'))
+    lines.push('脂肪：' + (fat != null ? fat + ' g' : '-'))
+    lines.push('碳水：' + (carb != null ? carb + ' g' : '-'))
+    if (s.createdAt) lines.push('制定时间：' + formatClinicalTime(s.createdAt))
+    return lines.join('\n')
+  }
+
+  /** 营养诊断插入文案 */
+  function formatDiagnosisBasis(r) {
+    var lines = [itemsSummary(r.items)]
+    lines.push('诊断依据：' + cleanClause(r.basis))
+    lines.push('诊断时间：' + formatClinicalTime(r.diagTime))
+    return lines.join('\n')
   }
 
   var TEMPLATES = [
@@ -449,11 +500,43 @@
       { key: 'screen', label: '筛查记录' },
       { key: 'assess', label: '评估记录' },
       { key: 'consult', label: '会诊记录' },
-      { key: 'lab', label: '检验记录' },
-      { key: 'exam', label: '检查记录' },
+      { key: 'labexam', label: '检验检查' },
       { key: 'diagnosis', label: '营养诊断' },
       { key: 'setting', label: '营养设定' },
     ]
+  }
+
+  function labFlagTip(flag, tip) {
+    if (tip) return tip
+    if (flag === 'L' || flag === '偏低') return '偏低'
+    if (flag === 'H' || flag === '偏高') return '偏高'
+    return '正常'
+  }
+
+  function mapLabReportForClinical(r) {
+    var title = (r && (r.title || r.projectName)) || '检验报告'
+    var time = (r && (r.reportTime || r.time)) || ''
+    return {
+      id: r.id,
+      title: title,
+      time: time,
+      kind: 'lab',
+      items: (r.items || []).map(function (it) {
+        var tip = labFlagTip(it.flag, it.tip)
+        var item = {
+          id: r.id + '-' + (it.id || it.name),
+          name: it.name,
+          value: it.value != null ? String(it.value) : '-',
+          tip: tip,
+          ref: it.ref || '-',
+          unit: it.unit || '',
+        }
+        item.text = formatLabItem(item)
+        item.reportTitle = title
+        item.reportTime = time
+        return item
+      }),
+    }
   }
 
   function buildClinicalData(patient) {
@@ -507,24 +590,27 @@
       history: {
         type: 'kv',
         hint: '点击灰色区域选择数据',
-        rows: [
-          {
-            id: 'h-chief',
-            label: '主诉',
-            text: '主诉：近 3 月体重下降，食欲减退。',
-          },
-          {
-            id: 'h-present',
-            label: '现病史',
-            text:
-              '现病史：患者因基础疾病入院，近期进食量较前减少约 50%，伴乏力。',
-          },
-          {
-            id: 'h-past',
-            label: '既往史',
-            text: '既往史：' + (p.admitDiagnosis || '慢性病病史') + '。',
-          },
-        ],
+        rows:
+          global.HistoryMock && global.HistoryMock.toClinicalRows
+            ? global.HistoryMock.toClinicalRows(p)
+            : [
+                {
+                  id: 'h-chief',
+                  label: '主诉',
+                  text: '主诉：近 3 月体重下降，食欲减退。',
+                },
+                {
+                  id: 'h-present',
+                  label: '现病史',
+                  text:
+                    '现病史：患者因基础疾病入院，近期进食量较前减少约 50%，伴乏力。',
+                },
+                {
+                  id: 'h-past',
+                  label: '既往史',
+                  text: '既往史：' + (p.admitDiagnosis || '慢性病病史') + '。',
+                },
+              ],
       },
       screen: {
         type: 'scale-table',
@@ -540,10 +626,10 @@
           : [
               {
                 id: 'scr-demo',
-                templateId: 'nrs2002',
-                templateName: '营养风险筛查 (NRS 2002)',
-                surveyTime: '2026-11-07 09:20:00',
-                score: 4,
+                templateId: 'adult-nrs',
+                templateName: '成人营养风险筛查表',
+                surveyTime: '2026-11-11 11:34:00',
+                score: 6,
                 result: '患者存在营养风险，需要营养治疗，请通知营养科',
                 risk: 'high',
               },
@@ -574,10 +660,9 @@
           : [
               {
                 id: 'asr-demo',
-                templateId: 'glim',
-                templateName: 'GLIM营养不良诊断2.0',
-                surveyTime: '2026-11-07 14:10:00',
-                score: 3,
+                templateId: 'sga',
+                templateName: '主观整体评估表 (SGA)',
+                surveyTime: '2026-11-11 11:35:00',
                 result: '中度营养不良',
                 risk: 'mid',
               },
@@ -601,90 +686,64 @@
           {
             id: 'c-1',
             label: '会诊意见',
-            text:
-              '会诊意见：建议营养科介入，评估肠内营养指征。',
+            text: '建议营养科介入，评估肠内营养指征。',
           },
         ],
       },
-      lab: {
-        type: 'lab',
-        hint: '点击灰色区域或者表格行，选择数据',
-        reports: [
-          {
-            id: 'lab-1',
-            title: '微量元素检测',
-            time: '2026-11-06 10:12:00',
-            items: [
-              {
-                id: 'lab-1-na',
-                name: '钠',
-                value: '130.71',
-                tip: '偏低',
-                ref: '137-147',
-                unit: 'mmol/L',
-              },
-              {
-                id: 'lab-1-cl',
-                name: '氯',
-                value: '106.61',
-                tip: '正常',
-                ref: '99-110',
-                unit: 'mmol/L',
-              },
-              {
-                id: 'lab-1-ca',
-                name: '钙',
-                value: '2.65',
-                tip: '正常',
-                ref: '2.11-2.52',
-                unit: 'mmol/L',
-              },
-              {
-                id: 'lab-1-fe',
-                name: '铁',
-                value: '9.61',
-                tip: '偏低',
-                ref: '10.7-32.2',
-                unit: 'μmol/L',
-              },
-              {
-                id: 'lab-1-k',
-                name: '钾',
-                value: '3.1',
-                tip: '偏低',
-                ref: '3.5-5.3',
-                unit: 'mmol/L',
-              },
-              {
-                id: 'lab-1-alb',
-                name: '白蛋白',
-                value: p.labAbnormal ? '28' : '35',
-                tip: p.labAbnormal ? '偏低' : '正常',
-                ref: '40-55',
-                unit: 'g/L',
-              },
-            ],
-          },
-        ],
-      },
-      exam: {
-        type: 'kv',
-        hint: '点击灰色区域选择数据',
-        rows: [
-          {
-            id: 'e-bca',
-            label: '体成分',
-            text: '检查记录：人体成分分析提示瘦组织量偏低。',
-          },
-        ],
+      labexam: {
+        type: 'labexam',
+        hint: '点击左侧报告，右侧勾选检验指标或检查结论',
+        reports: (function () {
+          var labReports = []
+          if (global.LabMock && global.LabMock.getReports) {
+            labReports = global.LabMock.getReports(p.id).map(mapLabReportForClinical)
+          }
+          if (!labReports.length) {
+            labReports = [
+              mapLabReportForClinical({
+                id: 'lab-1',
+                title: '微量元素检测',
+                reportTime: '2026-11-06 10:12:00',
+                items: [
+                  { id: 'na', name: '钠', value: '130.71', tip: '偏低', ref: '137-147', unit: 'mmol/L' },
+                  { id: 'cl', name: '氯', value: '106.61', tip: '正常', ref: '99-110', unit: 'mmol/L' },
+                  { id: 'ca', name: '钙', value: '2.65', tip: '正常', ref: '2.11-2.52', unit: 'mmol/L' },
+                  { id: 'fe', name: '铁', value: '9.61', tip: '偏低', ref: '10.7-32.2', unit: 'μmol/L' },
+                  { id: 'k', name: '钾', value: '3.1', tip: '偏低', ref: '3.5-5.3', unit: 'mmol/L' },
+                  {
+                    id: 'alb',
+                    name: '白蛋白',
+                    value: p.labAbnormal ? '28' : '35',
+                    tip: p.labAbnormal ? '偏低' : '正常',
+                    ref: '40-55',
+                    unit: 'g/L',
+                  },
+                ],
+              }),
+            ]
+          }
+          var examReports = [
+            {
+              id: 'exam-bca',
+              title: '人体成分分析',
+              time: '2026-11-08 15:20:00',
+              kind: 'exam',
+              lines: [
+                {
+                  id: 'e-bca',
+                  label: '检查结论',
+                  text: '结果：瘦组织量偏低',
+                },
+              ],
+            },
+          ]
+          return labReports.concat(examReports)
+        })(),
       },
       diagnosis: {
         type: 'reports',
         hint: '点击灰色区域或者表格行，选择数据',
-        reports: (diagRecs.length
-          ? diagRecs
-          : []
-        ).map(function (r) {
+        reports: (diagRecs.length ? diagRecs : []).map(function (r) {
           return {
             id: r.id,
             title: itemsSummary(r.items),
@@ -693,13 +752,7 @@
               {
                 id: r.id + '-sum',
                 label: '诊断摘要',
-                text:
-                  '营养诊断 ' +
-                  r.diagTime +
-                  '：' +
-                  itemsSummary(r.items) +
-                  '。依据：' +
-                  (r.basis || '-'),
+                text: formatDiagnosisBasis(r),
               },
             ],
           }
@@ -723,28 +776,10 @@
               },
             ]
         ).map(function (s) {
-          var energy = s.energy != null ? s.energy : (s.targets && s.targets.energy)
-          var protein = s.protein != null ? s.protein : (s.targets && s.targets.protein)
-          var fat = s.fat != null ? s.fat : (s.targets && s.targets.fat)
-          var carb = s.carb != null ? s.carb : (s.targets && s.targets.carb)
           return {
             id: s.id || 'ns-demo',
             label: (s.formula || '营养设定') + (s.status ? ' · ' + s.status : ''),
-            text:
-              '营养设定方案（' +
-              (s.formula || '-') +
-              '，' +
-              (s.status || '-') +
-              '）：能量 ' +
-              (energy != null ? energy + ' kcal' : '-') +
-              '，蛋白 ' +
-              (protein != null ? protein + ' g' : '-') +
-              '，脂肪 ' +
-              (fat != null ? fat + ' g' : '-') +
-              '，碳水 ' +
-              (carb != null ? carb + ' g' : '-') +
-              (s.createdAt ? '；制定于 ' + s.createdAt : '') +
-              '。',
+            text: formatSettingBasis(s),
           }
         }),
       },

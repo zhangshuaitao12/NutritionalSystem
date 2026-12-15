@@ -594,8 +594,8 @@
       existingText: state.content || '',
       onConfirm: function (fresh) {
         var existing = String(state.content || '').trim()
-        var joined = fresh.join('\n')
-        state.content = existing ? existing + '\n' + joined : joined
+        var joined = (fresh || []).join('\n\n')
+        state.content = existing ? existing + '\n\n' + joined : joined
         state.dirty = true
         rerender()
       },

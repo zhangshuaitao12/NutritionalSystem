@@ -20,6 +20,40 @@
     { label: '晚加', value: '晚加' },
   ]
 
+  var SMART_MEAL_SLOTS = ['早餐', '早加', '午餐', '午加', '晚餐', '晚加']
+  var SMART_MEAL_RATIO_DEFAULT = {
+    早餐: 25,
+    早加: 7,
+    午餐: 29,
+    午加: 5,
+    晚餐: 29,
+    晚加: 5,
+  }
+  /** 餐次占比色：同色相青绿阶，由深到浅区分早→晚 */
+  var SMART_MEAL_COLORS = ['#066649', '#0b7d5c', '#00a478', '#2bb892', '#5ec4a0', '#9ad9c4']
+  var SMART_NUTRIENT_OPTS = ['低嘌呤', '低钾', '低钠', '低GI']
+  var SMART_NUTRIENT_LIMITS = ['不限', '限制钠', '限制钾', '限制磷', '限制嘌呤']
+  var SMART_FOOD_CATS = ['海鲜', '内脏', '坚果', '乳制品', '豆类', '粗粮', '红肉', '禽肉', '蛋类', '水果']
+
+  function defaultSmartState() {
+    return {
+      days: 3,
+      noRepeat: true,
+      kcal: 1800,
+      proteinRatio: 15,
+      carbRatio: 60,
+      fatRatio: 25,
+      meals: SMART_MEAL_SLOTS.slice(),
+      mealRatios: Object.assign({}, SMART_MEAL_RATIO_DEFAULT),
+      nutrients: ['低GI'],
+      nutrientLimit: '不限',
+      avoidFoods: [],
+      avoidCats: [],
+      preferFoods: [],
+      preferCats: [],
+    }
+  }
+
   var state = {
     mode: 'empty', // empty | detail | form
     recordId: '',
@@ -52,18 +86,7 @@
     recommendOpen: true,
     recommendKw: '',
     smartOpen: false,
-    smart: {
-      days: 3,
-      dietType: '普食',
-      dishType: '不限',
-      nutrient: '低GI',
-      crowd: '糖尿病',
-      taste: '清淡',
-      cuisine: '不限',
-      method: '蒸煮炒',
-      avoid: '',
-      prefer: '',
-    },
+    smart: defaultSmartState(),
     // exchange
     exchTitle: '',
     exchDept: '营养科',
@@ -77,7 +100,8 @@
     pagodaId: '',
     pagodaTitle: '',
     pagodaDept: '营养科',
-    pagodaLayers: null,
+    pagodaLevels: null,
+    pagodaActiveLevel: 0,
   }
 
   function toast(msg, type) {
@@ -319,18 +343,7 @@
     state.recommendOpen = true
     state.recommendKw = ''
     state.smartOpen = false
-    state.smart = {
-      days: 3,
-      dietType: '普食',
-      dishType: '不限',
-      nutrient: '低GI',
-      crowd: '糖尿病',
-      taste: '清淡',
-      cuisine: '不限',
-      method: '蒸煮炒',
-      avoid: '',
-      prefer: '',
-    }
+    state.smart = defaultSmartState()
     state.exchTitle = ''
     state.exchDept = '营养科'
     state.exchKcal = 1800
@@ -342,7 +355,8 @@
     state.pagodaId = ''
     state.pagodaTitle = ''
     state.pagodaDept = '营养科'
-    state.pagodaLayers = null
+    state.pagodaLevels = null
+    state.pagodaActiveLevel = 0
   }
 
   function startNewForm(type, patient) {
@@ -382,11 +396,12 @@
     if (type === 'pagoda') {
       var matched = global.EduMock.matchPagoda(patient)
       state.pagodaDept = (patient && patient.dept) || '营养科'
-      state.pagodaId = matched ? matched.id : 'pg-adult'
+      state.pagodaId = matched ? matched.id : 'pg-resident'
       state.pagodaTitle = matched ? matched.name : '膳食宝塔方案'
-      state.pagodaLayers = matched
-        ? JSON.parse(JSON.stringify(matched.layers || []))
+      state.pagodaLevels = matched
+        ? JSON.parse(JSON.stringify(matched.levels || []))
         : []
+      state.pagodaActiveLevel = 0
     }
   }
 
@@ -404,7 +419,8 @@
     state.exchPortions = null
     state.exchMeals = null
     state.pagodaTitle = ''
-    state.pagodaLayers = null
+    state.pagodaLevels = null
+    state.pagodaActiveLevel = 0
   }
 
   function isFormEditing() {
@@ -443,7 +459,7 @@
     if (state.formType === 'pagoda') {
       return !!(
         String(state.pagodaTitle || '').trim() ||
-        (state.pagodaLayers && state.pagodaLayers.length)
+        (state.pagodaLevels && state.pagodaLevels.length)
       )
     }
     return false
@@ -476,8 +492,8 @@
     if (state.formType === 'pagoda') {
       return !(
         String(state.pagodaTitle || '').trim() &&
-        state.pagodaLayers &&
-        state.pagodaLayers.length
+        state.pagodaLevels &&
+        state.pagodaLevels.length
       )
     }
     return false
@@ -1143,15 +1159,14 @@
   function renderRecipeDayTabs() {
     return (state.recipePlan || [])
       .map(function (d) {
-        var label = d.dateLabel || '第' + d.day + '日'
         return (
           '<button type="button"' +
           (d.day === state.recipeDay ? ' class="is-active"' : '') +
           ' data-recipe-day="' +
           d.day +
-          '">' +
-          escapeHtml(label) +
-          '</button>'
+          '">第' +
+          escapeHtml(String(d.day)) +
+          '日</button>'
         )
       })
       .join('')
@@ -1374,30 +1389,394 @@
     )
   }
 
-  function syncSmartFromModal(modal) {
+  function sumSmartMealRatios(meals, ratios) {
+    return (meals || []).reduce(function (s, m) {
+      return s + (Number(ratios && ratios[m]) || 0)
+    }, 0)
+  }
+
+  /** 仅补齐缺省值，不强制归一（供手动调整） */
+  function ensureSmartMealRatios(meals, ratios) {
+    var out = Object.assign({}, ratios || {})
+    ;(meals || []).forEach(function (m) {
+      if (out[m] == null || out[m] === '') {
+        out[m] = SMART_MEAL_RATIO_DEFAULT[m] != null ? SMART_MEAL_RATIO_DEFAULT[m] : 0
+      } else {
+        out[m] = Math.max(0, Number(out[m]) || 0)
+      }
+    })
+    return out
+  }
+
+  /** 按权重归一到 100%（勾选餐次变化时用） */
+  function normalizeSmartMealRatios(meals, ratios) {
+    var selected = (meals || []).filter(Boolean)
+    if (!selected.length) return Object.assign({}, ratios || {})
+    var src = ratios || {}
+    var sum = 0
+    selected.forEach(function (m) {
+      sum += Number(src[m]) || Number(SMART_MEAL_RATIO_DEFAULT[m]) || 0
+    })
+    var out = Object.assign({}, src)
+    if (!(sum > 0)) {
+      var eq = Math.round(1000 / selected.length) / 10
+      selected.forEach(function (m, i) {
+        out[m] =
+          i === selected.length - 1
+            ? Math.round((100 - eq * (selected.length - 1)) * 10) / 10
+            : eq
+      })
+      return out
+    }
+    var acc = 0
+    selected.forEach(function (m, i) {
+      var raw = Number(src[m]) || Number(SMART_MEAL_RATIO_DEFAULT[m]) || 0
+      if (i === selected.length - 1) {
+        out[m] = Math.round((100 - acc) * 10) / 10
+      } else {
+        out[m] = Math.round((raw / sum) * 1000) / 10
+        acc += out[m]
+      }
+    })
+    return out
+  }
+
+  function applySmartFromNutritionSetting(patientId, opts) {
+    opts = opts || {}
+    var silent = !!opts.silent
+    if (!patientId || !global.TherapyMock || !global.TherapyMock.getActiveSetting) {
+      if (!silent) toast('暂无营养设定数据', 'warning')
+      return false
+    }
+    var setting = global.TherapyMock.getActiveSetting(patientId)
+    if (!setting || !setting.targets) {
+      if (!silent) toast('暂无生效中的营养设定', 'warning')
+      return false
+    }
+    var t = setting.targets
+    state.smart.kcal = Math.round(Number(t.energy) || state.smart.kcal || 1800)
+    state.smart.proteinRatio = Number(t.proteinRatio) || state.smart.proteinRatio
+    state.smart.fatRatio = Number(t.fatRatio) || state.smart.fatRatio
+    state.smart.carbRatio = Number(t.carbRatio) || state.smart.carbRatio
+    var sum =
+      Number(state.smart.proteinRatio) + Number(state.smart.fatRatio) + Number(state.smart.carbRatio)
+    if (Math.abs(sum - 100) > 1) {
+      state.smart.carbRatio = Math.round((100 - state.smart.proteinRatio - state.smart.fatRatio) * 10) / 10
+    }
+    return true
+  }
+
+  function renderSmartMealChecks() {
+    var selected = state.smart.meals || []
+    return SMART_MEAL_SLOTS.map(function (m) {
+      var on = selected.indexOf(m) >= 0
+      return (
+        '<label class="hy-checkbox"><input type="checkbox" data-smart-meal value="' +
+        escapeAttr(m) +
+        '"' +
+        (on ? ' checked' : '') +
+        ' /><span class="hy-checkbox__box"></span><span>' +
+        escapeHtml(m) +
+        '</span></label>'
+      )
+    }).join('')
+  }
+
+  function renderSmartMealRatioBar() {
+    var meals = state.smart.meals || []
+    var ratios = ensureSmartMealRatios(meals, state.smart.mealRatios)
+    state.smart.mealRatios = Object.assign({}, state.smart.mealRatios, ratios)
+    if (!meals.length) {
+      return '<div class="edu-smart-meal-bar edu-smart-meal-bar--empty">请先勾选餐次</div>'
+    }
+    var sum = Math.round(sumSmartMealRatios(meals, ratios) * 10) / 10
+    var sumOk = Math.abs(sum - 100) <= 1
+    var segs = meals
+      .map(function (m) {
+        var idx = SMART_MEAL_SLOTS.indexOf(m)
+        var color = SMART_MEAL_COLORS[idx >= 0 ? idx : 0]
+        var pct = Number(ratios[m]) || 0
+        var showIn = pct >= 14
+        return (
+          '<div class="edu-smart-meal-bar__seg" data-smart-meal-seg="' +
+          escapeAttr(m) +
+          '" style="flex:' +
+          Math.max(pct, 0) +
+          ';background:' +
+          color +
+          '" title="' +
+          escapeAttr(m + ' ' + pct + '%') +
+          '">' +
+          (showIn ? '<span data-smart-meal-seg-label="' + escapeAttr(m) + '">' + escapeHtml(m) + ' ' + pct + '%</span>' : '') +
+          '</div>'
+        )
+      })
+      .join('')
+    var editors = meals
+      .map(function (m) {
+        var idx = SMART_MEAL_SLOTS.indexOf(m)
+        var color = SMART_MEAL_COLORS[idx >= 0 ? idx : 0]
+        var pct = Number(ratios[m]) || 0
+        return (
+          '<label class="edu-smart-meal-edit">' +
+          '<i style="background:' +
+          color +
+          '"></i>' +
+          '<span class="edu-smart-meal-edit__name">' +
+          escapeHtml(m) +
+          '</span>' +
+          '<span class="hy-input edu-smart-meal-edit__input"><input type="number" min="0" max="100" step="0.1" data-smart-meal-ratio="' +
+          escapeAttr(m) +
+          '" value="' +
+          escapeAttr(pct) +
+          '" /></span>' +
+          '<span class="edu-smart-meal-edit__unit">%</span></label>'
+        )
+      })
+      .join('')
+    return (
+      '<div class="edu-smart-meal-ratio">' +
+      '<div class="edu-smart-meal-bar">' +
+      segs +
+      '</div>' +
+      '<div class="edu-smart-meal-edits">' +
+      editors +
+      '</div>' +
+      '<div class="edu-smart-meal-sum' +
+      (sumOk ? ' is-ok' : ' is-warn') +
+      '" data-smart-meal-sum>合计 <b>' +
+      sum +
+      '</b>%' +
+      (sumOk ? '' : '（须为 100%）') +
+      '</div></div>'
+    )
+  }
+
+  function renderSmartNutrientChecks() {
+    var selected = state.smart.nutrients || []
+    return SMART_NUTRIENT_OPTS.map(function (n) {
+      var on = selected.indexOf(n) >= 0
+      return (
+        '<label class="hy-checkbox"><input type="checkbox" data-smart-nutrient value="' +
+        escapeAttr(n) +
+        '"' +
+        (on ? ' checked' : '') +
+        ' /><span class="hy-checkbox__box"></span><span>' +
+        escapeHtml(n) +
+        '</span></label>'
+      )
+    }).join('')
+  }
+
+  function renderSmartTagField(label, id, values, placeholder) {
+    return (
+      '<div class="hy-field">' +
+      '<span class="hy-field__label">' +
+      escapeHtml(label) +
+      '</span>' +
+      '<div id="' +
+      escapeAttr(id) +
+      '" data-hy-tags data-placeholder="' +
+      escapeAttr(placeholder || '回车添加') +
+      '" data-value=\'' +
+      JSON.stringify(values || []).replace(/'/g, '&#39;') +
+      "'></div></div>"
+    )
+  }
+
+  function renderSmartCatField(label, id, values) {
+    var opts = SMART_FOOD_CATS.map(function (c) {
+      return { label: c, value: c }
+    })
+    return (
+      '<div class="hy-field">' +
+      '<span class="hy-field__label">' +
+      escapeHtml(label) +
+      '</span>' +
+      '<div id="' +
+      escapeAttr(id) +
+      '" data-hy-multiselect data-placeholder="请选择" data-value=\'' +
+      JSON.stringify(values || []).replace(/'/g, '&#39;') +
+      "' data-options='" +
+      JSON.stringify(opts).replace(/'/g, '&#39;') +
+      "'></div></div>"
+    )
+  }
+
+  function refreshSmartMealBar(modal) {
     if (!modal) return
-    var days = modal.querySelector('[data-smart-days]')
-    if (days) state.smart.days = Number(days.value) || 3
-    var avoid = modal.querySelector('[data-smart-avoid]')
-    var prefer = modal.querySelector('[data-smart-prefer]')
-    if (avoid) state.smart.avoid = avoid.value
-    if (prefer) state.smart.prefer = prefer.value
-    if (!global.HyWidgets || !global.HyWidgets.getValue) return
-    ;[
-      ['edu-smart-diet', 'dietType'],
-      ['edu-smart-dish', 'dishType'],
-      ['edu-smart-nutrient', 'nutrient'],
-      ['edu-smart-crowd', 'crowd'],
-      ['edu-smart-taste', 'taste'],
-      ['edu-smart-cuisine', 'cuisine'],
-      ['edu-smart-method', 'method'],
-    ].forEach(function (pair) {
-      var v = global.HyWidgets.getValue(pair[0])
-      if (v) state.smart[pair[1]] = v
+    var box = modal.querySelector('[data-smart-meal-bar]')
+    if (box) box.innerHTML = renderSmartMealRatioBar()
+  }
+
+  function syncSmartMealRatiosFromInputs(modal) {
+    if (!modal) return
+    if (!state.smart.mealRatios) state.smart.mealRatios = {}
+    modal.querySelectorAll('[data-smart-meal-ratio]').forEach(function (input) {
+      var m = input.getAttribute('data-smart-meal-ratio')
+      if (!m) return
+      state.smart.mealRatios[m] = Math.max(0, Number(input.value) || 0)
     })
   }
 
-  function openSmartGenModal(rerender) {
+  function updateSmartMealBarVisual(modal) {
+    if (!modal) return
+    var meals = state.smart.meals || []
+    var ratios = state.smart.mealRatios || {}
+    meals.forEach(function (m) {
+      var pct = Number(ratios[m]) || 0
+      var seg = modal.querySelector('[data-smart-meal-seg="' + m + '"]')
+      if (seg) {
+        seg.style.flex = String(Math.max(pct, 0))
+        seg.setAttribute('title', m + ' ' + pct + '%')
+        var label = seg.querySelector('[data-smart-meal-seg-label="' + m + '"]')
+        if (pct >= 14) {
+          if (!label) {
+            label = document.createElement('span')
+            label.setAttribute('data-smart-meal-seg-label', m)
+            seg.appendChild(label)
+          }
+          label.textContent = m + ' ' + pct + '%'
+        } else if (label) {
+          label.remove()
+        }
+      }
+    })
+    var sum = Math.round(sumSmartMealRatios(meals, ratios) * 10) / 10
+    var sumOk = Math.abs(sum - 100) <= 1
+    var sumEl = modal.querySelector('[data-smart-meal-sum]')
+    if (sumEl) {
+      sumEl.classList.toggle('is-ok', sumOk)
+      sumEl.classList.toggle('is-warn', !sumOk)
+      sumEl.innerHTML =
+        '合计 <b>' + sum + '</b>%' + (sumOk ? '' : '（须为 100%）')
+    }
+  }
+
+  function refreshSmartNoRepeatRow(modal) {
+    if (!modal) return
+    var row = modal.querySelector('[data-smart-norepeat-row]')
+    if (!row) return
+    var days = Number(state.smart.days) || 1
+    row.hidden = days <= 1
+  }
+
+  function syncSmartFromModal(modal) {
+    if (!modal) return
+    var days = modal.querySelector('[data-smart-days]')
+    if (days) state.smart.days = Math.max(1, Math.min(14, Number(days.value) || 1))
+    var noRepeat = modal.querySelector('[data-smart-norepeat]')
+    if (noRepeat) state.smart.noRepeat = !!noRepeat.checked
+    var kcal = modal.querySelector('[data-smart-kcal]')
+    if (kcal) state.smart.kcal = Number(kcal.value) || 0
+    var p = modal.querySelector('[data-smart-p]')
+    var f = modal.querySelector('[data-smart-f]')
+    var c = modal.querySelector('[data-smart-c]')
+    if (p) state.smart.proteinRatio = Number(p.value) || 0
+    if (f) state.smart.fatRatio = Number(f.value) || 0
+    if (c) state.smart.carbRatio = Number(c.value) || 0
+    state.smart.meals = Array.prototype.map
+      .call(modal.querySelectorAll('[data-smart-meal]:checked'), function (el) {
+        return el.value
+      })
+      .filter(Boolean)
+    syncSmartMealRatiosFromInputs(modal)
+    state.smart.mealRatios = ensureSmartMealRatios(state.smart.meals, state.smart.mealRatios)
+    state.smart.nutrients = Array.prototype.map.call(
+      modal.querySelectorAll('[data-smart-nutrient]:checked'),
+      function (el) {
+        return el.value
+      },
+    )
+    if (global.HyWidgets && global.HyWidgets.getValue) {
+      if (modal.querySelector('#edu-smart-nutrient-limit')) {
+        var lim = global.HyWidgets.getValue('edu-smart-nutrient-limit')
+        state.smart.nutrientLimit = lim || '不限'
+      }
+      ;[
+        ['edu-smart-avoid-foods', 'avoidFoods'],
+        ['edu-smart-avoid-cats', 'avoidCats'],
+        ['edu-smart-prefer-foods', 'preferFoods'],
+        ['edu-smart-prefer-cats', 'preferCats'],
+      ].forEach(function (pair) {
+        if (!modal.querySelector('#' + pair[0])) return
+        var list = global.HyWidgets.getValue(pair[0])
+        state.smart[pair[1]] = Array.isArray(list) ? list.slice() : []
+      })
+    }
+  }
+
+  function renderSmartGenModalBody() {
+    var days = Number(state.smart.days) || 1
+    var hasSettingBtn =
+      global.TherapyMock && typeof global.TherapyMock.getActiveSetting === 'function'
+    return (
+      '<div class="edu-smart-section">' +
+      '<div class="edu-section-title"><span>营养计划</span>' +
+      (hasSettingBtn
+        ? '<button type="button" class="hy-btn hy-btn--link hy-btn--sm" data-smart-from-setting>从营养设定带入</button>'
+        : '') +
+      '</div>' +
+      '<div class="hy-field-grid hy-field-grid--4 edu-smart-plan-grid">' +
+      '<label class="hy-field"><span class="hy-field__label">总能量 <i class="is-required">*</i></span>' +
+      '<span class="hy-input hy-input--block"><input type="number" data-smart-kcal value="' +
+      escapeAttr(state.smart.kcal) +
+      '" /><span class="hy-input__suffix">kcal</span></span></label>' +
+      fieldNum('蛋白质占比', 'data-smart-p', state.smart.proteinRatio, '%') +
+      fieldNum('碳水化合物占比', 'data-smart-c', state.smart.carbRatio, '%') +
+      fieldNum('脂肪占比', 'data-smart-f', state.smart.fatRatio, '%') +
+      '</div>' +
+      '<div class="hy-field edu-smart-field-block">' +
+      '<span class="hy-field__label">餐次</span>' +
+      '<div class="edu-smart-checks">' +
+      renderSmartMealChecks() +
+      '</div></div>' +
+      '<div class="hy-field edu-smart-field-block">' +
+      '<span class="hy-field__label">餐次占比</span>' +
+      '<div data-smart-meal-bar>' +
+      renderSmartMealRatioBar() +
+      '</div></div></div>' +
+      '<div class="edu-smart-section">' +
+      '<div class="edu-section-title"><span>菜品条件</span></div>' +
+      '<div class="hy-field edu-smart-field-block">' +
+      '<span class="hy-field__label">营养特性</span>' +
+      '<div class="edu-smart-checks">' +
+      renderSmartNutrientChecks() +
+      '</div></div>' +
+      '<div class="hy-field-grid hy-field-grid--4 edu-smart-dish-grid">' +
+      fieldSelect('营养素限制', 'edu-smart-nutrient-limit', state.smart.nutrientLimit || '不限', SMART_NUTRIENT_LIMITS) +
+      '</div>' +
+      '<div class="hy-field-grid edu-smart-tag-grid">' +
+      renderSmartTagField('禁忌食物', 'edu-smart-avoid-foods', state.smart.avoidFoods, '回车添加') +
+      renderSmartCatField('禁忌食物类', 'edu-smart-avoid-cats', state.smart.avoidCats) +
+      renderSmartTagField('优先推荐食物', 'edu-smart-prefer-foods', state.smart.preferFoods, '回车添加') +
+      renderSmartCatField('优先推荐食物类', 'edu-smart-prefer-cats', state.smart.preferCats) +
+      '</div></div>' +
+      '<div class="edu-smart-section edu-smart-section--last">' +
+      '<div class="edu-section-title"><span>方案天数</span></div>' +
+      '<div class="edu-smart-days-row">' +
+      fieldNum('天数', 'data-smart-days', state.smart.days, '天') +
+      '<div class="edu-smart-norepeat-wrap" data-smart-norepeat-row' +
+      (days <= 1 ? ' hidden' : '') +
+      '><label class="hy-checkbox"><input type="checkbox" data-smart-norepeat' +
+      (state.smart.noRepeat ? ' checked' : '') +
+      ' /><span class="hy-checkbox__box"></span><span>每天不重样</span></label></div>' +
+      '</div></div>'
+    )
+  }
+
+  function openSmartGenModal(rerender, patient) {
+    if (!state.smart) state.smart = defaultSmartState()
+    if (!state.smart.meals) state.smart.meals = SMART_MEAL_SLOTS.slice()
+    if (!state.smart.mealRatios) state.smart.mealRatios = Object.assign({}, SMART_MEAL_RATIO_DEFAULT)
+    if (!Array.isArray(state.smart.nutrients)) state.smart.nutrients = []
+    ;['avoidFoods', 'avoidCats', 'preferFoods', 'preferCats'].forEach(function (k) {
+      if (!Array.isArray(state.smart[k])) state.smart[k] = []
+    })
+    if (patient && patient.id && !(Number(state.smart.kcal) > 0)) {
+      applySmartFromNutritionSetting(patient.id, { silent: true })
+    }
+
     var box = document.getElementById('edu-smart-gen-modal')
     if (!box) {
       box = document.createElement('div')
@@ -1410,48 +1789,8 @@
       '<div class="hy-modal__header"><h3 class="hy-modal__title">快捷生成食谱</h3>' +
       '<button type="button" class="hy-modal__close" data-smart-close aria-label="关闭">×</button></div>' +
       '<div class="hy-modal__body">' +
-      '<div class="edu-smart-filters edu-smart-filters--modal">' +
-      fieldNum('天数', 'data-smart-days', state.smart.days, '天') +
-      fieldSelect('膳食类型', 'edu-smart-diet', state.smart.dietType, ['普食', '软食', '半流', '流质']) +
-      fieldSelect('菜品类型', 'edu-smart-dish', state.smart.dishType, [
-        '不限',
-        '主食',
-        '荤菜',
-        '素菜',
-        '汤羹',
-      ]) +
-      fieldSelect('营养特性', 'edu-smart-nutrient', state.smart.nutrient, [
-        '低GI',
-        '高蛋白',
-        '低脂',
-        '低盐',
-        '高纤维',
-      ]) +
-      fieldSelect('饮食人群', 'edu-smart-crowd', state.smart.crowd, [
-        '糖尿病',
-        '肿瘤',
-        '肾病',
-        '孕产妇',
-        '一般人群',
-      ]) +
-      fieldSelect('口味', 'edu-smart-taste', state.smart.taste, ['清淡', '微辣', '酸甜', '原味']) +
-      fieldSelect('菜系', 'edu-smart-cuisine', state.smart.cuisine, [
-        '不限',
-        '粤菜',
-        '川菜',
-        '淮扬',
-        '家常',
-      ]) +
-      fieldSelect('做法', 'edu-smart-method', state.smart.method, ['蒸煮炒', '蒸', '煮', '炖', '凉拌']) +
-      '<label class="hy-field"><span class="hy-field__label">禁忌食物</span>' +
-      '<span class="hy-input hy-input--block"><input data-smart-avoid value="' +
-      escapeAttr(state.smart.avoid) +
-      '" placeholder="如：海鲜" /></span></label>' +
-      '<label class="hy-field"><span class="hy-field__label">推荐食物</span>' +
-      '<span class="hy-input hy-input--block"><input data-smart-prefer value="' +
-      escapeAttr(state.smart.prefer) +
-      '" placeholder="如：优质蛋白" /></span></label>' +
-      '</div></div>' +
+      renderSmartGenModalBody() +
+      '</div>' +
       '<div class="hy-modal__footer">' +
       '<button type="button" class="hy-btn hy-btn--ghost" data-smart-close>取消</button>' +
       '<button type="button" class="hy-btn hy-btn--primary" data-smart-gen>生成食谱</button>' +
@@ -1460,14 +1799,50 @@
     if (global.HyWidgets && global.HyWidgets.autoMount) {
       global.HyWidgets.autoMount(box)
     }
+
     box.onclick = function (e) {
       if (e.target === box || e.target.closest('[data-smart-close]')) {
         box.hidden = true
         state.smartOpen = false
         return
       }
+      if (e.target.closest('[data-smart-from-setting]')) {
+        if (!applySmartFromNutritionSetting(patient && patient.id)) return
+        var kcalEl = box.querySelector('[data-smart-kcal]')
+        var pEl = box.querySelector('[data-smart-p]')
+        var fEl = box.querySelector('[data-smart-f]')
+        var cEl = box.querySelector('[data-smart-c]')
+        if (kcalEl) kcalEl.value = state.smart.kcal
+        if (pEl) pEl.value = state.smart.proteinRatio
+        if (fEl) fEl.value = state.smart.fatRatio
+        if (cEl) cEl.value = state.smart.carbRatio
+        toast('已从营养设定带入')
+        return
+      }
       if (e.target.closest('[data-smart-gen]')) {
         syncSmartFromModal(box)
+        if (!(Number(state.smart.kcal) > 0)) {
+          toast('请填写总能量', 'warning')
+          return
+        }
+        var ratioSum =
+          Number(state.smart.proteinRatio) +
+          Number(state.smart.fatRatio) +
+          Number(state.smart.carbRatio)
+        if (Math.abs(ratioSum - 100) > 1) {
+          toast('三大营养素占比须合计 100%', 'warning')
+          return
+        }
+        if (!(state.smart.meals && state.smart.meals.length)) {
+          toast('请至少选择一个餐次', 'warning')
+          return
+        }
+        var mealSum = sumSmartMealRatios(state.smart.meals, state.smart.mealRatios)
+        if (Math.abs(mealSum - 100) > 1) {
+          toast('餐次占比合计须为 100%', 'warning')
+          return
+        }
+        if (state.smart.days <= 1) state.smart.noRepeat = false
         var gen = global.EduMock.generateSmartRecipe(state.smart)
         state.recipeTitle = state.recipeTitle || gen.title
         state.recipePlan = stampRecipePlanDates(gen.plan, formatRecipeIsoDate(new Date()))
@@ -1475,9 +1850,37 @@
         state.recipeDay = state.recipePlan[0] ? state.recipePlan[0].day : 1
         state.smartOpen = false
         box.hidden = true
-        toast('已生成 ' + state.recipeDays + ' 日食谱')
+        toast(
+          '已生成 ' +
+            state.recipeDays +
+            ' 日食谱' +
+            (state.smart.days > 1 && state.smart.noRepeat ? '（每天不重样）' : ''),
+        )
         if (rerender) rerender()
       }
+    }
+    box.onchange = function (e) {
+      if (e.target && e.target.matches('[data-smart-meal]')) {
+        syncSmartMealRatiosFromInputs(box)
+        state.smart.meals = Array.prototype.map
+          .call(box.querySelectorAll('[data-smart-meal]:checked'), function (el) {
+            return el.value
+          })
+          .filter(Boolean)
+        var src = Object.assign({}, SMART_MEAL_RATIO_DEFAULT, state.smart.mealRatios)
+        state.smart.mealRatios = normalizeSmartMealRatios(state.smart.meals, src)
+        refreshSmartMealBar(box)
+        return
+      }
+      if (e.target && e.target.matches('[data-smart-days]')) {
+        state.smart.days = Math.max(1, Math.min(14, Number(e.target.value) || 1))
+        refreshSmartNoRepeatRow(box)
+      }
+    }
+    box.oninput = function (e) {
+      if (!(e.target && e.target.matches('[data-smart-meal-ratio]'))) return
+      syncSmartMealRatiosFromInputs(box)
+      updateSmartMealBarVisual(box)
     }
   }
 
@@ -2168,18 +2571,155 @@
     )
   }
 
+  function pagodaItemCount(levels) {
+    if (global.EduMock && global.EduMock.countPagodaItems) {
+      return global.EduMock.countPagodaItems(levels)
+    }
+    var n = 0
+    ;(levels || []).forEach(function (lv) {
+      n += (lv.items || []).length
+    })
+    return n
+  }
+
+  function formatPagodaCrowd(preset) {
+    if (!preset) return '-'
+    var age = ''
+    if (preset.ageMin != null) {
+      if (preset.ageMax != null && preset.ageMax <= 2) {
+        age = ' · ' + (preset.ageMin === 0 ? '7~12月龄' : '13~24月龄')
+      } else {
+        age =
+          ' · ' +
+          preset.ageMin +
+          (preset.ageMax != null ? '–' + preset.ageMax : '+') +
+          ' 岁'
+      }
+    }
+    return (preset.crowd || '') + age
+  }
+
+  function renderPagodaTower(levels, opts) {
+    opts = opts || {}
+    var active = opts.activeLevel
+    var readonly = !!opts.readonly
+    var list = levels || []
+    if (!list.length) {
+      return '<div class="edu-pagoda-tower edu-pagoda-tower--empty">暂无宝塔层级</div>'
+    }
+    return (
+      '<div class="edu-pagoda-tower">' +
+      list
+        .map(function (lv, i) {
+          var width = 42 + Math.round((i / Math.max(list.length - 1, 1)) * 58)
+          var isActive = active === i
+          return (
+            '<button type="button" class="edu-pagoda-tower__band' +
+            (isActive ? ' is-active' : '') +
+            '"' +
+            (readonly ? ' disabled' : ' data-pg-level="' + i + '"') +
+            ' style="width:' +
+            width +
+            '%;background:' +
+            escapeAttr(lv.color || 'var(--hy-color-primary)') +
+            '">' +
+            '<span class="edu-pagoda-tower__label">' +
+            escapeHtml(lv.label || '') +
+            '</span></button>'
+          )
+        })
+        .join('') +
+      '</div>'
+    )
+  }
+
+  function renderPagodaLevelTable(levels, opts) {
+    opts = opts || {}
+    var active = opts.activeLevel
+    var readonly = !!opts.readonly
+    var rows = []
+    ;(levels || []).forEach(function (lv, li) {
+      ;(lv.items || []).forEach(function (it, ii) {
+        var isActive = active === li
+        var exchange =
+          it.exchange == null || it.exchange === '' ? '-' : String(it.exchange)
+        var note = it.note ? it.note : '-'
+        var suggestCell = readonly
+          ? '<td class="is-num">' +
+            escapeHtml(String(it.suggest)) +
+            ' ' +
+            escapeHtml(it.unit || '克') +
+            '</td>'
+          : '<td><label class="hy-input hy-input--block"><input type="number" data-pg-suggest="' +
+            li +
+            '-' +
+            ii +
+            '" value="' +
+            escapeAttr(it.suggest) +
+            '" /><span class="hy-input__suffix">' +
+            escapeHtml(it.unit || '克') +
+            '</span></label></td>'
+        rows.push(
+          '<tr class="' +
+            (isActive ? 'is-active' : '') +
+            '"' +
+            (readonly ? '' : ' data-pg-level-row="' + li + '"') +
+            '>' +
+            '<td class="edu-pagoda-td-name">' +
+            escapeHtml(it.name) +
+            '</td>' +
+            suggestCell +
+            '<td>' +
+            escapeHtml(it.rangeLabel || '-') +
+            '</td>' +
+            '<td class="is-num">' +
+            escapeHtml(exchange) +
+            '</td>' +
+            '<td class="edu-pagoda-td-note">' +
+            escapeHtml(note) +
+            '</td></tr>',
+        )
+      })
+    })
+    return (
+      '<div class="hy-table-wrap edu-pagoda-table-wrap">' +
+      '<table class="hy-table edu-pagoda-table"><thead><tr>' +
+      '<th class="edu-pagoda-col-type">食物类型</th>' +
+      '<th class="edu-pagoda-col-suggest">建议用量</th>' +
+      '<th class="edu-pagoda-col-range">参考范围</th>' +
+      '<th class="edu-pagoda-col-exch">每食物交换份量</th>' +
+      '<th class="edu-pagoda-col-note">说明</th>' +
+      '</tr></thead><tbody>' +
+      (rows.length ? rows.join('') : '<tr><td colspan="5" class="screen-empty">暂无食物类型</td></tr>') +
+      '</tbody></table></div>'
+    )
+  }
+
+  function renderPagodaWorkspace(opts) {
+    opts = opts || {}
+    var levels = opts.levels || state.pagodaLevels || []
+    var active = opts.activeLevel != null ? opts.activeLevel : state.pagodaActiveLevel
+    return (
+      '<div class="edu-pagoda-workspace">' +
+      '<div class="edu-pagoda-workspace__body">' +
+      '<div class="edu-pagoda-workspace__visual">' +
+      renderPagodaTower(levels, { activeLevel: active, readonly: opts.readonly }) +
+      '</div>' +
+      '<div class="edu-pagoda-workspace__table">' +
+      renderPagodaLevelTable(levels, { activeLevel: active, readonly: opts.readonly }) +
+      '</div></div></div>'
+    )
+  }
+
   function renderPagodaSummaryPanel() {
     var presets = global.EduMock.getPagodaPresets()
     var opts = presets.map(function (p) {
       return { label: p.name, value: p.id }
     })
     var preset = global.EduMock.getPagodaById(state.pagodaId)
-    var crowd = preset
-      ? (preset.crowd || '') +
-        (preset.ageMin != null
-          ? ' · ' + preset.ageMin + (preset.ageMax != null ? '–' + preset.ageMax : '+') + ' 岁'
-          : '')
-      : '-'
+    var crowd = formatPagodaCrowd(preset)
+    var levelCount = (state.pagodaLevels || []).length
+    var itemCount = pagodaItemCount(state.pagodaLevels)
     return (
       '<aside class="screen-score-panel thr-side-panel">' +
       '<div class="screen-score-panel__label">宝塔汇总</div>' +
@@ -2191,7 +2731,7 @@
       countText(state.pagodaTitle, 50) +
       '</span></label></div>' +
       '<div class="thr-summary-row thr-summary-row--stack"><em>宝塔方案</em>' +
-      '<div id="edu-pagoda-select" data-hy-select data-clearable="false" data-filterable="false" data-value="' +
+      '<div id="edu-pagoda-select" data-hy-select data-clearable="false" data-filterable="true" data-placeholder="搜索并选择宝塔方案" data-value="' +
       escapeAttr(state.pagodaId) +
       '" data-options=\'' +
       JSON.stringify(opts).replace(/'/g, '&#39;') +
@@ -2201,8 +2741,11 @@
       escapeHtml(crowd) +
       '</span></div>' +
       '<div class="thr-summary-row"><em>层级数</em><span>' +
-      ((state.pagodaLayers || []).length || 0) +
+      levelCount +
       ' 层</span></div>' +
+      '<div class="thr-summary-row"><em>食物类型</em><span>' +
+      itemCount +
+      ' 项</span></div>' +
       '<div class="thr-summary-row"><em>开具人</em><span>李营养（demo）</span></div>' +
       '<div class="thr-summary-row"><em>开具科室</em>' +
       '<div id="edu-pagoda-dept" data-hy-select data-clearable="false" data-filterable="false" data-placeholder="开具科室" data-value="' +
@@ -2219,82 +2762,14 @@
   }
 
   function renderPagodaForm(patient) {
-    var layers = state.pagodaLayers || []
-    var visual = layers
-      .slice()
-      .reverse()
-      .map(function (l) {
-        return (
-          '<div class="edu-pagoda-visual__row">' +
-          escapeHtml(l.name) +
-          ' · ' +
-          escapeHtml(l.defValue) +
-          escapeHtml(l.unit) +
-          '</div>'
-        )
-      })
-      .join('')
-    var layerRows = layers
-      .map(function (l, idx) {
-        return (
-          '<tr>' +
-          '<td class="edu-pagoda-td-name">' +
-          escapeHtml(l.name) +
-          '</td>' +
-          '<td><label class="hy-input hy-input--block"><input data-pg-detail="' +
-          idx +
-          '" value="' +
-          escapeAttr(l.detail) +
-          '" /></label></td>' +
-          '<td><label class="hy-input hy-input--block"><input type="number" data-pg-def="' +
-          idx +
-          '" value="' +
-          escapeAttr(l.defValue) +
-          '" /><span class="hy-input__suffix">' +
-          escapeHtml(l.unit) +
-          '</span></label></td>' +
-          '<td><div class="edu-pagoda-range">' +
-          '<label class="hy-input"><input type="number" data-pg-min="' +
-          idx +
-          '" value="' +
-          escapeAttr(l.rangeMin) +
-          '" /></label>' +
-          '<span class="edu-pagoda-range__sep">~</span>' +
-          '<label class="hy-input"><input type="number" data-pg-max="' +
-          idx +
-          '" value="' +
-          escapeAttr(l.rangeMax) +
-          '" /></label></div></td>' +
-          '<td><label class="hy-input hy-input--block"><input type="number" step="0.1" data-pg-energy="' +
-          idx +
-          '" value="' +
-          escapeAttr(l.energyPer) +
-          '" /><span class="hy-input__suffix">kcal</span></label></td>' +
-          '</tr>'
-        )
-      })
-      .join('')
-
     return (
       '<div class="screen-form-page edu-form-page thr-order-page edu-pagoda-page">' +
       renderFormToolbar('新建膳食宝塔方案') +
       '<div class="screen-form-layout">' +
       '<div class="screen-form-main thr-order__main">' +
-      '<div class="edu-section-title"><span>宝塔层设置</span></div>' +
       '<div class="edu-pagoda-main">' +
-      '<div class="edu-pagoda-visual">' +
-      visual +
-      '</div>' +
-      '<div class="hy-table-wrap edu-pagoda-table-wrap">' +
-      '<table class="hy-table edu-pagoda-table"><thead><tr>' +
-      '<th class="edu-pagoda-col-name">层级</th>' +
-      '<th class="edu-pagoda-col-detail">明细</th>' +
-      '<th class="edu-pagoda-col-def">默认值</th>' +
-      '<th class="edu-pagoda-col-range">建议范围</th>' +
-      '<th class="edu-pagoda-col-energy">能量系数</th>' +
-      '</tr></thead><tbody>' +
-      (layerRows || '<tr><td colspan="5" class="screen-empty">暂无层级</td></tr>') +
-      '</tbody></table></div></div></div>' +
+      renderPagodaWorkspace({ readonly: false }) +
+      '</div></div>' +
       renderPagodaSummaryPanel() +
       '</div>' +
       (patient ? renderRecommendFloat(patient) : '') +
@@ -2407,47 +2882,12 @@
         '</div></div>' +
         renderExchangeMealList(record.meals, { readonly: true, emptyHtml: '' })
     } else if (record.type === 'pagoda') {
-      body =
-        '<div class="edu-pagoda-visual">' +
-        (record.layers || [])
-          .slice()
-          .reverse()
-          .map(function (l) {
-            return (
-              '<div class="edu-pagoda-visual__row">' +
-              escapeHtml(l.name) +
-              ' · ' +
-              escapeHtml(l.defValue) +
-              escapeHtml(l.unit) +
-              '</div>'
-            )
-          })
-          .join('') +
-        '</div>' +
-        '<div class="hy-table-wrap"><table class="hy-table"><thead><tr>' +
-        '<th>层级</th><th>明细</th><th class="is-num">默认值</th><th>建议范围</th><th class="is-num">能量系数</th>' +
-        '</tr></thead><tbody>' +
-        (record.layers || [])
-          .map(function (l) {
-            return (
-              '<tr><td>' +
-              escapeHtml(l.name) +
-              '</td><td>' +
-              escapeHtml(l.detail) +
-              '</td><td class="is-num">' +
-              escapeHtml(l.defValue) +
-              escapeHtml(l.unit) +
-              '</td><td>' +
-              escapeHtml(l.rangeMin) +
-              ' ~ ' +
-              escapeHtml(l.rangeMax) +
-              '</td><td class="is-num">' +
-              escapeHtml(l.energyPer) +
-              '</td></tr>'
-            )
-          })
-          .join('') +
-        '</tbody></table></div>'
+      body = renderPagodaWorkspace({
+        title: record.title || record.pagodaName || '膳食宝塔',
+        levels: record.levels || [],
+        activeLevel: null,
+        readonly: true,
+      })
     }
 
     return (
@@ -2538,29 +2978,11 @@
     if (title) state.recipeTitle = title.value
     var kw = bodyEl.querySelector('[data-recipe-kw]')
     if (kw) state.recipeKw = kw.value
-    var days = bodyEl.querySelector('[data-smart-days]')
-    if (days) state.smart.days = Number(days.value) || 3
-    var avoid = bodyEl.querySelector('[data-smart-avoid]')
-    var prefer = bodyEl.querySelector('[data-smart-prefer]')
-    if (avoid) state.smart.avoid = avoid.value
-    if (prefer) state.smart.prefer = prefer.value
     if (!global.HyWidgets || !global.HyWidgets.getValue) return
     if (bodyEl.querySelector('#edu-recipe-dept')) {
       var deptVal = global.HyWidgets.getValue('edu-recipe-dept')
       if (deptVal) state.recipeDept = deptVal
     }
-    ;[
-      ['edu-smart-diet', 'dietType'],
-      ['edu-smart-dish', 'dishType'],
-      ['edu-smart-nutrient', 'nutrient'],
-      ['edu-smart-crowd', 'crowd'],
-      ['edu-smart-taste', 'taste'],
-      ['edu-smart-cuisine', 'cuisine'],
-      ['edu-smart-method', 'method'],
-    ].forEach(function (pair) {
-      var v = global.HyWidgets.getValue(pair[0])
-      if (v) state.smart[pair[1]] = v
-    })
     ;[
       ['edu-recipe-f-category', 'category'],
       ['edu-recipe-f-meal', 'meal'],
@@ -2624,26 +3046,15 @@
       var deptVal = global.HyWidgets.getValue('edu-pagoda-dept')
       if (deptVal) state.pagodaDept = deptVal
     }
-    if (!state.pagodaLayers) return
-    bodyEl.querySelectorAll('[data-pg-detail]').forEach(function (input) {
-      var idx = Number(input.getAttribute('data-pg-detail'))
-      if (state.pagodaLayers[idx]) state.pagodaLayers[idx].detail = input.value
-    })
-    bodyEl.querySelectorAll('[data-pg-def]').forEach(function (input) {
-      var idx = Number(input.getAttribute('data-pg-def'))
-      if (state.pagodaLayers[idx]) state.pagodaLayers[idx].defValue = Number(input.value) || 0
-    })
-    bodyEl.querySelectorAll('[data-pg-min]').forEach(function (input) {
-      var idx = Number(input.getAttribute('data-pg-min'))
-      if (state.pagodaLayers[idx]) state.pagodaLayers[idx].rangeMin = Number(input.value) || 0
-    })
-    bodyEl.querySelectorAll('[data-pg-max]').forEach(function (input) {
-      var idx = Number(input.getAttribute('data-pg-max'))
-      if (state.pagodaLayers[idx]) state.pagodaLayers[idx].rangeMax = Number(input.value) || 0
-    })
-    bodyEl.querySelectorAll('[data-pg-energy]').forEach(function (input) {
-      var idx = Number(input.getAttribute('data-pg-energy'))
-      if (state.pagodaLayers[idx]) state.pagodaLayers[idx].energyPer = Number(input.value) || 0
+    if (!state.pagodaLevels) return
+    bodyEl.querySelectorAll('[data-pg-suggest]').forEach(function (input) {
+      var key = String(input.getAttribute('data-pg-suggest') || '')
+      var parts = key.split('-')
+      var li = Number(parts[0])
+      var ii = Number(parts[1])
+      if (state.pagodaLevels[li] && state.pagodaLevels[li].items && state.pagodaLevels[li].items[ii]) {
+        state.pagodaLevels[li].items[ii].suggest = Number(input.value) || 0
+      }
     })
   }
 
@@ -2723,7 +3134,7 @@
         title: String(state.pagodaTitle || '').trim() || (preset && preset.name) || '膳食宝塔方案',
         pagodaId: state.pagodaId,
         pagodaName: preset ? preset.name : '',
-        layers: state.pagodaLayers,
+        levels: state.pagodaLevels,
         dept: state.pagodaDept || base.dept,
       })
     }
@@ -2779,7 +3190,7 @@
         toast('请填写方案名称', 'warning')
         return false
       }
-      if (!(state.pagodaLayers && state.pagodaLayers.length)) {
+      if (!(state.pagodaLevels && state.pagodaLevels.length)) {
         toast('请完善宝塔层设置', 'warning')
         return false
       }
@@ -3032,7 +3443,8 @@
       }
       state.pagodaId = pg.id
       state.pagodaTitle = pg.name || state.pagodaTitle || ''
-      state.pagodaLayers = JSON.parse(JSON.stringify(pg.layers || []))
+      state.pagodaLevels = JSON.parse(JSON.stringify(pg.levels || []))
+      state.pagodaActiveLevel = 0
       toast('已应用「' + pg.name + '」')
       rerender()
     }
@@ -3558,7 +3970,7 @@
       if (e.target && (e.target.id === 'edu-pagoda-select' || e.target.closest('#edu-pagoda-select'))) {
         var pid = global.HyWidgets && global.HyWidgets.getValue('edu-pagoda-select')
         var preset = pid && global.EduMock.getPagodaById(pid)
-        if (preset) {
+        if (preset && preset.id !== state.pagodaId) {
           syncPagodaFromDom(bodyEl)
           var prevPreset = global.EduMock.getPagodaById(state.pagodaId)
           var prevName = prevPreset ? prevPreset.name : ''
@@ -3566,7 +3978,8 @@
           if (!String(state.pagodaTitle || '').trim() || state.pagodaTitle === prevName) {
             state.pagodaTitle = preset.name
           }
-          state.pagodaLayers = JSON.parse(JSON.stringify(preset.layers || []))
+          state.pagodaLevels = JSON.parse(JSON.stringify(preset.levels || []))
+          state.pagodaActiveLevel = 0
           rerender()
         }
         return
@@ -3740,11 +4153,34 @@
         return
       }
 
+      var pgLevel = e.target.closest('[data-pg-level], [data-pg-level-row]')
+      if (pgLevel) {
+        var lv =
+          pgLevel.getAttribute('data-pg-level') != null
+            ? Number(pgLevel.getAttribute('data-pg-level'))
+            : Number(pgLevel.getAttribute('data-pg-level-row'))
+        if (!isNaN(lv)) {
+          state.pagodaActiveLevel = lv
+          if (e.target.closest('input, label.hy-input')) {
+            bodyEl.querySelectorAll('.edu-pagoda-tower__band').forEach(function (el) {
+              el.classList.toggle('is-active', Number(el.getAttribute('data-pg-level')) === lv)
+            })
+            bodyEl.querySelectorAll('[data-pg-level-row]').forEach(function (el) {
+              el.classList.toggle('is-active', Number(el.getAttribute('data-pg-level-row')) === lv)
+            })
+            return
+          }
+          syncPagodaFromDom(bodyEl)
+          rerender()
+        }
+        return
+      }
+
       if (e.target.closest('[data-smart-toggle]')) {
         syncSmartFromDom(bodyEl)
         state.recipeFilterMore = false
         state.smartOpen = true
-        openSmartGenModal(rerender)
+        openSmartGenModal(rerender, patient)
         return
       }
       if (e.target.closest('[data-recipe-search]')) {

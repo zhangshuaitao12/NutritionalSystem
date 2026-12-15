@@ -22,7 +22,7 @@
 | `delivery-list.html` | 配送列表 |
 | `prepare-list.html` | 配制列表 |
 | `prepare-orders.html` | 配制工单（列表 / 执行合并 / 异常） |
-| `patient-detail.html` | 患者详情（`?id=p1&tab=timeline` 病历总览时间线） |
+| `patient-detail.html` | 患者详情（`?id=p1&tab=timeline` 病历总览；`tab=history` 病史只读） |
 | `ui-kit.html` | 基础控件示意 |
 | `placeholder.html` | 其余菜单占位（`?title=xxx`） |
 
@@ -41,13 +41,16 @@
 <!-- 页面私有脚本 -->
 ```
 
-5. 下拉 / 日期用公共组件（主题色面板，勿用原生 select/date）：
+5. 下拉 / 日期 / 标签录入 / 下拉多选用公共组件（主题色面板，勿用原生 select/date）：
 
 ```html
 <div id="f-dept" data-hy-select data-placeholder="查询科室"
      data-options='[{"label":"内分泌科","value":"内分泌科"}]' style="width:140px"></div>
 <div id="f-date" data-hy-date data-placeholder="入院起" style="width:140px"></div>
-<!-- 读写：HyWidgets.getValue('f-dept') / HyWidgets.setValue('f-dept','') -->
+<div id="f-tags" data-hy-tags data-placeholder="回车添加" data-value='["海鲜"]'></div>
+<div id="f-multi" data-hy-multiselect data-placeholder="请选择"
+     data-options='[{"label":"海鲜","value":"海鲜"}]' data-value='[]'></div>
+<!-- 读写：HyWidgets.getValue / setValue；tags/multiselect 值为字符串数组 -->
 ```
 
 6. 图标悬停提示 / Toast（公共样式在 `css/components.css`）：

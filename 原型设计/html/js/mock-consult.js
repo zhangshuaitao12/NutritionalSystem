@@ -103,6 +103,9 @@
    * 会诊任务（对接院方会诊单）
    * status: pending | done | void
    */
+  var DEFAULT_SUMMARY =
+    '患者近 2 月余感乏力、面色苍白，活动后心悸 1 周。平素食欲差、进食量少，偏食，铁摄入不足；月经量偏多。查体结膜苍白，腹软，肝脾肋下未及。请协助指导营养治疗。'
+
   var tasks = [
     {
       id: 'c1',
@@ -115,6 +118,8 @@
       reqDept: '内分泌科',
       reqDoctor: '陈医生',
       purpose: '筛查阳性，请营养科评估是否需要营养支持',
+      caseSummary:
+        '2 型糖尿病入院，近 3 月体重下降，食欲减退，NRS2002 筛查阳性。请贵科协助评估营养风险并指导营养治疗。',
       hospitalTag: '',
       assessSummary: '待评估',
       starred: true,
@@ -130,6 +135,8 @@
       reqDept: 'ICU',
       reqDoctor: '刘医生',
       purpose: '脓毒症患者营养支持方案调整',
+      caseSummary:
+        '脓毒症、呼吸衰竭，目前 PN+EN 联合支持，胃储留偏多，请评估营养方案并协助调整。',
       hospitalTag: 'ICU重点',
       assessSummary: '已评估 · 重度营养不良',
       starred: true,
@@ -144,7 +151,8 @@
       invitedDept: '营养科',
       reqDept: '肿瘤科',
       reqDoctor: '周医生',
-      purpose: '肿瘤患者主观整体评估后请营养会诊',
+      purpose: '请贵科协助指导营养治疗',
+      caseSummary: DEFAULT_SUMMARY,
       hospitalTag: '肿瘤',
       assessSummary: '24分 · 肿瘤患者主观整体评估 · 26/10/13',
       starred: false,
@@ -160,6 +168,7 @@
       reqDept: '肾内科',
       reqDoctor: '吴医生',
       purpose: '慢性肾病合并摄入不足，请评估膳食方案',
+      caseSummary: '慢性肾病患者近期摄入明显不足，伴乏力，请协助制定膳食与营养支持方案。',
       hospitalTag: '',
       assessSummary: '-',
       starred: false,
@@ -175,6 +184,7 @@
       reqDept: '肿瘤科',
       reqDoctor: '赵医生',
       purpose: '放化疗期间体重下降，请营养干预',
+      caseSummary: '放化疗期间体重持续下降，进食量约半量，请协助营养干预。',
       hospitalTag: '肿瘤科',
       assessSummary: 'PG-SGA · B 级',
       starred: false,
@@ -190,6 +200,7 @@
       reqDept: '产科',
       reqDoctor: '孙医生',
       purpose: '孕期营养指导',
+      caseSummary: '孕中期，进食不规律，请协助孕期营养指导。',
       hospitalTag: '',
       assessSummary: '孕期营养评估已完成',
       starred: false,
@@ -207,6 +218,7 @@
       reqDept: '老年科',
       reqDoctor: '郑医生',
       purpose: '老年患者进食减少',
+      caseSummary: '老年患者近期进食减少、乏力，请协助评估并指导营养支持。',
       hospitalTag: '',
       assessSummary: 'MNA · 营养不良风险',
       starred: true,
@@ -224,6 +236,7 @@
       reqDept: 'ICU',
       reqDoctor: '刘医生',
       purpose: '重症营养支持启动',
+      caseSummary: '重症患者需启动营养支持，请评估肠外/肠内指征并制定方案。',
       hospitalTag: 'ICU重点',
       assessSummary: '已评估',
       starred: true,
@@ -241,6 +254,7 @@
       reqDept: '内分泌科',
       reqDoctor: '陈医生',
       purpose: '糖尿病合并营养风险',
+      caseSummary: '糖尿病合并营养风险，筛查阳性，请营养科会诊评估。',
       hospitalTag: '',
       assessSummary: '待评估',
       starred: true,
@@ -258,6 +272,7 @@
       reqDept: '普外科',
       reqDoctor: '钱医生',
       purpose: '术后营养评估（已作废）',
+      caseSummary: '术后营养评估申请（院方已作废）。',
       hospitalTag: '',
       assessSummary: 'PG-SGA 已评',
       starred: false,
@@ -401,6 +416,16 @@
     return clone(r)
   }
 
+  function deleteRecord(patientId, recordId) {
+    var list = recordsByPatient[patientId] || []
+    var idx = list.findIndex(function (x) {
+      return x.id === recordId
+    })
+    if (idx < 0) return false
+    list.splice(idx, 1)
+    return true
+  }
+
   function getTasks(statusFilter) {
     var list = tasks
     if (statusFilter && statusFilter !== 'all') {
@@ -423,6 +448,46 @@
       return x.patientId === patientId && x.status === 'pending'
     })
     return t ? enrichTask(t) : null
+  }
+
+  function getTasksByPatient(patientId) {
+    return tasks
+      .filter(function (t) {
+        return t.patientId === patientId && t.status !== 'void'
+      })
+      .map(enrichTask)
+      .sort(function (a, b) {
+        return String(b.reqDate || '').localeCompare(String(a.reqDate || ''))
+      })
+  }
+
+  function getRecordByTaskId(patientId, taskId) {
+    var list = recordsByPatient[patientId] || []
+    var r = list.find(function (x) {
+      return x.taskId === taskId
+    })
+    return r ? clone(r) : null
+  }
+
+  /**
+   * 申请单工作状态（列表展示）
+   * pending | draft | submitted
+   */
+  function getApplyStatus(task, patientId) {
+    if (!task) return 'pending'
+    if (task.status === 'done') return 'submitted'
+    if (task.status === 'void') return 'void'
+    var rec = getRecordByTaskId(patientId || task.patientId, task.id)
+    if (rec && rec.draft) return 'draft'
+    if (rec && !rec.draft) return 'submitted'
+    return 'pending'
+  }
+
+  function applyStatusLabel(status) {
+    if (status === 'draft') return '草稿'
+    if (status === 'submitted') return '已提交'
+    if (status === 'void') return '已作废'
+    return '待会诊'
   }
 
   function toggleStar(taskId) {
@@ -474,9 +539,14 @@
     getRecordById: getRecordById,
     addRecord: addRecord,
     updateRecord: updateRecord,
+    deleteRecord: deleteRecord,
     getTasks: getTasks,
     getTaskById: getTaskById,
     getPendingTaskForPatient: getPendingTaskForPatient,
+    getTasksByPatient: getTasksByPatient,
+    getRecordByTaskId: getRecordByTaskId,
+    getApplyStatus: getApplyStatus,
+    applyStatusLabel: applyStatusLabel,
     toggleStar: toggleStar,
     markTaskDone: markTaskDone,
     countByStatus: countByStatus,

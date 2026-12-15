@@ -100,6 +100,46 @@
               <textarea class="hy-textarea" rows="2" placeholder="请输入备注"></textarea>
             </label>
           </div>
+          <div class="hy-field-grid" style="margin-top: 12px; grid-template-columns: repeat(2, minmax(0, 1fr))">
+            <div class="hy-field">
+              <span class="hy-field__label">禁忌食物</span>
+              <div
+                id="kit-tags-avoid"
+                data-hy-tags
+                data-placeholder="回车添加"
+                data-value='["海鲜","花生"]'
+              ></div>
+            </div>
+            <div class="hy-field">
+              <span class="hy-field__label">禁忌食物类</span>
+              <div
+                id="kit-multi-avoid"
+                data-hy-multiselect
+                data-placeholder="请选择"
+                data-value='["内脏","乳制品"]'
+                data-options='[{"label":"海鲜","value":"海鲜"},{"label":"内脏","value":"内脏"},{"label":"坚果","value":"坚果"},{"label":"乳制品","value":"乳制品"},{"label":"豆类","value":"豆类"},{"label":"粗粮","value":"粗粮"},{"label":"红肉","value":"红肉"},{"label":"禽肉","value":"禽肉"},{"label":"蛋类","value":"蛋类"},{"label":"水果","value":"水果"}]'
+              ></div>
+            </div>
+            <div class="hy-field">
+              <span class="hy-field__label">优先推荐食物</span>
+              <div
+                id="kit-tags-prefer"
+                data-hy-tags
+                data-placeholder="回车添加"
+                data-value='[]'
+              ></div>
+            </div>
+            <div class="hy-field">
+              <span class="hy-field__label">优先推荐食物类</span>
+              <div
+                id="kit-multi-prefer"
+                data-hy-multiselect
+                data-placeholder="请选择"
+                data-value='[]'
+                data-options='[{"label":"海鲜","value":"海鲜"},{"label":"内脏","value":"内脏"},{"label":"坚果","value":"坚果"},{"label":"乳制品","value":"乳制品"},{"label":"豆类","value":"豆类"},{"label":"粗粮","value":"粗粮"},{"label":"红肉","value":"红肉"},{"label":"禽肉","value":"禽肉"},{"label":"蛋类","value":"蛋类"},{"label":"水果","value":"水果"}]'
+              ></div>
+            </div>
+          </div>
           <div class="filters" style="margin-top: 12px">
             <label class="hy-radio hy-radio--inline"><input type="radio" name="kit-scope" checked /><span class="hy-radio__dot"></span><span class="hy-radio__text">全部</span></label>
             <label class="hy-radio hy-radio--inline"><input type="radio" name="kit-scope" /><span class="hy-radio__dot"></span><span class="hy-radio__text">当日</span></label>

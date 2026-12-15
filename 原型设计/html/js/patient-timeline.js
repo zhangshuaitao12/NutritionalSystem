@@ -1,21 +1,21 @@
 /**
- * 患者详情 · 病历总览（时间线）
- * 聚合筛 / 评 / 诊 / 治 / 查房 / 会诊 / 宣教，支持筛选、详情与病历打印
+ * 患者详情 · 病历总览
+ * 左：加宽日期卡 + 差异化环节标签｜右：当日分区详情
  */
 ;(function (global) {
   var TYPE_META = {
-    admit: { label: '入院', tab: '', tone: 'admit' },
-    screen: { label: '筛查', tab: 'screen', tone: 'screen' },
-    assess: { label: '评估', tab: 'assess', tone: 'assess' },
-    diagnosis: { label: '诊断', tab: 'diagnosis', tone: 'diagnosis' },
-    treat: { label: '治疗', tab: 'treat', tone: 'treat' },
-    round: { label: '查房', tab: 'round', tone: 'round' },
-    consult: { label: '会诊', tab: 'consult', tone: 'consult' },
-    edu: { label: '宣教', tab: 'edu', tone: 'edu' },
+    admit: { label: '入院', short: '入院', tab: '', tone: 'admit' },
+    screen: { label: '筛查', short: '筛查', tab: 'screen', tone: 'screen' },
+    assess: { label: '评估', short: '评估', tab: 'assess', tone: 'assess' },
+    diagnosis: { label: '诊断', short: '诊断', tab: 'diagnosis', tone: 'diagnosis' },
+    treat: { label: '治疗', short: '治疗', tab: 'treat', tone: 'treat' },
+    round: { label: '查房', short: '查房', tab: 'round', tone: 'round' },
+    consult: { label: '会诊', short: '会诊', tab: 'consult', tone: 'consult' },
+    edu: { label: '宣教', short: '宣教', tab: 'edu', tone: 'edu' },
+    lab: { label: '检验', short: '检验', tab: 'lab', tone: 'lab' },
   }
 
   var FILTERS = [
-    { key: 'all', label: '全部' },
     { key: 'screen', label: '筛查' },
     { key: 'assess', label: '评估' },
     { key: 'diagnosis', label: '诊断' },
@@ -23,16 +23,24 @@
     { key: 'round', label: '查房' },
     { key: 'consult', label: '会诊' },
     { key: 'edu', label: '宣教' },
+    { key: 'lab', label: '检验' },
   ]
+
+  function labsForPatient(pid) {
+    if (global.LabMock && typeof global.LabMock.getTimelineLabs === 'function') {
+      return global.LabMock.getTimelineLabs(pid)
+    }
+    return []
+  }
 
   var state = {
     typeFilter: 'all',
     dateFrom: '',
     dateTo: '',
-    selectedId: '',
+    selectedDate: '',
   }
-  /** 当前列表缓存，用于选中时局部更新详情，避免重绘导致滚动跳动 */
-  var lastEvents = []
+  var lastDays = []
+  var lastPatient = null
 
   function toast(msg, type) {
     if (global.HyWidgets && global.HyWidgets.toast) {
@@ -56,27 +64,27 @@
   function timePart(timeStr) {
     var s = String(timeStr || '')
     if (s.length >= 16) return s.slice(11, 16)
-    if (s.length >= 19) return s.slice(11, 19)
     return ''
   }
 
-  function clip(text, max) {
-    var t = String(text || '').replace(/\s+/g, ' ').trim()
-    if (!t) return '-'
-    if (t.length <= max) return t
-    return t.slice(0, max) + '…'
+  function formatCardDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
+    if (!m) return iso || '-'
+    return m[1].slice(2) + '/' + m[2] + '/' + m[3]
   }
 
-  function orderItemsText(ord) {
-    if (!ord) return '-'
-    if (ord.items && ord.items.length) {
-      return ord.items
-        .map(function (it) {
-          return it.name + (it.qtyText ? ' ×' + it.qtyText : '')
-        })
-        .join('、')
-    }
-    return ord.usage || ord.category || '-'
+  function weekdayLabel(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
+    if (!m) return ''
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    if (isNaN(d.getTime())) return ''
+    return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()]
+  }
+
+  function num(v) {
+    var n = Number(v)
+    if (!isFinite(n)) return '-'
+    return String(Math.round(n * 100) / 100)
   }
 
   function eduTypeLabel(type) {
@@ -90,11 +98,12 @@
 
   function pushEvent(list, ev) {
     if (!ev || !ev.time) return
-    var meta = TYPE_META[ev.type] || { label: ev.type, tab: '', tone: '' }
+    var meta = TYPE_META[ev.type] || { label: ev.type, short: ev.type, tab: '', tone: '' }
     list.push({
       id: ev.id,
       type: ev.type,
       typeLabel: meta.label,
+      short: meta.short,
       tone: meta.tone,
       tab: meta.tab,
       time: ev.time,
@@ -104,12 +113,10 @@
       operator: ev.operator || '-',
       dept: ev.dept || '-',
       status: ev.status || '',
-      fields: ev.fields || [],
       raw: ev.raw || null,
     })
   }
 
-  /** 从各业务 mock 聚合患者时间线 */
   function collectEvents(patient) {
     var list = []
     var pid = patient.id
@@ -124,10 +131,7 @@
         operator: '-',
         dept: patient.dept || '-',
         status: '完成',
-        fields: [
-          { label: '入院诊断', value: patient.admitDiagnosis || patient.diagnosis || '-' },
-          { label: '病区/床号', value: (patient.ward || '-') + ' / ' + (patient.bed || '-') },
-        ],
+        raw: { admitDiagnosis: patient.admitDiagnosis || patient.diagnosis || '-' },
       })
     }
 
@@ -138,17 +142,10 @@
           type: 'screen',
           time: r.surveyTime,
           title: r.templateName || '营养筛查',
-          summary: (r.score != null ? '评分 ' + r.score + ' · ' : '') + (r.result || ''),
+          summary: (r.score != null ? r.score + ' 分 · ' : '') + (r.result || ''),
           operator: r.operator,
           dept: r.dept,
           status: r.status,
-          fields: [
-            { label: '量表', value: r.templateName || '-' },
-            { label: '评分', value: r.score != null ? String(r.score) : '-' },
-            { label: '结论', value: r.result || '-' },
-            { label: '风险', value: r.risk === 'high' ? '高' : r.risk === 'mid' ? '中' : '低' },
-            { label: '签名', value: r.signed ? '已签名' : '未签名' },
-          ],
           raw: r,
         })
       })
@@ -161,16 +158,10 @@
           type: 'assess',
           time: r.surveyTime,
           title: r.templateName || '营养评估',
-          summary: (r.score != null ? '评分 ' + r.score + ' · ' : '') + (r.result || ''),
+          summary: (r.score != null ? r.score + ' 分 · ' : '') + (r.result || ''),
           operator: r.operator,
           dept: r.dept,
           status: r.status,
-          fields: [
-            { label: '量表', value: r.templateName || '-' },
-            { label: '评分', value: r.score != null ? String(r.score) : '-' },
-            { label: '结论', value: r.result || '-' },
-            { label: '签名', value: r.signed ? '已签名' : '未签名' },
-          ],
           raw: r,
         })
       })
@@ -191,15 +182,10 @@
           type: 'diagnosis',
           time: r.diagTime,
           title: names,
-          summary: clip(r.basis, 80),
+          summary: r.basis || '',
           operator: r.operator,
           dept: r.dept,
           status: r.status,
-          fields: [
-            { label: '诊断', value: names },
-            { label: '依据', value: r.basis || '-' },
-            { label: '签名', value: r.signed ? '已签名' : '未签名' },
-          ],
           raw: r,
         })
       })
@@ -218,18 +204,11 @@
               (s.energy != null ? s.energy : '-') +
               ' kcal · 蛋白 ' +
               (s.protein != null ? s.protein : '-') +
-              ' g · ' +
-              (s.status || ''),
+              ' g',
             operator: s.creator || '-',
             dept: '营养科',
             status: s.status || '',
-            fields: [
-              { label: '公式', value: s.formula || '-' },
-              { label: '能量', value: s.energy != null ? s.energy + ' kcal' : '-' },
-              { label: '蛋白', value: s.protein != null ? s.protein + ' g' : '-' },
-              { label: '状态', value: s.status || '-' },
-            ],
-            raw: s,
+            raw: Object.assign({ _kind: 'setting' }, s),
           })
         })
       }
@@ -240,18 +219,11 @@
             type: 'treat',
             time: o.orderTime,
             title: (o.type || '医嘱') + ' · ' + (o.category || ''),
-            summary: orderItemsText(o) + (o.status ? ' · ' + o.status : ''),
+            summary: '',
             operator: o.orderDept || '营养科',
             dept: o.orderDept || '营养科',
             status: o.status || '',
-            fields: [
-              { label: '类型', value: (o.type || '-') + ' / ' + (o.category || '-') },
-              { label: '项目', value: orderItemsText(o) },
-              { label: '用法', value: o.usage || '-' },
-              { label: '状态', value: o.status || '-' },
-              { label: '签名', value: o.signed ? '已签名' : '未签名' },
-            ],
-            raw: o,
+            raw: Object.assign({ _kind: 'order' }, o),
           })
         })
       }
@@ -264,21 +236,10 @@
           type: 'round',
           time: r.roundTime,
           title: '查房登记',
-          summary: clip(r.content, 90),
+          summary: r.content || '',
           operator: r.operator,
           dept: r.dept,
           status: r.status,
-          fields: [
-            { label: '内容', value: r.content || '-' },
-            {
-              label: '不良事件',
-              value:
-                r.adverseEvents && r.adverseEvents.length
-                  ? r.adverseEvents.length + ' 条'
-                  : '无',
-            },
-            { label: '签名', value: r.signed ? '已签名' : '未签名' },
-          ],
           raw: r,
         })
       })
@@ -291,15 +252,10 @@
           type: 'consult',
           time: r.consultTime,
           title: '会诊意见',
-          summary: clip(r.content, 90),
+          summary: r.content || '',
           operator: r.operator,
           dept: r.dept,
           status: r.status,
-          fields: [
-            { label: '意见', value: r.content || '-' },
-            { label: '同步院方', value: r.synced ? '已同步' : '未同步' },
-            { label: '签名', value: r.signed ? '已签名' : '未签名' },
-          ],
           raw: r,
         })
       })
@@ -312,18 +268,28 @@
           type: 'edu',
           time: r.createdAt,
           title: r.title || eduTypeLabel(r.type),
-          summary: eduTypeLabel(r.type) + (r.desc ? ' · ' + r.desc : ''),
+          summary: eduTypeLabel(r.type),
           operator: r.operator,
           dept: r.dept,
           status: '完成',
-          fields: [
-            { label: '类型', value: eduTypeLabel(r.type) },
-            { label: '标题', value: r.title || '-' },
-          ],
           raw: r,
         })
       })
     }
+
+    labsForPatient(pid).forEach(function (lab) {
+      pushEvent(list, {
+        id: 'lab-' + lab.id,
+        type: 'lab',
+        time: lab.reportTime,
+        title: lab.title || '检验检查',
+        summary: lab.source || '',
+        operator: '-',
+        dept: '-',
+        status: '完成',
+        raw: lab,
+      })
+    })
 
     list.sort(function (a, b) {
       if (a.time === b.time) return a.id < b.id ? 1 : -1
@@ -356,44 +322,25 @@
     var map = {}
     events.forEach(function (e) {
       if (!map[e.date]) {
-        map[e.date] = { date: e.date, items: [] }
+        map[e.date] = { date: e.date, items: [], types: [] }
         days.push(map[e.date])
       }
       map[e.date].items.push(e)
+      if (map[e.date].types.indexOf(e.type) < 0) map[e.date].types.push(e.type)
+    })
+    days.forEach(function (d) {
+      d.types.sort(function (a, b) {
+        return Object.keys(TYPE_META).indexOf(a) - Object.keys(TYPE_META).indexOf(b)
+      })
     })
     return days
   }
 
-  function findSelected(events) {
-    if (!events.length) return null
-    if (state.selectedId) {
-      for (var i = 0; i < events.length; i++) {
-        if (events[i].id === state.selectedId) return events[i]
-      }
+  function findDay(date) {
+    for (var i = 0; i < lastDays.length; i++) {
+      if (lastDays[i].date === date) return lastDays[i]
     }
-    return events[0]
-  }
-
-  function typeTag(ev) {
-    return (
-      '<span class="tl-tag tl-tag--' +
-      esc(ev.tone || ev.type) +
-      '">' +
-      esc(ev.typeLabel) +
-      '</span>'
-    )
-  }
-
-  function countByType(events) {
-    var counts = { all: events.length }
-    FILTERS.forEach(function (f) {
-      if (f.key === 'all') return
-      counts[f.key] = 0
-    })
-    events.forEach(function (e) {
-      if (counts[e.type] != null) counts[e.type] += 1
-    })
-    return counts
+    return null
   }
 
   function renderDateFilters() {
@@ -413,174 +360,462 @@
     )
   }
 
-  function renderFilters(counts) {
+  function renderTypeSelect() {
+    var opts = FILTERS.map(function (f) {
+      return { label: f.label, value: f.key }
+    })
     return (
-      '<div class="tl-filters" role="tablist">' +
-      FILTERS.map(function (f) {
-        var n = counts[f.key] != null ? counts[f.key] : 0
+      '<div id="tl-type-filter" data-hy-select data-clearable="true" data-filterable="true" data-placeholder="环节类型" data-value="' +
+      esc(state.typeFilter === 'all' ? '' : state.typeFilter || '') +
+      '" data-options=\'' +
+      JSON.stringify(opts).replace(/'/g, '&#39;') +
+      '\' style="width:140px"></div>'
+    )
+  }
+
+  function typeTags(day, active) {
+    return day.types
+      .map(function (t) {
+        var meta = TYPE_META[t] || { short: t, tone: '' }
         return (
-          '<button type="button" class="tl-filter' +
-          (state.typeFilter === f.key ? ' is-active' : '') +
-          '" data-tl-filter="' +
-          f.key +
+          '<span class="tl-type-tag tl-type-tag--' +
+          esc(meta.tone || t) +
+          (active ? ' is-on' : '') +
           '">' +
-          f.label +
-          '<em class="tl-filter__n">' +
-          n +
-          '</em></button>'
-        )
-      }).join('') +
-      '</div>'
-    )
-  }
-
-  function renderDay(day, selectedId) {
-    return (
-      '<div class="tl-day">' +
-      '<div class="tl-day__date">' +
-      esc(day.date) +
-      '</div>' +
-      '<div class="tl-day__rail">' +
-      day.items
-        .map(function (ev) {
-          return (
-            '<button type="button" class="tl-item' +
-            (ev.id === selectedId ? ' is-active' : '') +
-            '" data-tl-select="' +
-            esc(ev.id) +
-            '">' +
-            '<span class="tl-item__dot" aria-hidden="true"></span>' +
-            '<span class="tl-item__body">' +
-            '<span class="tl-item__head">' +
-            typeTag(ev) +
-            '<span class="tl-item__time">' +
-            esc(timePart(ev.time) || ev.time) +
-            '</span>' +
-            (ev.status
-              ? '<span class="tl-item__status">' + esc(ev.status) + '</span>'
-              : '') +
-            '</span>' +
-            '<span class="tl-item__title">' +
-            esc(ev.title) +
-            '</span>' +
-            '<span class="tl-item__summary">' +
-            esc(clip(ev.summary, 72)) +
-            '</span>' +
-            '</span></button>'
-          )
-        })
-        .join('') +
-      '</div></div>'
-    )
-  }
-
-  function renderDetail(ev) {
-    if (!ev) {
-      return (
-        '<div class="tl-detail">' +
-        '<div class="tl-detail__empty">选择左侧节点查看明细</div></div>'
-      )
-    }
-    var fields = (ev.fields || [])
-      .map(function (f) {
-        return (
-          '<div class="tl-field">' +
-          '<div class="tl-field__label">' +
-          esc(f.label) +
-          '</div>' +
-          '<div class="tl-field__value">' +
-          esc(f.value) +
-          '</div></div>'
+          esc(meta.short) +
+          '</span>'
         )
       })
       .join('')
+  }
 
-    var gotoBtn = ev.tab
-      ? '<button type="button" class="hy-btn hy-btn--primary hy-btn--sm" data-tab="' +
-        esc(ev.tab) +
-        '">前往' +
-        esc(ev.typeLabel) +
-        '</button>'
-      : ''
+  function renderDayCards(days, selectedDate) {
+    if (!days.length) return '<div class="tl-empty">暂无诊疗节点</div>'
+    return days
+      .map(function (d) {
+        var wd = weekdayLabel(d.date)
+        return (
+          '<button type="button" class="tl-daycard' +
+          (d.date === selectedDate ? ' is-active' : '') +
+          '" data-tl-day="' +
+          esc(d.date) +
+          '">' +
+          '<div class="tl-daycard__top">' +
+          '<span class="tl-daycard__date">' +
+          esc(formatCardDate(d.date)) +
+          '</span>' +
+          (wd ? '<span class="tl-daycard__week">' + esc(wd) + '</span>' : '') +
+          '</div>' +
+          '<div class="tl-daycard__tags">' +
+          typeTags(d, d.date === selectedDate) +
+          '</div></button>'
+        )
+      })
+      .join('')
+  }
+
+  function section(title, body) {
+    if (!body) return ''
+    return (
+      '<section class="tl-sec">' +
+      '<div class="tl-sec__hd"><div class="tl-sec__title">' +
+      esc(title) +
+      '</div></div>' +
+      '<div class="tl-sec__bd">' +
+      body +
+      '</div></section>'
+    )
+  }
+
+  function itemsOf(day, type) {
+    return (day.items || []).filter(function (e) {
+      return e.type === type
+    })
+  }
+
+  function renderTextList(lines) {
+    if (!lines.length) return ''
+    return (
+      '<ul class="tl-textlist">' +
+      lines
+        .map(function (line) {
+          return '<li>' + esc(line) + '</li>'
+        })
+        .join('') +
+      '</ul>'
+    )
+  }
+
+  function renderScreenSection(day) {
+    var list = itemsOf(day, 'screen')
+    if (!list.length) return ''
+    var lines = list.map(function (e) {
+      var r = e.raw || {}
+      return (
+        (r.templateName || e.title) +
+        '：' +
+        (r.score != null ? r.score + ' 分' : '-') +
+        '，' +
+        (r.result || e.summary || '-')
+      )
+    })
+    return section('营养筛查记录', renderTextList(lines))
+  }
+
+  function renderAssessSection(day) {
+    var list = itemsOf(day, 'assess')
+    if (!list.length) return ''
+    var lines = list.map(function (e) {
+      var r = e.raw || {}
+      return (
+        (r.templateName || e.title) +
+        '：' +
+        (r.score != null ? r.score + ' 分' : '-') +
+        '，' +
+        (r.result || e.summary || '-')
+      )
+    })
+    return section('营养评估记录', renderTextList(lines))
+  }
+
+  function renderDiagSection(day) {
+    var list = itemsOf(day, 'diagnosis')
+    if (!list.length) return ''
+    var lines = list.map(function (e) {
+      var r = e.raw || {}
+      var names =
+        global.DiagnosisMock && global.DiagnosisMock.itemsSummary
+          ? global.DiagnosisMock.itemsSummary(r.items)
+          : e.title
+      return names + (r.basis ? '；依据：' + String(r.basis).replace(/\s+/g, ' ') : '')
+    })
+    return section('营养诊断记录', renderTextList(lines))
+  }
+
+  function orderNutrients(ord) {
+    if (global.TherapyMock && global.TherapyMock.nutrientsFromOrder) {
+      return global.TherapyMock.nutrientsFromOrder(ord) || {}
+    }
+    return {}
+  }
+
+  function orderLiquidMl(ord) {
+    var sum = 0
+    ;(ord.lines || []).forEach(function (l) {
+      var liq = Number(l.liquid)
+      var qty = Number(l.qty) || 1
+      var times = 1
+      if (global.TherapyMock && global.TherapyMock.freqTimes) {
+        times = global.TherapyMock.freqTimes(l.freq) || 1
+      }
+      if (liq > 0) sum += liq * qty * times
+    })
+    return sum > 0 ? Math.round(sum * 100) / 100 : ''
+  }
+
+  function orderContentRows(ord) {
+    if (ord.items && ord.items.length) {
+      return ord.items.map(function (it, idx) {
+        return {
+          name: it.name || '-',
+          qtyText: it.qtyText || (ord.lines && ord.lines[idx] ? String(ord.lines[idx].qty || 1) : '1'),
+        }
+      })
+    }
+    if (ord.lines && ord.lines.length) {
+      return ord.lines.map(function (l) {
+        var p =
+          global.TherapyMock && global.TherapyMock.getProductById
+            ? global.TherapyMock.getProductById(l.productId)
+            : null
+        var dish =
+          !p && global.TherapyMock && global.TherapyMock.getDietDishById
+            ? global.TherapyMock.getDietDishById(l.dishId)
+            : null
+        return {
+          name: (p && p.name) || (dish && dish.name) || l.productId || l.dishId || '-',
+          qtyText: String(l.qty || 1) + ((p && p.unit) || (dish && dish.unit) || ''),
+        }
+      })
+    }
+    return [{ name: '-', qtyText: '-' }]
+  }
+
+  function renderOrderSection(day) {
+    var orders = itemsOf(day, 'treat').filter(function (e) {
+      return e.raw && e.raw._kind === 'order'
+    })
+    var settings = itemsOf(day, 'treat').filter(function (e) {
+      return e.raw && e.raw._kind === 'setting'
+    })
+    var html = ''
+
+    if (settings.length) {
+      html += renderTextList(
+        settings.map(function (e) {
+          var s = e.raw || {}
+          return (
+            '营养设定（' +
+            (s.formula || '-') +
+            '）：能量 ' +
+            (s.energy != null ? s.energy : '-') +
+            ' kcal，蛋白 ' +
+            (s.protein != null ? s.protein : '-') +
+            ' g，状态 ' +
+            (s.status || '-')
+          )
+        }),
+      )
+    }
+
+    if (orders.length) {
+      var tot = { liquid: 0, energy: 0, protein: 0, fat: 0, carb: 0 }
+      var rows = ''
+      orders.forEach(function (e) {
+        var ord = e.raw
+        var n = orderNutrients(ord)
+        var liquid = orderLiquidMl(ord)
+        var contents = orderContentRows(ord)
+        tot.liquid += Number(liquid) || 0
+        tot.energy += Number(n.energy) || 0
+        tot.protein += Number(n.protein) || 0
+        tot.fat += Number(n.fat) || 0
+        tot.carb += Number(n.carb) || 0
+        contents.forEach(function (c, idx) {
+          rows +=
+            '<tr>' +
+            '<td>' +
+            (idx === 0 ? esc(ord.type || '-') : '') +
+            '</td>' +
+            '<td>' +
+            (idx === 0 ? esc(timePart(ord.orderTime) || ord.orderTime || '-') : '') +
+            '</td>' +
+            '<td>' +
+            (idx === 0 ? esc(ord.category || '-') : '') +
+            '</td>' +
+            '<td class="ellipsis" title="' +
+            esc(c.name) +
+            '">' +
+            esc(c.name) +
+            '</td>' +
+            '<td>' +
+            esc(c.qtyText) +
+            '</td>' +
+            '<td>' +
+            (idx === 0 ? esc(ord.prep || '-') : '') +
+            '</td>' +
+            '<td>' +
+            (idx === 0 ? (liquid !== '' ? esc(liquid) : '-') : '') +
+            '</td>' +
+            '<td>' +
+            (idx === 0 ? esc(num(n.energy)) : '') +
+            '</td>' +
+            '<td>' +
+            (idx === 0 ? esc(num(n.protein)) : '') +
+            '</td>' +
+            '<td>' +
+            (idx === 0 ? esc(num(n.fat)) : '') +
+            '</td>' +
+            '<td>' +
+            (idx === 0 ? esc(num(n.carb)) : '') +
+            '</td></tr>'
+        })
+      })
+      rows +=
+        '<tr class="tl-order-total">' +
+        '<td colspan="6">合计</td>' +
+        '<td>' +
+        esc(num(tot.liquid)) +
+        '</td>' +
+        '<td>' +
+        esc(num(tot.energy)) +
+        '</td>' +
+        '<td>' +
+        esc(num(tot.protein)) +
+        '</td>' +
+        '<td>' +
+        esc(num(tot.fat)) +
+        '</td>' +
+        '<td>' +
+        esc(num(tot.carb)) +
+        '</td></tr>'
+
+      html +=
+        '<div class="tl-table-wrap">' +
+        '<table class="hy-table tl-order-table">' +
+        '<thead><tr>' +
+        '<th>处方类型</th><th>开嘱时间</th><th>类型</th><th>内容</th><th>数量</th><th>剂型</th>' +
+        '<th>总液量(ml)</th><th>总能量(kcal)</th><th>总蛋白(g)</th><th>总脂肪(g)</th><th>总碳水(g)</th>' +
+        '</tr></thead><tbody>' +
+        rows +
+        '</tbody></table></div>'
+    }
+
+    if (!html) return ''
+    return section('营养医嘱记录', html)
+  }
+
+  function renderRoundSection(day) {
+    var list = itemsOf(day, 'round')
+    if (!list.length) return ''
+    var lines = list.map(function (e) {
+      return String(e.raw && e.raw.content ? e.raw.content : e.summary || '-').replace(/\n+/g, ' ')
+    })
+    return section('查房记录', renderTextList(lines))
+  }
+
+  function renderConsultSection(day) {
+    var list = itemsOf(day, 'consult')
+    if (!list.length) return ''
+    var lines = list.map(function (e) {
+      return String(e.raw && e.raw.content ? e.raw.content : e.summary || '-').replace(/\n+/g, ' ')
+    })
+    return section('会诊记录', renderTextList(lines))
+  }
+
+  function renderEduSection(day) {
+    var list = itemsOf(day, 'edu')
+    if (!list.length) return ''
+    var lines = list.map(function (e) {
+      return (e.title || '-') + '（' + eduTypeLabel(e.raw && e.raw.type) + '）'
+    })
+    return section('营养宣教记录', renderTextList(lines))
+  }
+
+  function renderAdmitSection(day) {
+    var list = itemsOf(day, 'admit')
+    if (!list.length) return ''
+    var lines = list.map(function (e) {
+      return (
+        '入院同步：' +
+        (e.raw && e.raw.admitDiagnosis ? e.raw.admitDiagnosis : e.summary || '-')
+      )
+    })
+    return section('入院信息', renderTextList(lines))
+  }
+
+  function renderLabSection(day) {
+    var list = itemsOf(day, 'lab')
+    if (!list.length) return ''
+    var blocks = list
+      .map(function (e, idx) {
+        var lab = e.raw || {}
+        var rows = (lab.items || [])
+          .map(function (it) {
+            var flag =
+              it.flag === 'H'
+                ? '<span class="tl-lab-flag is-high">↑</span>'
+                : it.flag === 'L'
+                  ? '<span class="tl-lab-flag is-low">↓</span>'
+                  : ''
+            return (
+              '<tr><td>' +
+              esc(it.name) +
+              '</td><td>' +
+              esc(it.result) +
+              flag +
+              '</td><td>' +
+              esc(it.unit || '-') +
+              '</td><td>' +
+              esc(it.ref || '-') +
+              '</td></tr>'
+            )
+          })
+          .join('')
+        return (
+          '<div class="tl-lab-block">' +
+          '<div class="tl-lab-block__hd">' +
+          esc(lab.title || '检验检查') +
+          (list.length > 1 ? String(idx + 1) : '') +
+          (lab.source ? '<span class="tl-lab-src">' + esc(lab.source) + '</span>' : '') +
+          '</div>' +
+          '<table class="hy-table tl-lab-table"><thead><tr>' +
+          '<th>项目</th><th>结果</th><th>单位</th><th>参考范围</th>' +
+          '</tr></thead><tbody>' +
+          rows +
+          '</tbody></table></div>'
+        )
+      })
+      .join('')
+    return section('检验检查', blocks)
+  }
+
+  function renderDayDetail(day) {
+    if (!day) {
+      return '<div class="tl-main"><div class="tl-empty">选择左侧日期查看当日详情</div></div>'
+    }
+    var body =
+      renderAdmitSection(day) +
+      renderScreenSection(day) +
+      renderAssessSection(day) +
+      renderDiagSection(day) +
+      renderOrderSection(day) +
+      renderRoundSection(day) +
+      renderConsultSection(day) +
+      renderEduSection(day) +
+      renderLabSection(day)
+
+    if (!body) body = '<div class="tl-empty">当日暂无明细</div>'
 
     return (
-      '<div class="tl-detail">' +
-      (gotoBtn ? '<div class="tl-detail__ops">' + gotoBtn + '</div>' : '') +
-      '<div class="tl-detail__head">' +
-      '<div class="tl-detail__title">' +
-      esc(ev.title) +
-      '</div></div>' +
-      '<div class="tl-detail__meta">' +
-      '<span>' +
-      esc(ev.time) +
-      '</span>' +
-      '<span>' +
-      esc(ev.operator) +
-      '</span>' +
-      '<span>' +
-      esc(ev.dept) +
-      '</span></div>' +
-      '<div class="tl-detail__fields">' +
-      fields +
+      '<div class="tl-main">' +
+      '<div class="tl-main__hd">日期：' +
+      esc(formatCardDate(day.date)) +
+      (weekdayLabel(day.date) ? ' · ' + esc(weekdayLabel(day.date)) : '') +
+      '</div>' +
+      '<div class="tl-main__body">' +
+      body +
       '</div></div>'
     )
   }
 
-  function findEventById(id) {
-    for (var i = 0; i < lastEvents.length; i++) {
-      if (lastEvents[i].id === id) return lastEvents[i]
-    }
-    return null
-  }
-
-  function applySelection(rootEl, id) {
+  function applyDaySelection(rootEl, date) {
     if (!rootEl) return
-    state.selectedId = id || ''
-    rootEl.querySelectorAll('.tl-item.is-active').forEach(function (el) {
+    state.selectedDate = date || ''
+    rootEl.querySelectorAll('.tl-daycard.is-active').forEach(function (el) {
       el.classList.remove('is-active')
     })
-    if (id) {
-      var btn = rootEl.querySelector('[data-tl-select="' + id.replace(/"/g, '') + '"]')
+    if (date) {
+      var btn = rootEl.querySelector('[data-tl-day="' + date + '"]')
       if (btn) btn.classList.add('is-active')
     }
-    var detailHost = rootEl.querySelector('.tl-layout')
-    if (!detailHost) return
-    var next = renderDetail(id ? findEventById(id) : null)
-    var old = detailHost.querySelector('.tl-detail')
+    var layout = rootEl.querySelector('.tl-layout')
+    if (!layout) return
+    var next = renderDayDetail(findDay(date))
+    var old = layout.querySelector('.tl-main')
     if (old) old.outerHTML = next
-    else detailHost.insertAdjacentHTML('beforeend', next)
+    else layout.insertAdjacentHTML('beforeend', next)
   }
 
   function render(patient) {
-    var all = collectEvents(patient)
-    var inRange = filterByDate(all)
+    lastPatient = patient
     var events = filteredEvents(patient)
-    lastEvents = events
-    var selected = findSelected(events)
-    if (selected) state.selectedId = selected.id
-    else state.selectedId = ''
-
     var days = groupByDate(events)
-    var rail =
-      days.length === 0
-        ? '<div class="tl-empty">暂无诊疗节点</div>'
-        : days.map(function (d) {
-            return renderDay(d, state.selectedId)
-          }).join('')
+    lastDays = days
+
+    if (state.selectedDate) {
+      if (!findDay(state.selectedDate)) state.selectedDate = days.length ? days[0].date : ''
+    } else {
+      state.selectedDate = days.length ? days[0].date : ''
+    }
+
+    var selected = findDay(state.selectedDate)
 
     return (
       '<div class="tl-page">' +
       '<div class="tl-filterbar">' +
       renderDateFilters() +
-      renderFilters(countByType(inRange)) +
+      renderTypeSelect() +
       '<div class="tl-filterbar__ops">' +
       '<button type="button" class="hy-btn hy-btn--secondary" data-tl-print>打印病历</button>' +
+      '<button type="button" class="hy-btn hy-btn--ghost" data-tl-360>360病历</button>' +
+      '<button type="button" class="hy-btn hy-btn--ghost" data-tl-discharge>出院小结</button>' +
       '</div></div>' +
       '<div class="tl-layout">' +
       '<div class="tl-rail">' +
-      rail +
+      renderDayCards(days, state.selectedDate) +
       '</div>' +
-      renderDetail(selected) +
+      renderDayDetail(selected) +
       '</div></div>'
     )
   }
@@ -591,44 +826,20 @@
       .map(function (day) {
         var items = day.items
           .map(function (ev) {
-            var fields = (ev.fields || [])
-              .map(function (f) {
-                return (
-                  '<tr><th>' +
-                  esc(f.label) +
-                  '</th><td>' +
-                  esc(f.value).replace(/\n/g, '<br/>') +
-                  '</td></tr>'
-                )
-              })
-              .join('')
             return (
-              '<div class="print-item">' +
-              '<div class="print-item__head">' +
-              '<strong>[' +
+              '<div class="print-item"><strong>[' +
               esc(ev.typeLabel) +
               ']</strong> ' +
               esc(ev.title) +
-              ' <span class="print-item__time">' +
+              ' <span>' +
               esc(ev.time) +
-              '</span></div>' +
-              '<table class="print-fields">' +
-              fields +
-              '<tr><th>操作人</th><td>' +
-              esc(ev.operator) +
-              ' / ' +
-              esc(ev.dept) +
-              '</td></tr></table></div>'
+              '</span><div>' +
+              esc(ev.summary || '') +
+              '</div></div>'
             )
           })
           .join('')
-        return (
-          '<section class="print-day"><h3>' +
-          esc(day.date) +
-          '</h3>' +
-          items +
-          '</section>'
-        )
+        return '<section class="print-day"><h3>' + esc(day.date) + '</h3>' + items + '</section>'
       })
       .join('')
 
@@ -646,12 +857,8 @@
       'h3{font-size:14px;margin:18px 0 8px;border-bottom:1px solid #d9e3de;padding-bottom:4px}' +
       '.print-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 16px;margin-bottom:16px;font-size:12px}' +
       '.print-meta span em{font-style:normal;color:#5b6b63}' +
-      '.print-item{margin:0 0 12px;padding:8px 0;border-bottom:1px dashed #e8efeb}' +
-      '.print-item__head{margin-bottom:6px}' +
-      '.print-item__time{color:#5b6b63;font-size:12px;margin-left:8px}' +
-      '.print-fields{width:100%;border-collapse:collapse}' +
-      '.print-fields th{width:72px;text-align:left;vertical-align:top;color:#5b6b63;font-weight:500;padding:2px 8px 2px 0}' +
-      '.print-fields td{padding:2px 0;white-space:pre-wrap}' +
+      '.print-item{margin:0 0 10px;padding-bottom:8px;border-bottom:1px dashed #e8efeb}' +
+      '.print-item span{color:#5b6b63;font-size:12px;margin-left:8px}' +
       '.print-foot{margin-top:24px;font-size:12px;color:#5b6b63;text-align:right}' +
       '@media print{body{margin:12mm}}' +
       '</style></head><body>' +
@@ -723,38 +930,50 @@
     }
 
     bodyEl.addEventListener('click', function (e) {
-      var filterBtn = e.target.closest('[data-tl-filter]')
-      if (filterBtn) {
-        state.typeFilter = filterBtn.getAttribute('data-tl-filter') || 'all'
-        state.selectedId = ''
-        rerender()
-        return
-      }
       if (e.target.closest('[data-tl-date-clear]')) {
         state.dateFrom = ''
         state.dateTo = ''
-        state.selectedId = ''
+        state.selectedDate = ''
         rerender()
         return
       }
-      var selectBtn = e.target.closest('[data-tl-select]')
-      if (selectBtn) {
-        var sid = selectBtn.getAttribute('data-tl-select') || ''
-        if (sid === state.selectedId) return
-        applySelection(bodyEl.querySelector('.tl-page') || bodyEl, sid)
+      var dayBtn = e.target.closest('[data-tl-day]')
+      if (dayBtn) {
+        var d = dayBtn.getAttribute('data-tl-day') || ''
+        if (d === state.selectedDate) return
+        applyDaySelection(bodyEl.querySelector('.tl-page') || bodyEl, d)
         return
       }
       if (e.target.closest('[data-tl-print]')) {
-        printRecord(patient)
+        printRecord(patient || lastPatient)
+        return
+      }
+      if (e.target.closest('[data-tl-360]')) {
+        toast('360病历（原型演示）', 'info')
+        return
+      }
+      if (e.target.closest('[data-tl-discharge]')) {
+        toast('出院小结（原型演示）', 'info')
         return
       }
     })
 
     bodyEl.addEventListener('change', function (e) {
+      var typeEl = e.target.closest('#tl-type-filter')
+      if (typeEl) {
+        var tv =
+          global.HyWidgets && global.HyWidgets.getValue
+            ? global.HyWidgets.getValue('tl-type-filter')
+            : ''
+        state.typeFilter = tv || 'all'
+        state.selectedDate = ''
+        rerender()
+        return
+      }
       var t = e.target.closest('#tl-date-from, #tl-date-to')
       if (!t) return
       readDateState()
-      state.selectedId = ''
+      state.selectedDate = ''
       rerender()
     })
   }
@@ -763,8 +982,9 @@
     state.typeFilter = 'all'
     state.dateFrom = ''
     state.dateTo = ''
-    state.selectedId = ''
-    lastEvents = []
+    state.selectedDate = ''
+    lastDays = []
+    lastPatient = null
   }
 
   global.PatientTimelineUI = {

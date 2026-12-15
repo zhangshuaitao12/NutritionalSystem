@@ -1,0 +1,649 @@
+/* 营养监测 · 左字段树 / 上曲线 / 下表格 */
+
+#tab-body:has(.mon-page) {
+  overflow: hidden;
+}
+
+.mon-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  gap: 10px;
+}
+
+/* —— 顶栏 —— */
+.mon-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  flex: none;
+  min-width: 0;
+}
+
+.mon-toolbar__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mon-toolbar__label {
+  color: var(--hy-color-text-secondary);
+  font-size: 13px;
+  flex: none;
+}
+
+.mon-toolbar__sep {
+  color: var(--hy-color-text-placeholder);
+  font-size: 13px;
+}
+
+.mon-toolbar__range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mon-toolbar__ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+
+.mon-date {
+  width: 140px;
+  height: var(--hy-control-h-md);
+}
+
+.mon-scope-seg,
+.mon-visit-seg {
+  display: inline-flex;
+  border: 1px solid var(--hy-color-primary-border);
+  border-radius: var(--hy-radius-md);
+  overflow: hidden;
+  background: var(--hy-color-surface);
+}
+
+.mon-scope-seg__btn,
+.mon-visit-seg__btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0 14px;
+  height: var(--hy-control-h-md);
+  font-size: 13px;
+  color: var(--hy-color-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mon-scope-seg__btn + .mon-scope-seg__btn,
+.mon-visit-seg__btn + .mon-visit-seg__btn {
+  border-left: 1px solid var(--hy-color-primary-border);
+}
+
+.mon-scope-seg__btn.is-active,
+.mon-visit-seg__btn.is-active {
+  background: var(--hy-color-primary);
+  color: var(--hy-color-text-inverse);
+}
+
+.mon-scope-seg__btn:hover:not(.is-active),
+.mon-visit-seg__btn:hover:not(.is-active) {
+  background: var(--hy-color-primary-soft);
+}
+
+/* —— 主体 —— */
+.mon-main {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+
+.mon-side {
+  flex: none;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-lg);
+  background: var(--hy-color-surface);
+  overflow: hidden;
+}
+
+.mon-side__search {
+  position: relative;
+  flex: none;
+  padding: 10px;
+  border-bottom: 1px solid var(--hy-color-border-light);
+}
+
+.mon-side__search-icon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--hy-color-text-placeholder);
+  pointer-events: none;
+  display: flex;
+}
+
+.mon-side__input {
+  width: 100%;
+  padding-left: 30px;
+  height: var(--hy-control-h-md);
+}
+
+.mon-side__tree {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 0 10px;
+}
+
+.mon-tree-empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--hy-color-text-placeholder);
+  font-size: 13px;
+}
+
+.mon-tree-group__hd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 6px 10px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--hy-color-text);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.mon-tree-group__hd:hover {
+  background: var(--hy-color-fill);
+}
+
+.mon-tree-group__caret {
+  display: flex;
+  color: var(--hy-color-text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.mon-tree-group.is-collapsed .mon-tree-group__caret {
+  transform: rotate(-90deg);
+}
+
+.mon-tree-group.is-collapsed .mon-tree-group__bd {
+  display: none;
+}
+
+.mon-tree-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 0 8px;
+  min-height: 32px;
+  cursor: pointer;
+  border-radius: 0;
+}
+
+.mon-tree-item:hover {
+  background: var(--hy-color-fill);
+}
+
+.mon-tree-item.is-active {
+  background: var(--hy-color-primary-soft);
+}
+
+.mon-tree-item.is-active:hover {
+  background: var(--hy-color-primary-soft);
+}
+
+.mon-tree-item__star {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--hy-color-border);
+  cursor: pointer;
+  border-radius: var(--hy-radius-md);
+  padding: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.mon-tree-item__star.is-on {
+  color: var(--hy-color-warning);
+}
+
+.mon-tree-item__star:hover {
+  background: rgba(230, 162, 60, 0.12);
+  color: var(--hy-color-warning);
+}
+
+.mon-tree-item__label {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 6px;
+  font-size: 13px;
+  color: var(--hy-color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mon-tree-item.is-active .mon-tree-item__label {
+  color: var(--hy-color-primary);
+  font-weight: 600;
+}
+
+/* —— 右栏 —— */
+.mon-content {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.mon-chart-panel {
+  flex: 1 0 280px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-lg);
+  background: var(--hy-color-surface);
+  overflow: hidden;
+}
+
+.mon-chart-panel__hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+
+.mon-chart-panel__title {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
+
+.mon-chart-panel__ops {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.mon-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--hy-color-text-secondary);
+  border-radius: var(--hy-radius-md);
+  cursor: pointer;
+  padding: 0;
+}
+
+.mon-icon-btn:hover {
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+}
+
+.mon-chart-panel__bd {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+}
+
+.mon-chart-svg {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.mon-chart-tip {
+  position: absolute;
+  z-index: 5;
+  min-width: 120px;
+  padding: 8px 10px;
+  border-radius: var(--hy-radius-md);
+  background: rgba(31, 42, 36, 0.92);
+  color: var(--hy-color-text-inverse);
+  box-shadow: var(--hy-shadow-md);
+  pointer-events: none;
+  line-height: 1.4;
+}
+
+.mon-chart-tip[hidden] {
+  display: none !important;
+}
+
+.mon-chart-tip__x {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.mon-chart-tip__y {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mon-chart-empty {
+  fill: var(--hy-color-text-placeholder);
+  font-size: 13px;
+}
+
+.mon-chart-grid {
+  stroke: var(--hy-color-border-light);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.mon-chart-baseline {
+  stroke: var(--hy-color-border);
+  stroke-width: 1;
+}
+
+.mon-chart-axis {
+  fill: var(--hy-color-text-placeholder);
+  font-size: 11px;
+  font-family: var(--hy-font-family);
+}
+
+.mon-chart-axis--x {
+  font-size: 10px;
+}
+
+.mon-chart-area {
+  pointer-events: none;
+}
+
+.mon-chart-line {
+  stroke: var(--hy-color-primary);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 1px rgba(0, 164, 120, 0.2));
+  pointer-events: none;
+}
+
+.mon-chart-grid,
+.mon-chart-baseline,
+.mon-chart-mark,
+.mon-chart-mark-label,
+.mon-chart-axis {
+  pointer-events: none;
+}
+
+.mon-chart-point {
+  cursor: pointer;
+}
+
+.mon-chart-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+}
+
+.mon-chart-cross {
+  fill: none;
+  stroke: var(--hy-color-primary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mon-chart-point.is-hover .mon-chart-cross,
+.mon-chart-point:hover .mon-chart-cross {
+  opacity: 0.55;
+}
+
+.mon-chart-dot-halo {
+  fill: var(--hy-color-primary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.mon-chart-point.is-hover .mon-chart-dot-halo,
+.mon-chart-point:hover .mon-chart-dot-halo {
+  opacity: 0.18;
+}
+
+.mon-chart-dot {
+  fill: var(--hy-color-surface);
+  stroke: var(--hy-color-primary);
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.mon-chart-point.is-hover .mon-chart-dot,
+.mon-chart-point:hover .mon-chart-dot {
+  fill: var(--hy-color-primary);
+}
+
+.mon-chart-val {
+  fill: var(--hy-color-text);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--hy-font-family);
+  paint-order: stroke;
+  stroke: var(--hy-color-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.mon-chart-mark {
+  stroke: var(--hy-color-warning);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.mon-chart-mark-label {
+  fill: var(--hy-color-warning-text);
+  font-size: 11px;
+  font-family: var(--hy-font-family);
+}
+
+/* —— 表格：高度随内容，仅横向滚动 —— */
+.mon-table-panel {
+  flex: none;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-lg);
+  background: var(--hy-color-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mon-table-wrap {
+  flex: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.mon-table-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--hy-color-text-placeholder);
+  font-size: 13px;
+}
+
+.mon-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mon-table th,
+.mon-table td {
+  border-bottom: 1px solid var(--hy-color-border-light);
+  border-right: 1px solid var(--hy-color-border-light);
+  padding: 6px 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mon-table th:last-child,
+.mon-table td:last-child {
+  border-right: 0;
+}
+
+.mon-table thead th {
+  background: var(--hy-color-fill);
+  font-weight: 600;
+  color: var(--hy-color-text-secondary);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.mon-th-metric,
+.mon-td-metric {
+  text-align: left !important;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--hy-color-surface);
+  min-width: 160px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mon-table thead .mon-th-metric {
+  z-index: 3;
+  background: var(--hy-color-fill);
+}
+
+.mon-th-time-col {
+  min-width: 108px;
+}
+
+.mon-th-date,
+.mon-th-time {
+  display: block;
+  line-height: 1.35;
+}
+
+.mon-th-time {
+  font-weight: 400;
+  color: var(--hy-color-text-placeholder);
+  font-size: 12px;
+}
+
+.mon-table tbody tr:nth-child(even) {
+  background: var(--hy-color-primary-soft);
+}
+
+.mon-table tbody tr:nth-child(even) .mon-td-metric {
+  background: var(--hy-color-primary-soft);
+}
+
+.mon-table tbody tr.is-chart-row {
+  outline: 1px solid var(--hy-color-primary-border);
+  outline-offset: -1px;
+}
+
+.mon-table tbody tr {
+  cursor: pointer;
+}
+
+.mon-table tbody tr:hover .mon-td-metric {
+  color: var(--hy-color-primary);
+}
+
+/* —— 设置 / 放大 —— */
+.mon-set-body {
+  max-height: 56vh;
+  overflow: auto;
+}
+
+.mon-set-group {
+  margin-bottom: 14px;
+}
+
+.mon-set-group:last-child {
+  margin-bottom: 0;
+}
+
+.mon-set-group__title {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: var(--hy-color-text);
+}
+
+.mon-set-group__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.mon-set-item {
+  min-width: 160px;
+}
+
+.mon-settings-dialog {
+  width: min(640px, 100%);
+}
+
+.mon-expand-dialog {
+  width: min(980px, 94vw);
+  max-width: 980px;
+}
+
+.mon-expand-body {
+  position: relative;
+  min-height: 440px;
+  padding: 8px 12px 16px !important;
+  display: flex;
+}
+
+.mon-expand-body .mon-chart-svg {
+  min-height: 400px;
+  flex: 1 1 auto;
+}
+
+.mon-expand-modal,
+#mon-settings-modal {
+  z-index: 2900;
+}

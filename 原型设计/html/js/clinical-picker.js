@@ -92,14 +92,29 @@
       }
       if (!block) return item
 
-      if (block.type === 'lab') {
+      if (block.type === 'lab' || block.type === 'labexam') {
         var reports = block.reports || []
         for (var i = 0; i < reports.length; i++) {
-          var items = reports[i].items || []
+          var report = reports[i]
+          var items = report.items || []
           for (var j = 0; j < items.length; j++) {
             if (items[j].id === base.id) {
-              item.groupKey = 'lab:' + reports[i].id
-              item.groupTitle = label
+              item.groupKey = 'lab:' + report.id
+              item.groupTitle = report.title || label
+              item.reportTitle = report.title || ''
+              item.reportTime = report.time || ''
+              item.text = items[j].text || base.text
+              return item
+            }
+          }
+          var lines = report.lines || []
+          for (var k = 0; k < lines.length; k++) {
+            if (lines[k].id === base.id) {
+              item.groupKey = 'exam:' + report.id
+              item.groupTitle = report.title || label
+              item.reportTitle = report.title || ''
+              item.reportTime = report.time || ''
+              item.text = lines[k].text || base.text
               return item
             }
           }
@@ -148,7 +163,7 @@
       }
       if (kind === 'lab') {
         ensureReportId()
-        var reports = (data.lab && data.lab.reports) || []
+        var reports = activeReportList()
         var current = null
         for (var i = 0; i < reports.length; i++) {
           if (reports[i].id === reportId) current = reports[i]
@@ -156,21 +171,24 @@
         if (!current) current = reports[0]
         if (!current) return
         var items = current.items || []
+        if (!items.length) return
         var labIds = items.map(function (it) {
           return it.id
         })
         var labOn = !allIdsPicked(labIds)
         items.forEach(function (it) {
+          var tip = it.tip ? '（' + it.tip + '）' : ''
           setPickedOn(
             {
               id: it.id,
               text:
-                '检验指标：' +
+                it.text ||
                 it.name +
-                ' ' +
-                it.value +
-                (it.unit ? ' ' + it.unit : '') +
-                (it.tip ? ' ' + it.tip : ''),
+                  '：' +
+                  it.value +
+                  (it.unit ? ' ' + it.unit : '') +
+                  tip +
+                  (it.ref ? '\n参考：' + it.ref : ''),
             },
             labOn,
           )
@@ -184,9 +202,20 @@
       })
     }
 
+    function isReportBlock(block) {
+      return (
+        !!block &&
+        (block.type === 'reports' || block.type === 'lab' || block.type === 'labexam')
+      )
+    }
+
+    function isLabDetail(report) {
+      return !!(report && report.items && report.items.length)
+    }
+
     function activeReportList() {
       var block = data[activeTab]
-      if (!block || (block.type !== 'reports' && block.type !== 'lab')) return []
+      if (!isReportBlock(block)) return []
       return block.reports || []
     }
 
@@ -383,7 +412,7 @@
         '</div>'
 
       var detailHtml = ''
-      if (block.type === 'lab') {
+      if (isLabDetail(current)) {
         var labItems = current.items || []
         var labAllOn = allIdsPicked(
           labItems.map(function (it) {
@@ -399,13 +428,15 @@
           '<th>项目</th><th>结果</th><th>提示</th><th>参考范围</th><th>单位</th></tr></thead><tbody>' +
           labItems
             .map(function (it) {
+              var tip = it.tip ? '（' + it.tip + '）' : ''
               var text =
-                '检验指标：' +
+                it.text ||
                 it.name +
-                ' ' +
-                it.value +
-                (it.unit ? ' ' + it.unit : '') +
-                (it.tip ? ' ' + it.tip : '')
+                  '：' +
+                  it.value +
+                  (it.unit ? ' ' + it.unit : '') +
+                  tip +
+                  (it.ref ? '\n参考：' + it.ref : '')
               var on = findPicked(it.id) >= 0
               return (
                 '<tr class="diag-clinical-lab-row' +
@@ -512,7 +543,7 @@
           if (block.rows[i].id === id) return block.rows[i]
         }
       }
-      if (block.type === 'reports' || block.type === 'lab') {
+      if (isReportBlock(block)) {
         var reports = block.reports || []
         for (var r = 0; r < reports.length; r++) {
           var lines = reports[r].lines || reports[r].items || []
@@ -520,15 +551,16 @@
             var line = lines[j]
             if (line.id === id) {
               if (line.text) return line
+              var tip = line.tip ? '（' + line.tip + '）' : ''
               return {
                 id: line.id,
                 text:
-                  '检验指标：' +
-                  line.name +
-                  ' ' +
-                  line.value +
+                  (line.name || line.label || '项目') +
+                  '：' +
+                  (line.value != null ? line.value : '-') +
                   (line.unit ? ' ' + line.unit : '') +
-                  (line.tip ? ' ' + line.tip : ''),
+                  tip +
+                  (line.ref ? '\n参考：' + line.ref : ''),
               }
             }
           }
@@ -546,14 +578,113 @@
         var t = String(line || '').trim()
         if (t) existingLines[t] = true
       })
+
+      function isDuplicate(text) {
+        if (!text) return true
+        if (plainExisting.indexOf(text) >= 0 || existingText.indexOf(text) >= 0) return true
+        var lines = text.split(/\n/)
+        var hit = 0
+        for (var i = 0; i < lines.length; i++) {
+          var t = String(lines[i] || '').trim()
+          if (t && existingLines[t]) hit++
+        }
+        return hit > 0 && hit >= Math.ceil(lines.length * 0.6)
+      }
+
+      // 按 Tab 归组，输出【筛查记录】等多行块
+      var groups = []
+      var map = {}
+      picked.forEach(function (p) {
+        var key = p.tab || 'other'
+        if (!map[key]) {
+          map[key] = {
+            key: key,
+            title: getTabLabel(p.tab) || p.groupTitle || '已选',
+            items: [],
+          }
+          groups.push(map[key])
+        }
+        map[key].items.push(p)
+      })
+
+      function formatClinicalTimeLite(t) {
+        var s = String(t || '').trim()
+        if (!s) return ''
+        var m = s.match(/(\d{2})?(\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/)
+        if (!m) return s
+        var yy = m[2]
+        var mm = ('0' + m[3]).slice(-2)
+        var dd = ('0' + m[4]).slice(-2)
+        if (m[5] != null && m[6] != null) {
+          return yy + '/' + mm + '/' + dd + ' ' + ('0' + m[5]).slice(-2) + ':' + m[6]
+        }
+        return yy + '/' + mm + '/' + dd
+      }
+
       var fresh = []
       var seenText = {}
-      picked.forEach(function (p) {
-        var text = String(p.text || '').trim()
-        if (!text || seenText[text] || existingLines[text]) return
-        if (plainExisting.indexOf(text) >= 0 || existingText.indexOf(text) >= 0) return
-        seenText[text] = true
-        fresh.push(text)
+      groups.forEach(function (g) {
+        // 检验检查：按报告归组，标题只写一次
+        var subMap = {}
+        var subList = []
+        g.items.forEach(function (p) {
+          var sk = p.groupKey || p.id
+          if (!subMap[sk]) {
+            subMap[sk] = {
+              title: p.reportTitle || p.groupTitle || '',
+              time: p.reportTime || '',
+              kind: String(p.groupKey || '').indexOf('exam:') === 0 ? 'exam' : 'lab',
+              items: [],
+            }
+            subList.push(subMap[sk])
+          }
+          subMap[sk].items.push(p)
+        })
+
+        var parts = []
+        subList.forEach(function (sub) {
+          var isReportSub =
+            String(sub.items[0] && sub.items[0].groupKey || '').indexOf('lab:') === 0 ||
+            String(sub.items[0] && sub.items[0].groupKey || '').indexOf('exam:') === 0
+          var body = []
+          sub.items.forEach(function (p) {
+            var text = String(p.text || '').trim()
+            if (!text || seenText[text] || isDuplicate(text)) return
+            seenText[text] = true
+            if (isReportSub && sub.title) {
+              var lines = text.split('\n')
+              if (lines[0] === sub.title) {
+                text = lines.slice(1).join('\n').trim()
+              }
+              // 去掉条目内重复的时间行（改由报告级统一输出）
+              text = text
+                .split('\n')
+                .filter(function (ln) {
+                  return !/^(检验时间|检查时间)：/.test(String(ln || '').trim())
+                })
+                .join('\n')
+                .trim()
+            }
+            if (text) body.push(text)
+          })
+          if (!body.length) return
+          if (!isReportSub) {
+            parts.push(body.join('\n\n'))
+            return
+          }
+          var chunk = []
+          if (sub.title) chunk.push(sub.title)
+          chunk.push(body.join('\n'))
+          var timeStr = formatClinicalTimeLite(sub.time)
+          if (timeStr) {
+            chunk.push((sub.kind === 'exam' ? '检查时间：' : '检验时间：') + timeStr)
+          }
+          parts.push(chunk.join('\n'))
+        })
+        if (!parts.length) return
+        var block = '【' + g.title + '】\n' + parts.join('\n\n')
+        if (isDuplicate(block)) return
+        fresh.push(block)
       })
       return fresh
     }

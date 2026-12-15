@@ -46,7 +46,7 @@ window.menuGroups = [
       { key: 'treatment', title: '营养治疗', href: 'placeholder.html?title=营养治疗', page: 'clinic-treatment' },
       { key: 'round-reg', title: '查房登记', href: 'rounds-tasks.html', page: 'tasks-rounds' },
       { key: 'educate', title: '营养宣教', href: 'patient-detail.html?id=p1&tab=edu', page: 'patients-in' },
-      { key: 'monitor', title: '监测中心', href: 'placeholder.html?title=监测中心', page: 'clinic-monitor' },
+      { key: 'monitor', title: '监测中心', href: 'patient-detail.html?id=p1&tab=monitor', page: 'patients-in' },
     ],
   },
   {

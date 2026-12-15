@@ -573,6 +573,7 @@
       if (next === 'consult') window.PatientConsultUI.resetToList()
       if (next === 'edu') window.PatientEduUI.resetToList()
       if (next === 'timeline' && window.PatientTimelineUI) window.PatientTimelineUI.resetView()
+      if (next === 'monitor' && window.PatientMonitorUI) window.PatientMonitorUI.resetView()
       render(next)
     }
     if (currentTab === 'screen' && isScreenFormEditing()) {
@@ -637,6 +638,7 @@
 
     var body = ''
     if (tab === 'timeline') body = window.PatientTimelineUI.render(patient)
+    else if (tab === 'history') body = window.PatientHistoryUI.render(patient)
     else if (tab === 'screen') body = renderScreen(patient)
     else if (tab === 'assess') body = window.PatientAssessUI.render(patient)
     else if (tab === 'diagnosis') body = window.PatientDiagnosisUI.render(patient)
@@ -644,6 +646,8 @@
     else if (tab === 'round') body = window.PatientRoundsUI.render(patient)
     else if (tab === 'consult') body = window.PatientConsultUI.render(patient)
     else if (tab === 'edu') body = window.PatientEduUI.render(patient)
+    else if (tab === 'monitor') body = window.PatientMonitorUI.render(patient)
+    else if (tab === 'lab') body = window.PatientLabUI.render(patient)
     else {
       var label = (tabs.find(function (t) {
         return t.key === tab
@@ -660,6 +664,7 @@
       tab === 'round' ||
       tab === 'consult' ||
       tab === 'edu' ||
+      tab === 'lab' ||
       (tab === 'treat' && (treatMode === 'order' || treatMode === 'settings-form'))
 
     root.innerHTML =
@@ -733,6 +738,11 @@
         render('timeline')
       })
     }
+    if (tab === 'history') {
+      window.PatientHistoryUI.bind(document.getElementById('tab-body'), patient, function () {
+        render('history')
+      })
+    }
     if (tab === 'screen') bindScreenEvents(patient)
     if (tab === 'assess') {
       window.PatientAssessUI.bind(document.getElementById('tab-body'), patient, function () {
@@ -764,6 +774,16 @@
         render('edu')
       })
     }
+    if (tab === 'monitor') {
+      window.PatientMonitorUI.bind(document.getElementById('tab-body'), patient, function () {
+        render('monitor')
+      })
+    }
+    if (tab === 'lab') {
+      window.PatientLabUI.bind(document.getElementById('tab-body'), patient, function () {
+        render('lab')
+      })
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -783,6 +803,8 @@
     }
     if (tab === 'edu') window.PatientEduUI.resetToList()
     if (tab === 'timeline' && window.PatientTimelineUI) window.PatientTimelineUI.resetView()
+    if (tab === 'monitor' && window.PatientMonitorUI) window.PatientMonitorUI.resetView()
+    if (tab === 'lab' && window.PatientLabUI) window.PatientLabUI.resetView()
     render(tab)
   })
 })()

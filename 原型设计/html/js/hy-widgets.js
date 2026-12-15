@@ -1,9 +1,12 @@
 /**
- * 公共可搜索下拉 / 主题色日历（纯 HTML，file:// 可用）
+ * 公共可搜索下拉 / 主题色日历 / 标签录入 / 下拉多选（纯 HTML，file:// 可用）
  * 用法：
  *   <div id="f-dept" data-hy-select data-placeholder="查询科室"
  *        data-options='[{"label":"内分泌科","value":"内分泌科"}]' style="width:140px"></div>
  *   <div id="f-date" data-hy-date data-placeholder="入院起" style="width:140px"></div>
+ *   <div id="f-tags" data-hy-tags data-placeholder="回车添加" data-value='["海鲜"]'></div>
+ *   <div id="f-multi" data-hy-multiselect data-placeholder="请选择"
+ *        data-options='[{"label":"海鲜","value":"海鲜"}]' data-value='["海鲜"]'></div>
  *   HyWidgets.autoMount()
  *   HyWidgets.getValue('f-dept') / HyWidgets.setValue('f-dept', '')
  */
@@ -21,6 +24,56 @@
     } catch (e) {
       return []
     }
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+  }
+
+  function parseValueList(raw) {
+    if (Array.isArray(raw)) {
+      return raw
+        .map(function (v) {
+          return String(v == null ? '' : v).trim()
+        })
+        .filter(Boolean)
+    }
+    var s = String(raw == null ? '' : raw).trim()
+    if (!s) return []
+    try {
+      var parsed = JSON.parse(s)
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map(function (v) {
+            return String(v == null ? '' : v).trim()
+          })
+          .filter(Boolean)
+      }
+    } catch (e) {}
+    return s
+      .split(/[,，]/)
+      .map(function (v) {
+        return v.trim()
+      })
+      .filter(Boolean)
+  }
+
+  function normalizeValueList(v) {
+    return parseValueList(v)
+  }
+
+  function renderTokenTag(text, idx) {
+    return (
+      '<span class="hy-tag hy-tag--token">' +
+      escapeHtml(text) +
+      '<button type="button" class="hy-tag__remove" data-hy-token-remove="' +
+      idx +
+      '" aria-label="移除">×</button></span>'
+    )
   }
 
   function closeOpen() {
@@ -41,6 +94,291 @@
   window.addEventListener('resize', function () {
     if (openPanel && openPanel.reposition) openPanel.reposition()
   })
+
+  /** 手动录入标签：回车添加，退格删末项，点 × 移除 */
+  function mountTags(el) {
+    if (el._hyMounted) return
+    el._hyMounted = true
+    el.classList.add('hy-tags')
+
+    var placeholder = el.getAttribute('data-placeholder') || '回车添加'
+    var values = normalizeValueList(el.getAttribute('data-value') || '[]')
+
+    function isDisabled() {
+      return (
+        el.getAttribute('data-disabled') === 'true' ||
+        el.getAttribute('aria-disabled') === 'true' ||
+        el.classList.contains('is-disabled')
+      )
+    }
+
+    function syncAttr() {
+      el.setAttribute('data-value', JSON.stringify(values))
+      el.classList.toggle('has-value', values.length > 0)
+      el.classList.toggle('is-disabled', isDisabled())
+    }
+
+    function render() {
+      var tags = values
+        .map(function (t, i) {
+          return renderTokenTag(t, i)
+        })
+        .join('')
+      el.innerHTML =
+        '<div class="hy-tags__list">' +
+        tags +
+        '</div>' +
+        '<input class="hy-tags__input" type="text" autocomplete="off" placeholder="' +
+        escapeHtml(placeholder) +
+        '" />'
+      var input = el.querySelector('.hy-tags__input')
+      input.readOnly = isDisabled()
+      input.disabled = isDisabled()
+      syncAttr()
+      return input
+    }
+
+    function emitChange() {
+      el.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+
+    function addValue(raw) {
+      var v = String(raw || '').trim()
+      if (!v || isDisabled()) return false
+      if (values.indexOf(v) >= 0) return false
+      values.push(v)
+      render()
+      emitChange()
+      return true
+    }
+
+    function removeAt(idx) {
+      if (isDisabled()) return
+      if (idx < 0 || idx >= values.length) return
+      values.splice(idx, 1)
+      render()
+      emitChange()
+    }
+
+    var input = render()
+
+    el.addEventListener('click', function (e) {
+      if (isDisabled()) return
+      var rm = e.target.closest('[data-hy-token-remove]')
+      if (rm) {
+        e.preventDefault()
+        e.stopPropagation()
+        removeAt(Number(rm.getAttribute('data-hy-token-remove')))
+        return
+      }
+      var inp = el.querySelector('.hy-tags__input')
+      if (inp) inp.focus()
+    })
+
+    el.addEventListener('keydown', function (e) {
+      var inp = e.target.closest('.hy-tags__input')
+      if (!inp || isDisabled()) return
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        if (addValue(inp.value)) {
+          var next = el.querySelector('.hy-tags__input')
+          if (next) next.focus()
+        } else {
+          inp.value = ''
+        }
+        return
+      }
+      if (e.key === 'Backspace' && !inp.value && values.length) {
+        e.preventDefault()
+        removeAt(values.length - 1)
+        var again = el.querySelector('.hy-tags__input')
+        if (again) again.focus()
+      }
+    })
+
+    el._hyGet = function () {
+      return values.slice()
+    }
+    el._hySet = function (v) {
+      values = normalizeValueList(v)
+      render()
+    }
+  }
+
+  /** 下拉多选：框内标签 + 面板勾选切换 */
+  function mountMultiSelect(el) {
+    if (el._hyMounted) return
+    el._hyMounted = true
+    el.classList.add('hy-multiselect')
+
+    var placeholder = el.getAttribute('data-placeholder') || '请选择'
+    var options = parseOptions(el).filter(function (o) {
+      return o && o.value !== '' && o.value != null
+    })
+    var values = normalizeValueList(el.getAttribute('data-value') || '[]')
+    var panel = null
+
+    function isDisabled() {
+      return (
+        el.getAttribute('data-disabled') === 'true' ||
+        el.getAttribute('aria-disabled') === 'true' ||
+        el.classList.contains('is-disabled')
+      )
+    }
+
+    function labelOf(v) {
+      for (var i = 0; i < options.length; i++) {
+        if (String(options[i].value) === String(v)) return options[i].label
+      }
+      return v
+    }
+
+    function syncAttr() {
+      el.setAttribute('data-value', JSON.stringify(values))
+      el.classList.toggle('has-value', values.length > 0)
+      el.classList.toggle('is-disabled', isDisabled())
+      el.classList.toggle('is-open', !!panel)
+    }
+
+    function render() {
+      var tags = values
+        .map(function (v, i) {
+          return renderTokenTag(labelOf(v), i)
+        })
+        .join('')
+      el.innerHTML =
+        '<div class="hy-multiselect__body">' +
+        '<div class="hy-multiselect__list">' +
+        tags +
+        '</div>' +
+        (values.length
+          ? ''
+          : '<span class="hy-multiselect__placeholder">' + escapeHtml(placeholder) + '</span>') +
+        '</div>' +
+        '<span class="hy-multiselect__arrow">' +
+        icon('chevronDown', 14) +
+        '</span>'
+      syncAttr()
+    }
+
+    function emitChange() {
+      el.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+
+    function reposition() {
+      if (!panel) return
+      var rect = el.getBoundingClientRect()
+      var width = Math.max(rect.width, 160)
+      var left = rect.left
+      if (left + width > window.innerWidth - 8) {
+        left = Math.max(8, window.innerWidth - width - 8)
+      }
+      panel.style.left = left + 'px'
+      panel.style.width = width + 'px'
+      panel.style.top = rect.bottom + 6 + 'px'
+      panel.style.maxHeight = ''
+      var gap = 8
+      var spaceBelow = window.innerHeight - rect.bottom - gap
+      var spaceAbove = rect.top - gap
+      var panelH = panel.offsetHeight || 0
+      if (panelH > spaceBelow && spaceAbove > spaceBelow) {
+        var maxH = Math.max(120, spaceAbove - 6)
+        panel.style.maxHeight = maxH + 'px'
+        panelH = Math.min(panelH, maxH)
+        panel.style.top = Math.max(gap, rect.top - panelH - 6) + 'px'
+      } else if (panelH > spaceBelow) {
+        panel.style.maxHeight = Math.max(120, spaceBelow) + 'px'
+      }
+    }
+
+    function renderPanel() {
+      if (!panel) return
+      panel.innerHTML =
+        options
+          .map(function (opt) {
+            var active = values.indexOf(String(opt.value)) >= 0
+            return (
+              '<button type="button" class="hy-select-option' +
+              (active ? ' is-active' : '') +
+              '" data-v="' +
+              String(opt.value).replace(/"/g, '&quot;') +
+              '">' +
+              escapeHtml(opt.label) +
+              '</button>'
+            )
+          })
+          .join('') || '<div class="hy-select-empty">暂无选项</div>'
+      reposition()
+    }
+
+    function close() {
+      el.classList.remove('is-open')
+      if (panel && panel.parentNode) panel.parentNode.removeChild(panel)
+      panel = null
+      if (openPanel && openPanel.root === el) openPanel = null
+      syncAttr()
+    }
+
+    function open() {
+      if (isDisabled()) return
+      closeOpen()
+      el.classList.add('is-open')
+      panel = document.createElement('div')
+      panel.className = 'hy-select-panel'
+      document.body.appendChild(panel)
+      renderPanel()
+      openPanel = {
+        root: el,
+        panel: panel,
+        close: close,
+        reposition: reposition,
+      }
+      panel.addEventListener('mousedown', function (e) {
+        e.preventDefault()
+      })
+      panel.addEventListener('click', function (e) {
+        var btn = e.target.closest('.hy-select-option')
+        if (!btn) return
+        var v = String(btn.getAttribute('data-v') || '')
+        var idx = values.indexOf(v)
+        if (idx >= 0) values.splice(idx, 1)
+        else values.push(v)
+        render()
+        renderPanel()
+        emitChange()
+      })
+    }
+
+    render()
+
+    el.addEventListener('click', function (e) {
+      if (isDisabled()) return
+      var rm = e.target.closest('[data-hy-token-remove]')
+      if (rm) {
+        e.preventDefault()
+        e.stopPropagation()
+        var idx = Number(rm.getAttribute('data-hy-token-remove'))
+        if (idx >= 0 && idx < values.length) {
+          values.splice(idx, 1)
+          render()
+          if (panel) renderPanel()
+          emitChange()
+        }
+        return
+      }
+      if (panel) close()
+      else open()
+    })
+
+    el._hyGet = function () {
+      return values.slice()
+    }
+    el._hySet = function (v) {
+      values = normalizeValueList(v)
+      render()
+      if (panel) renderPanel()
+    }
+  }
 
   function mountSelect(el) {
     if (el._hyMounted) return
@@ -486,7 +824,7 @@
       }
       if (
         td.querySelector(
-          '.action-cell, .hy-checkbox, .hy-btn, button, input, select, textarea, [data-hy-select], [data-hy-date]',
+          '.action-cell, .hy-checkbox, .hy-btn, button, input, select, textarea, [data-hy-select], [data-hy-date], [data-hy-tags], [data-hy-multiselect]',
         )
       ) {
         td.removeAttribute('data-tip')
@@ -522,6 +860,8 @@
     root = root || document
     root.querySelectorAll('[data-hy-select]').forEach(mountSelect)
     root.querySelectorAll('[data-hy-date]').forEach(mountDate)
+    root.querySelectorAll('[data-hy-tags]').forEach(mountTags)
+    root.querySelectorAll('[data-hy-multiselect]').forEach(mountMultiSelect)
     lockNonEditableFields(root)
     upgradeTitleTips(root)
     /* 布局完成后再测溢出 */
@@ -822,6 +1162,8 @@
   global.HyWidgets = {
     mountSelect: mountSelect,
     mountDate: mountDate,
+    mountTags: mountTags,
+    mountMultiSelect: mountMultiSelect,
     autoMount: autoMount,
     getValue: getValue,
     setValue: setValue,
