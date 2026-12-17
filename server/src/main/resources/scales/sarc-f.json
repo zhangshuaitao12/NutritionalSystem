@@ -1,0 +1,95 @@
+{
+  "code": "sarc-f",
+  "bizType": "assessment",
+  "name": "肌少症量表（SARC-F）",
+  "fullName": "肌少症量表（SARC-F）",
+  "category": "肌少症",
+  "version": "v1.0",
+  "refSource": "SARC-F 肌少症快速筛查量表",
+  "description": "力量、辅助行走、起立、爬楼梯、跌倒",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "resultRules": [
+    {
+      "key": "low",
+      "minScore": 0,
+      "maxScore": 3,
+      "result": "暂无明显肌少症风险",
+      "risk": "low",
+      "advice": "常规随访",
+      "text": "暂无明显肌少症风险"
+    },
+    {
+      "key": "high",
+      "minScore": 4,
+      "maxScore": 99,
+      "result": "提示肌少症风险",
+      "risk": "high",
+      "advice": "进一步评估与干预",
+      "text": "提示肌少症风险"
+    }
+  ],
+  "sections": [
+    {
+      "id": "sarc",
+      "title": "SARC-F 条目",
+      "items": [
+        {
+          "id": "strength",
+          "type": "radio",
+          "required": true,
+          "label": "力量（提举/搬运 10 磅困难程度）",
+          "options": [
+            { "value": "0", "label": "无困难", "score": 0 },
+            { "value": "1", "label": "有些困难", "score": 1 },
+            { "value": "2", "label": "很困难或无法完成", "score": 2 }
+          ]
+        },
+        {
+          "id": "assist",
+          "type": "radio",
+          "required": true,
+          "label": "辅助行走",
+          "options": [
+            { "value": "0", "label": "无困难", "score": 0 },
+            { "value": "1", "label": "有些困难", "score": 1 },
+            { "value": "2", "label": "很困难/需扶助/无法行走", "score": 2 }
+          ]
+        },
+        {
+          "id": "rise",
+          "type": "radio",
+          "required": true,
+          "label": "从椅子上起立",
+          "options": [
+            { "value": "0", "label": "无困难", "score": 0 },
+            { "value": "1", "label": "有些困难", "score": 1 },
+            { "value": "2", "label": "很困难或需帮助", "score": 2 }
+          ]
+        },
+        {
+          "id": "climb",
+          "type": "radio",
+          "required": true,
+          "label": "爬 10 级楼梯",
+          "options": [
+            { "value": "0", "label": "无困难", "score": 0 },
+            { "value": "1", "label": "有些困难", "score": 1 },
+            { "value": "2", "label": "很困难或无法完成", "score": 2 }
+          ]
+        },
+        {
+          "id": "fall",
+          "type": "radio",
+          "required": true,
+          "label": "过去 1 年跌倒次数",
+          "options": [
+            { "value": "0", "label": "无", "score": 0 },
+            { "value": "1", "label": "1~3 次", "score": 1 },
+            { "value": "2", "label": "≥4 次", "score": 2 }
+          ]
+        }
+      ]
+    }
+  ]
+}

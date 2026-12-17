@@ -1,0 +1,381 @@
+/* 病历总览 · 患者时间线 */
+
+#tab-body:has(.tl-page) {
+  overflow: hidden;
+}
+
+.tl-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  gap: 0;
+  overflow: hidden;
+}
+
+.tl-filterbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex: none;
+  min-width: 0;
+}
+
+.tl-filterbar__ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+
+.tl-datebar__range {
+  width: 260px;
+}
+
+.tl-datebar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.tl-datebar__sep {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.tl-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tl-filter {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--hy-color-border);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  color: var(--hy-color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.tl-filter__n {
+  font-style: normal;
+  font-weight: 600;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.tl-filter:hover {
+  border-color: var(--hy-color-primary-border);
+  color: var(--hy-color-primary);
+}
+
+.tl-filter.is-active {
+  border-color: var(--hy-color-primary);
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+  font-weight: 600;
+}
+
+.tl-layout {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tl-rail {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.tl-detail {
+  width: var(--hy-side-panel-w);
+  flex: none;
+  min-height: 0;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-lg);
+  background: var(--hy-color-fill);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.tl-detail__empty {
+  color: var(--hy-color-text-placeholder);
+  font-size: 13px;
+  padding: 24px 8px;
+  text-align: center;
+}
+
+.tl-detail__ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hy-color-border-light);
+}
+
+.tl-detail__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+
+.tl-detail__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.tl-detail__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  flex: none;
+}
+
+.tl-detail__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.tl-field__label {
+  font-size: 12px;
+  color: var(--hy-color-text-placeholder);
+  margin-bottom: 2px;
+}
+
+.tl-field__value {
+  font-size: 13px;
+  color: var(--hy-color-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.tl-day {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.tl-day__date {
+  width: 92px;
+  flex: none;
+  padding-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hy-color-text-secondary);
+}
+
+.tl-day__rail {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-left: 2px solid var(--hy-color-border-light);
+  padding-left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tl-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-lg);
+  background: var(--hy-color-surface);
+  padding: 10px 12px 10px 14px;
+  cursor: pointer;
+  color: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tl-item:hover {
+  border-color: var(--hy-color-primary-border);
+  background: var(--hy-color-primary-soft);
+}
+
+.tl-item.is-active {
+  border-color: var(--hy-color-primary);
+  box-shadow: inset 3px 0 0 var(--hy-color-primary);
+  background: var(--hy-color-primary-soft);
+}
+
+.tl-item__dot {
+  position: absolute;
+  left: -22px;
+  top: 16px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--hy-color-surface);
+  border: 2px solid var(--hy-color-primary);
+  box-sizing: border-box;
+}
+
+.tl-item.is-active .tl-item__dot {
+  background: var(--hy-color-primary);
+}
+
+.tl-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tl-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tl-item__time,
+.tl-item__status {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.tl-item__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-item__summary {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-empty {
+  padding: 36px 12px;
+  text-align: center;
+  color: var(--hy-color-text-placeholder);
+  font-size: 13px;
+  border: 1px dashed var(--hy-color-border);
+  border-radius: var(--hy-radius-lg);
+}
+
+.tl-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  background: var(--hy-color-fill);
+  color: var(--hy-color-text-secondary);
+}
+
+.tl-tag--admit {
+  background: #eef2f8;
+  color: #4a5d78;
+}
+
+.tl-tag--screen {
+  background: #e8f4fc;
+  color: #2f7db8;
+}
+
+.tl-tag--assess {
+  background: #eef3ff;
+  color: #4b6bc7;
+}
+
+.tl-tag--diagnosis {
+  background: #f3eefc;
+  color: #6b4fad;
+}
+
+.tl-tag--treat {
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary-active);
+}
+
+.tl-tag--round {
+  background: var(--hy-color-warning-soft);
+  color: var(--hy-color-warning-text);
+}
+
+.tl-tag--consult {
+  background: #eaf7f2;
+  color: #1f7a5c;
+}
+
+.tl-tag--edu {
+  background: #f7f0e8;
+  color: #8a5a2b;
+}
+
+.tl-tag--lab {
+  background: #fdeceb;
+  color: #b42318;
+}
+
+@media (max-width: 1100px) {
+  .tl-layout {
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .tl-rail {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 200px;
+    overflow: auto;
+  }
+
+  .tl-detail {
+    width: 100%;
+    flex: 0 0 auto;
+    max-height: 40%;
+    overflow: auto;
+  }
+
+  .tl-detail__fields {
+    overflow: auto;
+  }
+}

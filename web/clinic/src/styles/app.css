@@ -1,0 +1,531 @@
+@import "./tokens.css";
+@import "./shell.css";
+@import "./components.css";
+@import "./diagnosis.css";
+@import "./therapy.css";
+@import "./edu.css";
+@import "./timeline.css";
+@import "./rounds.css";
+@import "./consult.css";
+@import "./prepare.css";
+@import "./prepare-orders.css";
+@import "./delivery.css";
+
+/* Vue 根节点吃满视口，对齐原型 layout */
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  font-family: var(--hy-font-family);
+  color: var(--hy-color-text);
+  background: var(--hy-color-bg);
+}
+
+#app {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * 滚动条策略：
+ * - 根节点锁死，避免整页系统箭头条
+ * - 侧栏：el-scrollbar 自绘细条
+ * - 表格：仍用 el-table 自身滚动，仅把系统条皮肤对齐侧栏（同色同粗、无箭头）
+ */
+html,
+body,
+#app {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#app::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* Element el-scrollbar：裁掉 wrap 上的系统条，只用组件自绘 thumb */
+.el-scrollbar {
+  overflow: hidden !important;
+}
+
+.el-scrollbar__wrap,
+.el-scrollbar__wrap--hidden-default {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  margin-right: -20px !important;
+  margin-bottom: -20px !important;
+  padding-right: 20px !important;
+  padding-bottom: 20px !important;
+}
+
+.el-scrollbar__wrap::-webkit-scrollbar,
+.el-scrollbar__wrap--hidden-default::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+.el-scrollbar__bar {
+  z-index: 3;
+  opacity: var(--hy-scrollbar-opacity);
+  transition: opacity 0.2s ease;
+}
+
+.el-scrollbar__bar.is-vertical {
+  width: var(--hy-scrollbar-size) !important;
+}
+
+.el-scrollbar__bar.is-horizontal {
+  height: var(--hy-scrollbar-size) !important;
+}
+
+.el-scrollbar:hover .el-scrollbar__bar,
+.el-scrollbar__bar:hover {
+  opacity: var(--hy-scrollbar-opacity-hover);
+}
+
+.el-scrollbar__thumb {
+  background-color: var(--hy-scrollbar-thumb) !important;
+  border-radius: 999px;
+}
+
+.el-scrollbar__thumb:hover {
+  background-color: var(--hy-scrollbar-thumb-hover) !important;
+}
+
+.hy-table-wrap {
+  overflow: hidden;
+  position: relative;
+}
+
+/* 膳食开嘱明细：允许区域内纵/横滚动（覆盖上方 overflow:hidden） */
+.hy-table-wrap.thr-diet-table-wrap {
+  overflow: auto;
+}
+
+/* Element UI 默认 .el-table { flex:1 }，避免在 flex 页面里被撑高导致固定列行高错乱 */
+.page .el-table {
+  flex: none;
+}
+
+/* 表单左右分栏、开嘱页等内部滚动：细条无箭头，与侧栏皮肤一致 */
+.screen-form-main,
+.screen-score-panel__body,
+.thr-order__scroll,
+.thr-diet-catalog__list,
+.thr-create__main {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hy-scrollbar-thumb) transparent;
+}
+
+.screen-form-main::-webkit-scrollbar,
+.screen-score-panel__body::-webkit-scrollbar,
+.thr-order__scroll::-webkit-scrollbar,
+.thr-diet-catalog__list::-webkit-scrollbar,
+.thr-create__main::-webkit-scrollbar {
+  width: var(--hy-scrollbar-size);
+  height: var(--hy-scrollbar-size);
+  background: transparent;
+}
+
+.screen-form-main::-webkit-scrollbar-thumb,
+.screen-score-panel__body::-webkit-scrollbar-thumb,
+.thr-order__scroll::-webkit-scrollbar-thumb,
+.thr-diet-catalog__list::-webkit-scrollbar-thumb,
+.thr-create__main::-webkit-scrollbar-thumb {
+  background-color: var(--hy-scrollbar-thumb);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+.screen-form-main::-webkit-scrollbar-thumb:hover,
+.screen-score-panel__body::-webkit-scrollbar-thumb:hover,
+.thr-order__scroll::-webkit-scrollbar-thumb:hover,
+.thr-diet-catalog__list::-webkit-scrollbar-thumb:hover,
+.thr-create__main::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hy-scrollbar-thumb-hover);
+}
+
+.screen-form-main::-webkit-scrollbar-track,
+.screen-score-panel__body::-webkit-scrollbar-track,
+.thr-order__scroll::-webkit-scrollbar-track,
+.thr-diet-catalog__list::-webkit-scrollbar-track,
+.thr-create__main::-webkit-scrollbar-track,
+.screen-form-main::-webkit-scrollbar-button,
+.screen-score-panel__body::-webkit-scrollbar-button,
+.thr-order__scroll::-webkit-scrollbar-button,
+.thr-diet-catalog__list::-webkit-scrollbar-button,
+.thr-create__main::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+/* el-table 自带滚动条：对齐侧栏细条皮肤 */
+.el-table__body-wrapper,
+.el-table__header-wrapper,
+.el-table__footer-wrapper {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hy-scrollbar-thumb) transparent;
+}
+
+.el-table__body-wrapper::-webkit-scrollbar,
+.el-table__header-wrapper::-webkit-scrollbar,
+.el-table__footer-wrapper::-webkit-scrollbar {
+  width: var(--hy-scrollbar-size);
+  height: var(--hy-scrollbar-size);
+  background: transparent;
+}
+
+.el-table__body-wrapper::-webkit-scrollbar-thumb,
+.el-table__header-wrapper::-webkit-scrollbar-thumb,
+.el-table__footer-wrapper::-webkit-scrollbar-thumb {
+  background-color: var(--hy-scrollbar-thumb);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+.el-table__body-wrapper::-webkit-scrollbar-thumb:hover,
+.el-table__header-wrapper::-webkit-scrollbar-thumb:hover,
+.el-table__footer-wrapper::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hy-scrollbar-thumb-hover);
+}
+
+.el-table__body-wrapper::-webkit-scrollbar-track,
+.el-table__header-wrapper::-webkit-scrollbar-track,
+.el-table__footer-wrapper::-webkit-scrollbar-track,
+.el-table__body-wrapper::-webkit-scrollbar-corner,
+.el-table__header-wrapper::-webkit-scrollbar-corner,
+.el-table__footer-wrapper::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.el-table__body-wrapper::-webkit-scrollbar-button,
+.el-table__header-wrapper::-webkit-scrollbar-button,
+.el-table__footer-wrapper::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/*
+ * Element UI 默认主色是蓝 #409EFF；壳/按钮已用 Hy 绿，但 checkbox/radio/焦点仍走默认蓝。
+ * 这里把常用交互控件统一到 --hy-color-primary（#00a478）。
+ */
+.el-button--primary {
+  background-color: var(--hy-color-primary);
+  border-color: var(--hy-color-primary);
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background-color: var(--hy-color-primary-hover);
+  border-color: var(--hy-color-primary-hover);
+}
+
+.el-button--primary:active {
+  background-color: var(--hy-color-primary-active);
+  border-color: var(--hy-color-primary-active);
+}
+
+.el-button--text,
+.el-button--text:focus,
+.el-button--text:hover {
+  color: var(--hy-color-primary);
+}
+
+.el-tabs__item.is-active,
+.el-tabs__item:hover {
+  color: var(--hy-color-primary);
+}
+
+.el-tabs__active-bar {
+  background-color: var(--hy-color-primary);
+}
+
+.el-pagination.is-background .el-pager li:not(.disabled).active {
+  background-color: var(--hy-color-primary);
+}
+
+.el-pagination button:hover,
+.el-pager li:hover,
+.el-pager li.active {
+  color: var(--hy-color-primary);
+}
+
+/* Checkbox / Radio */
+.el-checkbox__input.is-checked .el-checkbox__inner,
+.el-checkbox__input.is-indeterminate .el-checkbox__inner,
+.el-radio__input.is-checked .el-radio__inner {
+  background-color: var(--hy-color-primary);
+  border-color: var(--hy-color-primary);
+}
+
+.el-checkbox__input.is-checked + .el-checkbox__label,
+.el-checkbox__input.is-indeterminate + .el-checkbox__label,
+.el-radio__input.is-checked + .el-radio__label {
+  color: var(--hy-color-primary);
+}
+
+.el-checkbox__inner:hover,
+.el-radio__inner:hover,
+.el-checkbox__input.is-focus .el-checkbox__inner,
+.el-radio__input.is-focus .el-radio__inner {
+  border-color: var(--hy-color-primary);
+}
+
+/* Switch */
+.el-switch.is-checked .el-switch__core {
+  border-color: var(--hy-color-primary);
+  background-color: var(--hy-color-primary);
+}
+
+/* Input / Select / DatePicker 焦点 */
+.el-input__inner:focus,
+.el-textarea__inner:focus,
+.el-range-editor.is-active,
+.el-range-editor.is-active:hover,
+.el-select .el-input.is-focus .el-input__inner,
+.el-select .el-input__inner:focus {
+  border-color: var(--hy-color-primary);
+}
+
+/* InputNumber 步进器（默认蓝 #409EFF → 主题绿） */
+.el-input-number__increase:hover,
+.el-input-number__decrease:hover {
+  color: var(--hy-color-primary);
+}
+
+.el-input-number__increase:hover:not(.is-disabled) ~ .el-input .el-input__inner:not(.is-disabled),
+.el-input-number__decrease:hover:not(.is-disabled) ~ .el-input .el-input__inner:not(.is-disabled) {
+  border-color: var(--hy-color-primary);
+}
+
+.el-input-number.is-controls-right .el-input-number__increase:hover:not(.is-disabled) ~ .el-input .el-input__inner:not(.is-disabled),
+.el-input-number.is-controls-right .el-input-number__decrease:hover:not(.is-disabled) ~ .el-input .el-input__inner:not(.is-disabled) {
+  border-color: var(--hy-color-primary);
+}
+
+.el-input-number .el-input__inner:focus {
+  border-color: var(--hy-color-primary);
+}
+
+.el-input-number__increase:active,
+.el-input-number__decrease:active {
+  color: var(--hy-color-primary-active);
+}
+
+/* 右侧步进：给数字留足内边距，避免被箭头挡住 */
+.el-input-number.is-controls-right .el-input__inner {
+  padding-left: 8px;
+  padding-right: 36px;
+  text-align: left;
+}
+
+.el-input-number--mini.is-controls-right .el-input__inner {
+  padding-right: 32px;
+}
+
+.el-input-number.thr-qty-input {
+  width: 100px;
+}
+
+.el-table .cell .el-input-number.thr-qty-input {
+  width: 100%;
+  max-width: 100px;
+}
+
+.el-select-dropdown__item.selected {
+  color: var(--hy-color-primary);
+}
+
+.el-date-table td.today span,
+.el-date-table td.available:hover,
+.el-picker-panel__icon-btn:hover,
+.el-date-picker__header-label:hover,
+.el-time-panel__btn.confirm {
+  color: var(--hy-color-primary);
+}
+
+.el-date-table td.current:not(.disabled) span,
+.el-date-table td.end-date span,
+.el-date-table td.start-date span,
+.el-month-table td.current:not(.disabled) .cell,
+.el-year-table td.current:not(.disabled) .cell {
+  background-color: var(--hy-color-primary) !important;
+  color: #fff !important;
+}
+
+.el-date-table td.in-range div,
+.el-date-table td.in-range div:hover {
+  background-color: var(--hy-color-primary-soft);
+}
+
+/* Link / Slider / Loading */
+.el-link.el-link--primary {
+  color: var(--hy-color-primary);
+}
+
+.el-slider__bar {
+  background-color: var(--hy-color-primary);
+}
+
+.el-slider__button {
+  border-color: var(--hy-color-primary);
+}
+
+.el-loading-spinner .path {
+  stroke: var(--hy-color-primary);
+}
+
+.el-progress-bar__inner {
+  background-color: var(--hy-color-primary);
+}
+
+.el-dialog__headerbtn:hover .el-dialog__close,
+.el-message-box__headerbtn:hover .el-message-box__close {
+  color: var(--hy-color-primary);
+}
+
+.el-dropdown-menu__item:not(.is-disabled):hover,
+.el-dropdown-menu__item:focus {
+  background-color: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+}
+
+.el-step__head.is-finish,
+.el-step__title.is-finish,
+.el-step__description.is-finish {
+  color: var(--hy-color-primary);
+  border-color: var(--hy-color-primary);
+}
+
+.el-step__head.is-process {
+  color: var(--hy-color-primary);
+  border-color: var(--hy-color-primary);
+}
+
+.risk-high {
+  color: var(--hy-color-risk-high);
+  font-weight: 600;
+}
+
+.risk-mid {
+  color: var(--hy-color-risk-mid);
+  font-weight: 600;
+}
+
+.risk-low {
+  color: var(--hy-color-risk-low);
+  font-weight: 600;
+}
+
+.hy-tag--risk-high {
+  background: var(--hy-color-danger-soft);
+  color: var(--hy-color-danger);
+  border-color: transparent;
+}
+
+.hy-tag--risk-mid {
+  background: var(--hy-color-warning-soft);
+  color: var(--hy-color-warning-text);
+  border-color: transparent;
+}
+
+.hy-tag--risk-low {
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+  border-color: transparent;
+}
+
+/* 筛查/评估填写弹窗 */
+.scale-form-dialog {
+  margin-bottom: 0 !important;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.scale-form-dialog .el-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.scale-form-dialog .screen-form-layout {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+}
+
+.scale-form-dialog .el-dialog__footer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--hy-color-border-light);
+  padding-top: 12px;
+}
+
+/* 内容可滚动弹窗（营养设定等） */
+.hy-scroll-dialog {
+  margin-bottom: 0 !important;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.hy-scroll-dialog .el-dialog__header {
+  flex-shrink: 0;
+}
+
+.hy-scroll-dialog .el-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 10px;
+  padding-bottom: 16px;
+}
+
+.hy-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hy-toolbar__left,
+.hy-toolbar__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hy-muted {
+  color: var(--hy-color-text-secondary);
+  font-size: 12px;
+}
+
+/* 患者详情：内容区内部滚动 */
+.content.is-detail {
+  overflow: hidden;
+  padding: 10px 12px;
+}
+
+.content.is-detail > .page-detail {
+  height: 100%;
+}

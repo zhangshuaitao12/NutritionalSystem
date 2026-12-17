@@ -1,0 +1,61 @@
+:root {
+  /* Brand */
+  --hy-color-primary: #00a478;
+  --hy-color-primary-hover: #009268;
+  --hy-color-primary-active: #007a57;
+  --hy-color-primary-soft: #e6f7f1;
+  --hy-color-primary-border: #9ad9c4;
+  --hy-color-focus-ring: rgba(0, 164, 120, 0.15);
+
+  /* Semantic */
+  --hy-color-success: #00a478;
+  --hy-color-warning: #e6a23c;
+  --hy-color-warning-soft: #fdf6ec;
+  --hy-color-warning-text: #b88230;
+  --hy-color-danger: #f56c6c;
+  --hy-color-danger-hover: #e45656;
+  --hy-color-danger-soft: #fef0f0;
+
+  /* Neutral */
+  --hy-color-text: #1f2a24;
+  --hy-color-text-secondary: #5b6b63;
+  --hy-color-text-placeholder: #9aa8a1;
+  --hy-color-text-inverse: #ffffff;
+  --hy-color-border: #d9e3de;
+  --hy-color-border-light: #e8efeb;
+  --hy-color-fill: #f5f8f6;
+  --hy-color-bg: #f0f5f2;
+  --hy-color-surface: #ffffff;
+  --hy-color-clear: #b7c2bc;
+
+  /* Risk */
+  --hy-color-risk-high: #f56c6c;
+  --hy-color-risk-mid: #e6a23c;
+  --hy-color-risk-low: #00a478;
+
+  /* Chart series · 三大营养素（贴合 primary / warning 族） */
+  --hy-chart-protein: #00a478;
+  --hy-chart-fat: #e6a23c;
+  --hy-chart-carb: #3d8f9e;
+
+  /* Radius / shadow */
+  --hy-radius-md: 4px;
+  --hy-radius-lg: 6px;
+  --hy-shadow-sm: 0 1px 2px rgba(31, 42, 36, 0.04);
+  --hy-shadow-md: 0 8px 24px rgba(31, 42, 36, 0.12);
+
+  /* Layout / control */
+  --hy-page-min-width: 0px; /* 取消强制最小宽度，避免整页横向系统滚动条 */
+  --hy-control-h-md: 30px;
+  /* 左右结构页右侧面板（筛查/评估/开嘱/营养设定等统一） */
+  --hy-side-panel-w: 280px;
+  --hy-font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  /* Scrollbar · 侧栏 / 表格共用 */
+  --hy-scrollbar-size: 6px;
+  --hy-scrollbar-thumb: #c5d4cc;
+  --hy-scrollbar-thumb-hover: #9eb5aa;
+  --hy-scrollbar-track: transparent;
+  --hy-scrollbar-opacity: 0.45;
+  --hy-scrollbar-opacity-hover: 0.9;
+}

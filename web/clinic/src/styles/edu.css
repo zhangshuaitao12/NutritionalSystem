@@ -1,0 +1,1170 @@
+/* 营养宣教 — 列表/详情左右分栏；新增整页（对齐治疗开嘱） */
+
+.edu-form-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.edu-form-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px 0;
+}
+
+.edu-form-footer {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--hy-color-border-light);
+  background: var(--hy-color-surface);
+}
+
+.edu-form-footer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* 智能推荐浮层（复用 therapy thr-recommend-float） */
+.edu-form-page.thr-order-page,
+.edu-recipe-page.thr-order-page {
+  position: relative;
+}
+
+.edu-rec-list {
+  margin-top: 8px;
+}
+
+.edu-rec-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edu-rec-card__top strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 新建页标题行：左标题 + 右操作（对齐新建运动指导） */
+.edu-form-toolbar {
+  align-items: center;
+}
+
+.edu-form-toolbar__ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* 新建营养宣教 / 交换份：无 thr-order__chrome，单行网格与右栏顶对齐 */
+.edu-edu-page.thr-order-page,
+.edu-exch-page.thr-order-page,
+.edu-pagoda-page.thr-order-page {
+  overflow: hidden;
+}
+
+.edu-edu-page .screen-form-layout,
+.edu-exch-page .screen-form-layout,
+.edu-pagoda-page .screen-form-layout {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.edu-edu-page .screen-form-main,
+.edu-exch-page .screen-form-main,
+.edu-pagoda-page .screen-form-main {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.edu-edu-page .screen-form-layout > .screen-score-panel,
+.edu-exch-page .screen-form-layout > .screen-score-panel,
+.edu-pagoda-page .screen-form-layout > .screen-score-panel {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.edu-edu-page .edu-rte--fill {
+  min-height: 0;
+}
+
+.edu-recipe-page .thr-order__scroll {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.edu-edu-page .edu-section-title,
+.edu-exch-page .edu-section-title,
+.edu-pagoda-page .edu-section-title {
+  flex: none;
+  margin: 0 0 10px;
+  min-height: var(--hy-control-h-md);
+}
+
+.edu-rte--fill {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.edu-rte--fill .edu-rte__body {
+  flex: 1 1 0;
+  min-height: 280px;
+  max-height: none;
+}
+
+.edu-edu-page .edu-input-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  white-space: nowrap;
+}
+
+.edu-edu-page .hy-input .edu-input-count {
+  border-left: 0;
+  background: transparent;
+  padding: 0 10px 0 0;
+  color: var(--hy-color-text-placeholder);
+}
+
+.edu-desc-box {
+  position: relative;
+  width: 100%;
+}
+
+.edu-desc-box__ta {
+  min-height: 96px;
+  padding-bottom: 28px;
+  resize: vertical;
+}
+
+.edu-desc-box__count {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  pointer-events: none;
+  line-height: 1;
+}
+
+/* 食谱推荐新建/详情：复用 thr-diet-page / thr-order-page 骨架 */
+.edu-recipe-page.thr-diet-page {
+  overflow: hidden;
+}
+
+.edu-recipe-page .thr-diet-workspace--readonly,
+.edu-recipe-detail .thr-diet-workspace--readonly {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.edu-recipe-detail {
+  min-height: 0;
+}
+
+.edu-recipe-detail .thr-diet-workspace {
+  margin-bottom: 0;
+}
+
+.edu-recipe-detail .thr-diet-main {
+  min-width: 0;
+}
+
+.edu-smart-filters,
+.edu-smart-filters--modal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+}
+
+.edu-smart-dialog {
+  width: min(720px, 92vw);
+}
+
+.edu-smart-dialog .hy-modal__body {
+  max-height: min(70vh, 560px);
+  overflow: auto;
+}
+
+.edu-recipe-page .thr-summary-row--stack,
+.edu-edu-page .thr-summary-row--stack,
+.edu-exercise-page .thr-summary-row--stack,
+.edu-exch-page .thr-summary-row--stack,
+.edu-pagoda-page .thr-summary-row--stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.edu-recipe-page .thr-summary-row--stack em,
+.edu-edu-page .thr-summary-row--stack em,
+.edu-exercise-page .thr-summary-row--stack em,
+.edu-exch-page .thr-summary-row--stack em,
+.edu-pagoda-page .thr-summary-row--stack em {
+  font-style: normal;
+  color: var(--hy-color-text-secondary);
+  font-size: 12px;
+}
+
+/* 新建运动指导：左右结构对齐食谱推荐 */
+.edu-exercise-page.thr-diet-page {
+  overflow: hidden;
+}
+
+.edu-exercise-page .edu-input-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--hy-color-text-placeholder);
+  border-left: 0;
+  background: transparent;
+  padding: 0 10px 0 0;
+}
+
+.edu-ex-catalog {
+  width: 200px;
+}
+
+.edu-ex-workspace {
+  grid-template-columns: 200px minmax(0, 1fr);
+}
+
+.edu-ex-met {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  font-weight: 400;
+}
+
+.edu-ex-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.edu-ex-col-name,
+.edu-ex-td-name {
+  width: 140px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edu-ex-col-met,
+.edu-ex-td-met {
+  width: 56px;
+}
+
+.edu-ex-col-freq,
+.edu-ex-td-freq {
+  width: 100px;
+}
+
+.edu-ex-col-count,
+.edu-ex-td-count {
+  width: 92px;
+}
+
+.edu-ex-col-dur,
+.edu-ex-td-dur {
+  width: 100px;
+}
+
+.edu-ex-col-kcal,
+.edu-ex-td-kcal {
+  width: 88px;
+}
+
+.edu-ex-col-ops,
+.edu-ex-td-ops {
+  width: 56px;
+}
+
+.edu-ex-td-freq [data-hy-select],
+.edu-ex-td-freq .hy-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.edu-ex-td-count .hy-input,
+.edu-ex-td-dur .hy-input {
+  width: 100%;
+}
+
+/* 引入食谱模板：方案 Tab（无勾选，对齐通用弹框） */
+.thr-tpl-daytab--plain {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
+  background: transparent;
+}
+
+.thr-tpl-daytab--plain.is-active {
+  color: var(--hy-color-primary);
+  font-weight: 600;
+}
+
+#edu-recipe-tpl-modal .thr-tpl-detail__table {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.edu-split {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+  height: 100%;
+}
+
+.edu-split__list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  overflow: hidden;
+}
+
+.edu-split__list-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hy-color-border-light);
+  background: var(--hy-color-fill);
+}
+
+.edu-split__list-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+}
+
+.edu-list-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+}
+
+.edu-list-empty {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--hy-color-text-placeholder);
+}
+
+.edu-list-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--hy-color-border-light);
+  background: var(--hy-color-surface);
+  border-radius: var(--hy-radius-md);
+  padding: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--hy-color-text);
+  box-sizing: border-box;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.edu-list-item:hover {
+  border-color: var(--hy-color-primary-border);
+  background: var(--hy-color-fill);
+}
+
+.edu-list-item.is-active {
+  border-color: var(--hy-color-primary-border);
+  background: var(--hy-color-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--hy-color-primary-border);
+}
+
+.edu-list-item.is-voided {
+  opacity: 0.72;
+}
+
+.edu-list-item.is-voided .edu-list-item__name {
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-list-item__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.edu-list-item__name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.edu-list-item__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-list-item__type {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-fill);
+  color: var(--hy-color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+}
+
+.edu-list-item__type--edu {
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+}
+
+.edu-list-item__type--exercise {
+  background: #e8f1fb;
+  color: #2b6cb0;
+}
+
+.edu-list-item__type--recipe {
+  background: var(--hy-color-warning-soft);
+  color: var(--hy-color-warning-text);
+}
+
+.edu-list-item__type--exchange {
+  background: #eef6f4;
+  color: #1a7f6e;
+}
+
+.edu-list-item__type--pagoda {
+  background: #fdf0e9;
+  color: #c67a3c;
+}
+
+.edu-list-status {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  white-space: nowrap;
+}
+
+.edu-list-status.is-done {
+  color: var(--hy-color-primary);
+}
+
+.edu-list-status.is-pending {
+  color: var(--hy-color-warning-text);
+}
+
+.edu-list-status.is-void {
+  color: var(--hy-color-text-placeholder);
+}
+
+.edu-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-fill);
+  font-size: 13px;
+  color: var(--hy-color-text);
+}
+
+.edu-detail-meta__label {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-detail-meta b {
+  font-weight: 600;
+}
+
+.edu-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.edu-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  min-width: 168px;
+  background: var(--hy-color-surface);
+  border: 1px solid var(--hy-color-border);
+  border-radius: var(--hy-radius-md);
+  box-shadow: var(--hy-shadow-md);
+  padding: 4px;
+}
+
+.edu-dropdown__menu[hidden] {
+  display: none;
+}
+
+.edu-dropdown__menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 8px 12px;
+  border-radius: var(--hy-radius-md);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--hy-color-text);
+}
+
+.edu-dropdown__menu button:hover {
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+}
+
+.edu-split__main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  overflow: hidden;
+}
+
+.edu-split__empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px;
+  color: var(--hy-color-text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+.edu-split__empty .hy-btn {
+  margin-top: 8px;
+}
+
+.edu-panel-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.edu-panel-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--hy-color-border-light);
+  flex: none;
+}
+
+.edu-panel-hd__ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: none;
+}
+
+.edu-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+}
+
+.edu-panel-footer {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--hy-color-border-light);
+  background: var(--hy-color-surface);
+}
+
+.edu-panel-footer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
+.edu-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.edu-field-row .edu-field {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .edu-field-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.edu-field {
+  margin-bottom: 16px;
+}
+
+.edu-field__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--hy-color-text);
+  font-weight: 600;
+}
+
+.edu-field__label .is-required {
+  color: var(--hy-color-danger);
+  margin-right: 2px;
+}
+
+.edu-field__ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edu-field__count {
+  font-size: 12px;
+  color: var(--hy-color-text-placeholder);
+  font-weight: 400;
+}
+
+.edu-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+}
+
+.edu-section-title > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.edu-section-title > span:first-child::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--hy-color-primary);
+  flex: none;
+}
+
+.edu-rte {
+  border: 1px solid var(--hy-color-border);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  overflow: hidden;
+}
+
+.edu-rte__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--hy-color-border-light);
+  background: var(--hy-color-fill);
+}
+
+.edu-rte__toolbar button {
+  min-width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--hy-radius-md);
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-rte__toolbar button:hover {
+  border-color: var(--hy-color-primary-border);
+  background: var(--hy-color-surface);
+  color: var(--hy-color-primary);
+}
+
+.edu-rte__body {
+  min-height: 420px;
+  max-height: min(68vh, 640px);
+  overflow: auto;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--hy-color-text);
+  outline: none;
+}
+
+.edu-rte__body:focus {
+  box-shadow: inset 0 0 0 2px var(--hy-color-focus-ring);
+}
+
+.edu-rte__body p {
+  margin: 0 0 8px;
+}
+
+.edu-rte__body ol,
+.edu-rte__body ul {
+  margin: 0 0 8px;
+  padding-left: 22px;
+}
+
+.edu-content-view {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--hy-color-text);
+}
+
+.edu-content-view p {
+  margin: 0 0 8px;
+}
+
+.edu-content-view ol,
+.edu-content-view ul {
+  margin: 0 0 8px;
+  padding-left: 22px;
+}
+
+.edu-ex-table .is-num,
+.edu-recipe-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.edu-ex-add {
+  margin-top: 10px;
+}
+
+.edu-day-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.edu-day-tab {
+  height: var(--hy-control-h-md);
+  padding: 0 12px;
+  border: 1px solid var(--hy-color-border);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-day-tab:hover {
+  border-color: var(--hy-color-primary-border);
+  color: var(--hy-color-primary);
+}
+
+.edu-day-tab.is-active {
+  border-color: var(--hy-color-primary);
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+  font-weight: 600;
+}
+
+.edu-nutrient-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-fill);
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-nutrient-bar b {
+  color: var(--hy-color-text);
+  font-weight: 600;
+}
+
+.edu-cond-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.edu-exch-plan {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 2px;
+}
+
+.edu-exch-plan__block {
+  flex: none;
+}
+
+.edu-exch-plan__block .edu-section-title {
+  margin: 0 0 8px;
+  min-height: auto;
+}
+
+/* 餐次分配 / 食物选择参考：对齐 ui-kit hy-table 列宽与数字右对齐 */
+.edu-exch-alloc-table,
+.edu-exch-guide-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.edu-exch-alloc-table th,
+.edu-exch-alloc-table td,
+.edu-exch-guide-table th,
+.edu-exch-guide-table td {
+  max-width: none;
+}
+
+.edu-exch-alloc-table th,
+.edu-exch-alloc-table td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edu-exch-col-type {
+  width: 96px;
+}
+
+.edu-exch-col-daily {
+  width: 72px;
+}
+
+.edu-exch-col-meal {
+  width: 56px;
+}
+
+.edu-exch-col-nutri {
+  width: 280px;
+}
+
+.edu-exch-alloc-table .edu-exch-daily {
+  font-weight: 600;
+  color: var(--hy-color-text);
+}
+
+.edu-exch-alloc-table td.is-muted {
+  color: var(--hy-color-text-placeholder);
+}
+
+.edu-exch-guide-table td.edu-exch-guide-meta {
+  color: var(--hy-color-text-secondary);
+  font-size: 12px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  line-height: 1.45;
+  vertical-align: top;
+}
+
+.edu-exch-guide-table td.is-wrap {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  vertical-align: top;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.edu-exch-guide-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.edu-exch-guide-tags .hy-tag {
+  height: auto;
+  min-height: 22px;
+  padding: 2px 8px;
+  line-height: 1.4;
+}
+
+.edu-exch-params-dialog {
+  width: min(760px, 94vw);
+}
+
+.edu-exch-params-dialog .hy-modal__body {
+  max-height: min(70vh, 620px);
+  overflow: auto;
+}
+
+.edu-exch-params-dialog .edu-cond-grid {
+  margin-bottom: 10px;
+}
+
+.edu-exch-params__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.edu-exch-params__foot {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-fill);
+  font-size: 13px;
+  color: var(--hy-color-text);
+  line-height: 1.55;
+}
+
+.edu-exch-page .thr-summary-row .is-muted {
+  color: var(--hy-color-text-placeholder);
+}
+
+.edu-exch-params__foot b {
+  font-weight: 600;
+}
+
+.edu-exch-params__ratio {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-exch-meal-hint {
+  flex: 1 1 0;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--hy-color-text-placeholder);
+  font-size: 13px;
+  border: 1px dashed var(--hy-color-border);
+  border-radius: var(--hy-radius-md);
+}
+
+.edu-pagoda-main {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.edu-pagoda-table-wrap {
+  flex: none;
+}
+
+.edu-pagoda-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.edu-pagoda-table th,
+.edu-pagoda-table td {
+  max-width: none;
+  vertical-align: middle;
+}
+
+.edu-pagoda-col-name {
+  width: 88px;
+}
+
+.edu-pagoda-col-detail {
+  width: auto;
+}
+
+.edu-pagoda-col-def {
+  width: 110px;
+}
+
+.edu-pagoda-col-range {
+  width: 168px;
+}
+
+.edu-pagoda-col-energy {
+  width: 120px;
+}
+
+.edu-pagoda-td-name {
+  font-weight: 600;
+}
+
+.edu-pagoda-range {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.edu-pagoda-range .hy-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.edu-pagoda-range__sep {
+  flex: none;
+  color: var(--hy-color-text-secondary);
+  font-size: 12px;
+}
+
+.edu-pagoda-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  max-width: 420px;
+  width: 100%;
+  flex: none;
+  align-self: center;
+}
+
+.edu-pagoda-visual__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--hy-radius-md);
+  color: var(--hy-color-text-inverse);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
+  background: var(--hy-color-primary);
+}
+
+.edu-pagoda-visual__row:nth-child(1) {
+  width: 42%;
+  opacity: 0.55;
+}
+.edu-pagoda-visual__row:nth-child(2) {
+  width: 52%;
+  opacity: 0.65;
+}
+.edu-pagoda-visual__row:nth-child(3) {
+  width: 62%;
+  opacity: 0.75;
+}
+.edu-pagoda-visual__row:nth-child(4) {
+  width: 72%;
+  opacity: 0.85;
+}
+.edu-pagoda-visual__row:nth-child(5) {
+  width: 82%;
+  opacity: 0.92;
+}
+.edu-pagoda-visual__row:nth-child(6) {
+  width: 92%;
+  opacity: 0.96;
+}
+.edu-pagoda-visual__row:nth-child(7) {
+  width: 100%;
+  opacity: 1;
+}
+
+.edu-tpl-preview {
+  font-size: 13px;
+  line-height: 1.7;
+  max-height: 360px;
+  overflow: auto;
+}
+
+@media (max-width: 1100px) {
+  .edu-split {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .edu-split__list {
+    max-height: 240px;
+  }
+
+  .edu-cond-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .edu-pagoda-col-def,
+  .edu-pagoda-col-range,
+  .edu-pagoda-col-energy {
+    width: 100px;
+  }
+}

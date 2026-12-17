@@ -1,0 +1,61 @@
+/* 会诊列表 + 患者详情会诊面板（分栏壳复用 rounds.css） */
+
+.consult-status {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.consult-status.is-pending {
+  color: var(--hy-color-warning-text);
+}
+
+.consult-status.is-done {
+  color: var(--hy-color-primary);
+}
+
+.consult-status.is-void {
+  color: var(--hy-color-text-secondary);
+  text-decoration: line-through;
+}
+
+.consult-purpose {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hy-color-text-secondary);
+  font-size: 12px;
+}
+
+.consult-apply-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--hy-color-fill-secondary, #f7f8fa);
+  border-radius: var(--hy-radius-md, 8px);
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
+}
+
+.consult-apply-card b {
+  color: var(--hy-color-text);
+  font-weight: 600;
+}
+
+.consult-apply-card__item {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.consult-list-status.is-synced {
+  color: var(--hy-color-primary);
+}
+
+/* 申请单摘要：挂在诊断同款详情面板内 */
+.diag-panel-body .consult-apply-card {
+  margin-bottom: 14px;
+}

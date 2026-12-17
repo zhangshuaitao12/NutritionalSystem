@@ -1,0 +1,23 @@
+# Java / Maven
+server/target/
+*.class
+*.jar
+*.war
+*.log
+
+# Node / Vue
+node_modules/
+dist/
+.npm
+*.local
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*

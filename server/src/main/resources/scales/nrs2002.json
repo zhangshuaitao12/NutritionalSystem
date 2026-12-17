@@ -1,0 +1,85 @@
+{
+  "code": "nrs2002",
+  "bizType": "screening",
+  "name": "成年人营养风险筛查表",
+  "fullName": "成年人营养风险筛查表",
+  "category": "成人筛查",
+  "version": "v1.2",
+  "refSource": "《2021年质控工作改进目标》（国卫医质量便函〔2021〕51号）",
+  "description": "营养状况、疾病严重程度、年龄",
+  "needAnthropometry": false,
+  "resultRules": [
+    {
+      "key": "high",
+      "minScore": 3,
+      "maxScore": 99,
+      "result": "患者存在营养风险，需要营养治疗，请通知营养科。",
+      "risk": "high",
+      "advice": "建议启动营养治疗并通知营养科",
+      "text": "患者存在营养风险，需要营养治疗，请通知营养科。"
+    },
+    {
+      "key": "low",
+      "minScore": 0,
+      "maxScore": 2,
+      "result": "患者需每周进行重新筛查。如患者安排进行重大手术，需考虑预防性营养治疗以避免相关风险。",
+      "risk": "low",
+      "advice": "建议每周复筛",
+      "text": "患者需每周进行重新筛查。如患者安排进行重大手术，需考虑预防性营养治疗以避免相关风险。"
+    }
+  ],
+  "sections": [
+    {
+      "id": "nutrition",
+      "title": "营养状况受损评分",
+      "items": [
+        {
+          "id": "nutritionScore",
+          "type": "radio",
+          "required": true,
+          "label": "营养状况受损评分",
+          "options": [
+            { "value": "0", "label": "BMI ≥ 18.5；近 1～3 个月体重无下降；一周内进食量无变化", "score": 0 },
+            { "value": "1", "label": "3 个月内体重下降 >5%，或一周内进食量较从前减少 25%～50%", "score": 1 },
+            { "value": "2", "label": "2 个月内体重下降 >5%，或一周内进食量较从前减少 51%～75%", "score": 2 },
+            { "value": "3", "label": "BMI < 18.5 kg/m² 且一般情况差，或 1 个月内体重下降 >5%（或 3 个月内体重下降 >15%），或一周内进食量较从前减少 76%～100%", "score": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disease",
+      "title": "疾病严重程度评分",
+      "items": [
+        {
+          "id": "diseaseScore",
+          "type": "radio",
+          "required": true,
+          "label": "疾病严重程度评分",
+          "options": [
+            { "value": "1", "label": "髋关节骨折；慢性疾病急性发作或有并发症者；COPD；血液透析；肝硬化；一般恶性肿瘤；糖尿病", "score": 1 },
+            { "value": "2", "label": "腹部大手术；脑卒中；重度肺炎；血液恶性肿瘤", "score": 2 },
+            { "value": "3", "label": "颅脑损伤；骨髓移植；ICU 患者（APACHE-II >10 分）", "score": 3 },
+            { "value": "0", "label": "无以上情况", "score": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "age",
+      "title": "年龄评分",
+      "items": [
+        {
+          "id": "ageScore",
+          "type": "radio",
+          "required": true,
+          "label": "年龄评分",
+          "options": [
+            { "value": "0", "label": "年龄 < 70 岁", "score": 0 },
+            { "value": "1", "label": "年龄 ≥ 70 岁", "score": 1 }
+          ]
+        }
+      ]
+    }
+  ]
+}

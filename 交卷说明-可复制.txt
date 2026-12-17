@@ -1,0 +1,7 @@
+Personal Agent｜邮件催办池分拣
+目录：appen-笔试-PersonalAgent邮件分拣
+盲测：eval/盲测上传用/（3文件）
+标准答案：M01|M11|M21|M90
+跑测：豆包 49/100；千问 56.9/100（均<70）
+打分：node scripts\score.js eval\raw_model_a
+报告：eval/跑测报告.md

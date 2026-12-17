@@ -1,0 +1,115 @@
+{
+  "code": "pg-sga",
+  "bizType": "assessment",
+  "name": "肿瘤患者主观营养评估表",
+  "fullName": "肿瘤患者主观营养评估表（PG-SGA）",
+  "category": "肿瘤评估",
+  "version": "v2.0",
+  "refSource": "Patient-Generated Subjective Global Assessment（PG-SGA）",
+  "description": "体重下降率、进食、症状、活动技能（演示简化）",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "resultRules": [
+    {
+      "key": "good",
+      "minScore": 0,
+      "maxScore": 3,
+      "result": "营养良好",
+      "risk": "low",
+      "advice": "继续监测",
+      "text": "营养良好"
+    },
+    {
+      "key": "mod",
+      "minScore": 4,
+      "maxScore": 8,
+      "result": "中度营养不良",
+      "risk": "mid",
+      "advice": "营养干预",
+      "text": "中度营养不良"
+    },
+    {
+      "key": "sev",
+      "minScore": 9,
+      "maxScore": 99,
+      "result": "重度营养不良",
+      "risk": "high",
+      "advice": "启动营养治疗",
+      "text": "重度营养不良"
+    }
+  ],
+  "sections": [
+    {
+      "id": "weight",
+      "title": "体重变化",
+      "items": [
+        {
+          "id": "weightLoss",
+          "type": "radio",
+          "required": true,
+          "label": "近 1 个月体重下降",
+          "options": [
+            { "value": "0", "label": "无下降 / <5%", "score": 0 },
+            { "value": "1", "label": "下降 5%~10%", "score": 1 },
+            { "value": "2", "label": "下降 10%~20%", "score": 2 },
+            { "value": "3", "label": "下降 >20%", "score": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake",
+      "title": "进食情况",
+      "items": [
+        {
+          "id": "intake",
+          "type": "radio",
+          "required": true,
+          "label": "近 1 个月进食量",
+          "options": [
+            { "value": "0", "label": "无变化或增加", "score": 0 },
+            { "value": "1", "label": "轻度减少", "score": 1 },
+            { "value": "2", "label": "明显减少", "score": 2 },
+            { "value": "3", "label": "几乎不能进食", "score": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "symptom",
+      "title": "症状",
+      "items": [
+        {
+          "id": "symptom",
+          "type": "radio",
+          "required": true,
+          "label": "影响进食的症状",
+          "options": [
+            { "value": "0", "label": "无明显症状", "score": 0 },
+            { "value": "1", "label": "轻度厌食/早饱", "score": 1 },
+            { "value": "2", "label": "恶心呕吐/腹泻", "score": 2 },
+            { "value": "3", "label": "严重进食障碍", "score": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activity",
+      "title": "活动与功能",
+      "items": [
+        {
+          "id": "activity",
+          "type": "radio",
+          "required": true,
+          "label": "活动能力",
+          "options": [
+            { "value": "0", "label": "正常活动", "score": 0 },
+            { "value": "1", "label": "轻度受限", "score": 1 },
+            { "value": "2", "label": "大部分时间卧床", "score": 2 },
+            { "value": "3", "label": "卧床不起", "score": 3 }
+          ]
+        }
+      ]
+    }
+  ]
+}

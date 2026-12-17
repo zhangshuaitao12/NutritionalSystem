@@ -1,0 +1,2249 @@
+/* 营养治疗 — 对齐系统 screen-toolbar / hy-table / action-cell 约定 */
+
+.thr-ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.thr-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.thr-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 120px;
+  background: var(--hy-color-surface);
+  border: 1px solid var(--hy-color-border);
+  border-radius: var(--hy-radius-md);
+  box-shadow: var(--hy-shadow-md);
+  padding: 4px;
+}
+
+.thr-dropdown__menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 8px 12px;
+  border-radius: var(--hy-radius-md);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--hy-color-text);
+}
+
+.thr-dropdown__menu button:hover {
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+}
+
+.thr-order-table {
+  --thr-ops-w: 240px;
+}
+
+.thr-order-table th:last-child,
+.thr-order-table td:last-child {
+  min-width: var(--thr-ops-w);
+  width: var(--thr-ops-w);
+}
+
+.thr-list-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+
+.thr-list-toolbar > .thr-ops {
+  flex-shrink: 0;
+}
+
+.thr-list-toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  margin-left: auto;
+}
+
+.thr-filter {
+  margin: 0;
+}
+
+.thr-query-selects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.thr-order-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  max-width: 240px;
+}
+
+/* 历史医嘱弹框 · 对齐营养设定弹框结构 */
+.thr-hist-dialog {
+  width: min(1080px, 100%);
+  min-height: 360px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.thr-hist-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 220px;
+  flex: 1;
+  overflow: auto !important;
+}
+
+.thr-hist-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.thr-hist-section__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+  margin-bottom: 10px;
+  flex: none;
+}
+
+.thr-hist-table-wrap {
+  flex: 1;
+  min-height: 160px;
+  max-height: min(480px, calc(100vh - 260px));
+  overflow: auto;
+}
+
+.thr-hist-table .action-cell {
+  white-space: nowrap;
+}
+
+/* 医嘱详情 · 单栏扁平布局（对齐诊断详情，不用卡片分区） */
+.thr-order-detail-page {
+  min-height: 0;
+}
+
+.thr-order-detail-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.thr-order-detail-page .hy-field-grid {
+  gap: 12px 18px;
+}
+
+/* 重要信息条 · 同诊断详情 meta */
+.thr-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px 14px;
+  background: var(--hy-color-fill);
+  border-radius: var(--hy-radius-md);
+  font-size: 13px;
+}
+
+.thr-detail-meta > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.thr-detail-meta__label {
+  color: var(--hy-color-text-secondary);
+  flex: none;
+}
+
+.thr-detail-meta__amount {
+  color: var(--hy-color-primary);
+  font-weight: 700;
+}
+
+.thr-detail-block {
+  margin-top: 14px;
+}
+
+.thr-detail-block h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+}
+
+/* 膳食详情明细表 · 使用时间/餐次合并单元格 */
+.thr-diet-detail-wrap {
+  overflow: auto;
+}
+
+.thr-diet-detail-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.thr-diet-detail-table th,
+.thr-diet-detail-table td {
+  border: 1px solid var(--hy-color-border);
+  text-align: center;
+  vertical-align: middle;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.thr-diet-detail-table thead th {
+  background: var(--hy-color-fill);
+  font-weight: 600;
+  color: var(--hy-color-text);
+}
+
+.thr-diet-detail-td--span {
+  background: var(--hy-color-surface);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 能量设定 */
+.thr-formula-tabs {
+  display: flex;
+  gap: 0;
+  margin: 0 0 10px;
+  border-bottom: 1px solid var(--hy-color-border-light);
+}
+
+.thr-formula-tab {
+  border: 0;
+  background: transparent;
+  padding: 10px 18px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.thr-formula-tab.is-active {
+  color: var(--hy-color-primary);
+  border-bottom-color: var(--hy-color-primary);
+  font-weight: 600;
+}
+
+/* 对齐原型：推荐贴 right:0，盖住右侧汇总栏；max-height 留出底部操作按钮 */
+.thr-order-page .thr-recommend-float.is-open,
+.thr-diet-page .thr-recommend-float.is-open {
+  right: 0;
+}
+
+.thr-order-page .thr-recommend-float.is-open .thr-recommend-float__panel,
+.thr-diet-page .thr-recommend-float.is-open .thr-recommend-float__panel {
+  max-height: calc(100vh - 200px);
+}
+
+/* 对齐原型：开嘱页右侧栏 300px = 推荐浮层宽度，主内容不被挡住 */
+.thr-energy-page .screen-form-layout,
+.thr-order-page .screen-form-layout,
+.thr-diet-page .screen-form-layout {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+/* 膳食/能量：工具行在左栏内，右栏跨两行 */
+.thr-diet-page .screen-form-layout,
+.thr-energy-page .screen-form-layout {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.thr-energy-page .thr-order__chrome,
+.thr-diet-page .thr-order__chrome {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.thr-energy-page .screen-form-main,
+.thr-diet-page .screen-form-main {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.thr-energy-page .screen-form-layout > .screen-score-panel,
+.thr-diet-page .screen-form-layout > .screen-score-panel {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+
+/* 肠内/肠外开嘱：工具行在左栏，三按钮右对齐贴汇总栏左侧（对齐原型视觉） */
+.thr-order-page .screen-form-layout.thr-order-layout {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.thr-order-page .thr-order-layout > .thr-order__chrome {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.thr-order-page .thr-order-layout > .screen-form-main {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.thr-order-page .thr-order-layout > .screen-score-panel {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+
+.thr-order-page .thr-order__tools {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-bottom: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.thr-order-page .thr-order__tools-right {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-left: auto;
+}
+
+.thr-order-page .thr-order__tools .thr-search,
+.thr-order-page .thr-order__tools .el-input {
+  flex: none;
+}
+
+/* 工具行内控件与 hy-btn 同一行高，避免三按钮视觉下坠 */
+.thr-order-page .thr-order__tools .el-input--small .el-input__inner {
+  height: var(--hy-control-h-md, 32px);
+  line-height: var(--hy-control-h-md, 32px);
+}
+
+.thr-order-page .thr-order__tools .hy-btn {
+  height: var(--hy-control-h-md, 32px);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+}
+
+.thr-energy-page .thr-formula-tabs {
+  flex: none;
+  margin: 0;
+}
+
+.thr-order-page .thr-diet-filters--top {
+  flex: none;
+  margin: 0;
+}
+
+.thr-order-page .thr-order__scroll,
+.thr-energy-page .thr-energy-scroll-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 膳食开嘱：外层不滚，表格区域内滚（含横向） */
+.thr-diet-page .thr-order__scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.thr-order-page .thr-order-empty {
+  flex: 1 1 auto;
+  min-height: 200px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.thr-order-page .thr-nutri-block,
+.thr-diet-page .thr-nutri-block {
+  flex: none;
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hy-color-border-light);
+}
+
+.thr-energy-page--flat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.thr-energy-page--flat .thr-energy-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.thr-weight-mode,
+.thr-calc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 2px 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.thr-calc-btn {
+  appearance: none;
+  border: 1px solid var(--hy-color-border);
+  background: var(--hy-color-surface);
+  color: var(--hy-color-text);
+  border-radius: var(--hy-radius-md);
+  padding: 8px 16px;
+  min-width: 132px;
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.thr-calc-btn:hover {
+  border-color: var(--hy-color-primary-border, var(--hy-color-primary));
+  color: var(--hy-color-primary);
+}
+
+.thr-calc-btn.is-active {
+  border-color: var(--hy-color-primary);
+  background: var(--hy-color-primary);
+  color: #fff;
+}
+
+.thr-calc-btn.is-active:hover {
+  color: #fff;
+  filter: brightness(0.96);
+}
+
+.thr-energy-note {
+  margin: 0 0 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-energy__params {
+  margin-bottom: 12px;
+}
+
+.thr-energy-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* 与筛查/评估填写页一致：左侧分区用虚线分割，不用卡片 */
+.thr-energy-page .screen-form-main > .screen-section,
+.thr-energy-page .thr-energy-results > .screen-section {
+  display: block;
+  flex: none;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 14px;
+  margin-bottom: 14px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.thr-energy-page .thr-energy-results > .screen-section + .screen-section {
+  padding-top: 14px;
+  border-top: 1px dashed var(--hy-color-border-light);
+}
+
+.thr-energy-page .thr-calc-bar + .thr-energy-results > .screen-section:first-child {
+  padding-top: 14px;
+  border-top: 1px dashed var(--hy-color-border-light);
+}
+
+.thr-energy-page .thr-energy-results > .screen-section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.thr-energy-page .screen-form-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.thr-energy-page--readonly .screen-toolbar {
+  align-items: flex-start;
+  flex: none;
+}
+
+.thr-energy-page--readonly .screen-toolbar .ops {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.thr-energy-page--readonly .screen-form-main,
+.thr-energy-page--readonly .thr-formula-tabs {
+  pointer-events: none;
+}
+
+/* 医嘱详情复用只读页样式，但 Tab 需可切换 */
+.thr-order-detail-page.thr-energy-page--readonly .thr-formula-tabs {
+  pointer-events: auto;
+}
+
+.thr-energy-page--readonly .thr-formula-tab:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.thr-energy-page--readonly .screen-form-main {
+  pointer-events: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.thr-energy-page--readonly .screen-form-main input,
+.thr-energy-page--readonly .screen-form-main [data-hy-select],
+.thr-energy-page--readonly .screen-form-main .hy-select,
+.thr-energy-page--readonly .screen-form-main .hy-input {
+  pointer-events: none;
+}
+
+.thr-energy-page--readonly .screen-toolbar .ops {
+  pointer-events: auto;
+}
+
+.thr-energy-page--readonly input[readonly],
+.thr-energy-page--readonly .hy-input:has(input[readonly]) {
+  color: var(--hy-color-text);
+  background: var(--hy-color-fill);
+}
+
+.thr-energy-page--readonly .hy-select {
+  background: var(--hy-color-fill);
+}
+
+.thr-energy-page .screen-form-layout {
+  min-height: 0;
+}
+
+.thr-energy-page .thr-side-panel {
+  min-height: 0;
+}
+
+.thr-energy-page .screen-section .hy-field-grid {
+  gap: 12px 18px;
+}
+
+.thr-disease-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 12px;
+}
+
+.thr-energy__title + .thr-disease-bar {
+  margin-top: 8px;
+}
+
+.thr-disease-bar__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+  margin-right: 4px;
+}
+
+.thr-disease-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.4;
+  background: var(--hy-color-fill);
+  color: var(--hy-color-text-secondary);
+  border: 1px solid var(--hy-color-border-light);
+}
+
+.thr-disease-chip.is-ok {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.thr-disease-chip.is-warn {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.thr-nutri-field .hy-field__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.thr-range-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.thr-range-tag.is-ok {
+  color: #15803d;
+  background: #f0fdf4;
+}
+
+.thr-range-tag.is-warn {
+  color: #b45309;
+  background: #fff7ed;
+}
+
+.thr-range-tag.is-mute {
+  color: var(--hy-color-text-secondary);
+  background: var(--hy-color-fill);
+}
+
+.thr-energy-footer {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 8px;
+  border-top: 1px solid var(--hy-color-border-light);
+}
+
+.thr-warn--inline {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.thr-energy__section {
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: var(--hy-color-surface);
+}
+
+.thr-energy__section--flat {
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 16px;
+  margin-bottom: 16px;
+  background: transparent;
+}
+
+.thr-energy__section--flat + .thr-energy__section--flat {
+  border-top: 1px dashed var(--hy-color-border-light);
+  padding-top: 14px;
+}
+
+.thr-energy__title {
+  font-weight: 600;
+  margin-bottom: 12px;
+  padding-left: 8px;
+  border-left: 3px solid var(--hy-color-primary);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.thr-calc-btns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.thr-macro-grid {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.thr-macro-grid em {
+  font-style: normal;
+  color: var(--hy-color-text-secondary);
+  margin-right: 8px;
+}
+
+.thr-macro-grid b {
+  color: var(--hy-color-primary);
+  margin: 0 2px;
+}
+
+.thr-warn {
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fff7e8;
+  border: 1px solid #f5d9a8;
+  color: #a16207;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.thr-dris-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: 8px;
+}
+
+.thr-dris-table {
+  margin: 0;
+}
+
+.thr-dris-table th,
+.thr-dris-table td {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 开医嘱 */
+.thr-order__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.thr-search {
+  width: 240px;
+}
+
+.thr-order__tools-right {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.thr-order__main {
+  min-height: 0;
+}
+
+.thr-search-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+/* 搜索结果下拉挂在 body 级 fixed，脚注贴底 */
+.thr-prod-search-panel .thr-prod-picker__foot {
+  position: sticky;
+  bottom: 0;
+  background: var(--hy-color-surface);
+}
+
+.thr-input-suffix {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.thr-input-suffix .el-input,
+.thr-input-suffix .el-input-number {
+  flex: 1;
+  min-width: 0;
+}
+
+.thr-input-suffix em {
+  flex: none;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-nutri-block__hint {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--hy-color-text-placeholder);
+}
+
+.thr-order-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 180px;
+  border: 1px dashed var(--hy-color-border);
+  border-radius: var(--hy-radius-lg);
+  color: var(--hy-color-text-secondary);
+  font-size: 13px;
+}
+
+.thr-order-empty p {
+  margin: 0;
+}
+
+.thr-side-panel {
+  min-height: 0;
+}
+
+.thr-side-actions {
+  margin-top: 12px;
+  flex: none;
+}
+
+.thr-macro-list,
+.thr-nutri-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.thr-macro-item {
+  padding: 10px;
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-fill);
+}
+
+.thr-macro-item em {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  margin-bottom: 4px;
+}
+
+.thr-macro-item b {
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--hy-color-primary);
+  margin-right: 4px;
+}
+
+.thr-macro-item span {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-macro-item small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--hy-color-text-placeholder);
+}
+
+.thr-nutri-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hy-color-border-light);
+  font-size: 12px;
+}
+
+.thr-nutri-row__name {
+  color: var(--hy-color-text-secondary);
+  flex: none;
+}
+
+.thr-nutri-row__vals {
+  text-align: right;
+  min-width: 0;
+}
+
+.thr-nutri-row__vals span {
+  font-weight: 600;
+  color: var(--hy-color-text);
+}
+
+.thr-nutri-row__vals em {
+  font-style: normal;
+  color: var(--hy-color-text-placeholder);
+  margin-left: 4px;
+}
+
+.thr-nutri-row .is-low {
+  color: #1a9f6c;
+}
+
+.thr-nutri-row .is-high {
+  color: var(--hy-color-danger);
+}
+
+/* 开嘱 · 库存搜索结果面板（名称+搜索；大数据量限条数） */
+.thr-prod-search-panel {
+  max-height: 320px;
+  overflow: auto;
+  z-index: 1200;
+}
+
+.thr-prod-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  width: 100%;
+  text-align: left;
+}
+
+.thr-prod-option__name {
+  font-size: 13px;
+  color: var(--hy-color-text);
+  line-height: 1.35;
+}
+
+.thr-prod-option__meta {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  line-height: 1.3;
+}
+
+.thr-prod-picker__foot {
+  margin-top: 4px;
+  padding: 8px 10px 4px;
+  border-top: 1px dashed var(--hy-color-border-light);
+  font-size: 12px;
+  color: var(--hy-color-text-placeholder);
+  line-height: 1.4;
+}
+
+/* 开嘱明细：对齐筛查量表题目，横线分隔、无卡片边框 */
+.thr-line {
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 12px;
+  margin: 0 0 12px;
+  background: transparent;
+}
+
+.thr-line + .thr-line {
+  padding-top: 12px;
+  border-top: 1px dashed var(--hy-color-border-light);
+}
+
+.thr-line:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.thr-line__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.thr-line__head strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.thr-line__head span {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-line .hy-field-grid,
+.thr-line .hy-field-grid--4,
+.thr-line .hy-field-grid--7 {
+  gap: 8px 10px;
+  width: 100%;
+}
+
+.thr-line .hy-field-grid--7 {
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+}
+
+.thr-line .hy-field,
+.thr-line .hy-field .hy-input,
+.thr-line .hy-field .hy-select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 右侧汇总面板（对齐筛查量表评分面板） */
+.thr-summary-amount {
+  text-align: center;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-summary-amount b {
+  color: #e6a23c;
+  font-size: 28px;
+  line-height: 1.1;
+  margin: 0 2px;
+  font-weight: 700;
+}
+
+.thr-summary-amount span {
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-summary-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.thr-summary-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.thr-summary-row em {
+  font-style: normal;
+  color: var(--hy-color-text-secondary);
+  flex: none;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.thr-summary-row > span {
+  color: var(--hy-color-text);
+  line-height: var(--hy-control-h-md);
+}
+
+.thr-summary-row [data-hy-select],
+.thr-summary-row .hy-select {
+  width: 100%;
+}
+
+.thr-summary-row .hy-switch {
+  height: var(--hy-control-h-md);
+}
+
+.thr-summary-risk {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: var(--hy-radius-md);
+  background: #fff7e8;
+  border: 1px solid #f0d9a8;
+  color: #8a5a00;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.thr-summary-risk strong {
+  color: #c27800;
+  font-weight: 600;
+}
+
+.thr-summary-risk__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.thr-summary-risk__list li {
+  position: relative;
+  padding-left: 10px;
+}
+
+.thr-summary-risk__list li::before {
+  content: '·';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #c27800;
+}
+
+/* 左侧营养素对照 · 卡片 */
+.thr-nutri-block {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--hy-color-border-light);
+}
+
+.thr-nutri-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.thr-nutri-block__head .thr-energy__title {
+  margin-bottom: 0;
+}
+
+.thr-nutri-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px;
+}
+
+.thr-nutri-card {
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-lg);
+  background: var(--hy-color-fill);
+  padding: 8px 10px;
+  min-width: 148px;
+}
+
+.thr-nutri-card__name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hy-color-text-secondary);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.thr-nutri-card__vals {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.thr-nutri-card__vals b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+}
+
+.thr-nutri-card__vals em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--hy-color-text-placeholder);
+}
+
+.thr-nutri-card__vals i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--hy-color-text-placeholder);
+  margin-left: 2px;
+}
+
+.thr-nutri-card.is-low .thr-nutri-card__vals b {
+  color: #1a9f6c;
+}
+
+.thr-nutri-card.is-high .thr-nutri-card__vals b {
+  color: var(--hy-color-danger);
+}
+
+.thr-line .hy-field {
+  gap: 2px;
+}
+
+.thr-line .hy-textarea {
+  min-height: 48px;
+  padding: 6px 8px;
+}
+
+.thr-line__extra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 8px 16px;
+  margin-top: 8px;
+  align-items: start;
+  width: 100%;
+}
+
+/* 标题左、内容右：用 grid 固定两列，避免餐次折行后错位 */
+.thr-inline-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.thr-inline-field > .hy-field__label {
+  white-space: nowrap;
+  line-height: var(--hy-control-h-md);
+  padding-top: 0;
+}
+
+.thr-inline-field > .thr-meals,
+.thr-inline-field > .hy-input {
+  min-width: 0;
+  width: 100%;
+}
+
+.thr-meals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 6px 10px;
+  padding-top: 4px; /* 与左侧标题第一行视觉对齐 */
+}
+
+.thr-meals .hy-checkbox {
+  flex: none;
+  margin: 0;
+}
+
+.thr-label-block {
+  margin-top: 0;
+  align-items: center;
+}
+
+.thr-label-block > .hy-field__label {
+  padding-top: 0;
+  line-height: var(--hy-control-h-md);
+}
+
+.thr-label-block > .hy-input {
+  padding-top: 0;
+}
+
+.thr-order-page .screen-form-layout {
+  min-width: 0;
+}
+
+.thr-order__main {
+  width: 100%;
+}
+
+/* 智能推荐：固定悬浮，不占文档流宽度 */
+.thr-recommend-float {
+  position: fixed;
+  right: 0;
+  top: 140px;
+  z-index: 1200;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.thr-recommend-float__tab,
+.thr-recommend-float__panel {
+  pointer-events: auto;
+}
+
+.thr-recommend-float__tab {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.12em;
+  border: 1px solid var(--hy-color-primary);
+  border-right: 0;
+  background: var(--hy-color-primary-soft);
+  color: var(--hy-color-primary);
+  border-radius: 8px 0 0 8px;
+  padding: 14px 6px;
+  cursor: pointer;
+  font-size: 12px;
+  box-shadow: var(--hy-shadow-md);
+}
+
+.thr-recommend-float.is-open .thr-recommend-float__tab {
+  display: none;
+}
+
+.thr-recommend-float__panel {
+  display: none;
+  width: 300px;
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+  border: 1px solid var(--hy-color-border);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: var(--hy-color-surface);
+  box-shadow: var(--hy-shadow-md);
+  padding: 0 12px 12px;
+}
+
+.thr-recommend-float.is-open .thr-recommend-float__panel {
+  display: block;
+}
+
+.thr-recommend-float__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  background: var(--hy-color-surface);
+  padding: 12px 0 8px;
+  z-index: 1;
+}
+
+.thr-recommend__search {
+  width: 100%;
+  margin-bottom: 8px;
+  box-sizing: border-box;
+}
+
+.thr-rec-card {
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  padding: 10px;
+  margin-bottom: 8px;
+  background: var(--hy-color-fill, #f7faf8);
+}
+
+.thr-rec-card strong {
+  font-size: 13px;
+}
+
+.thr-rec-card p {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  margin: 6px 0;
+  line-height: 1.45;
+}
+
+.thr-rec-card__ops {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.thr-ana-table .is-low {
+  color: #1a9f6c;
+  font-weight: 600;
+}
+
+.thr-ana-table .is-high {
+  color: var(--hy-color-danger);
+  font-weight: 600;
+}
+
+.thr-ana-table .is-ok {
+  color: #1a9f6c;
+}
+
+.thr-ana-arrow {
+  font-style: normal;
+  margin-left: 2px;
+}
+
+/* 营养分析弹层：可滚动 */
+.thr-ana-dialog {
+  width: min(1180px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.thr-ana-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden !important;
+}
+
+.thr-ana-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+  flex: none;
+}
+
+.thr-ana-tabs {
+  display: flex;
+  gap: 0;
+  flex: none;
+}
+
+.thr-ana-tabs button {
+  border: 0;
+  background: transparent;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  border-bottom: 2px solid transparent;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-ana-tabs button.is-active {
+  color: var(--hy-color-primary);
+  border-bottom-color: var(--hy-color-primary);
+  font-weight: 600;
+}
+
+.thr-ana-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  flex: none;
+}
+
+.thr-ana-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.thr-ana-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+}
+
+.thr-ana-table th,
+.thr-ana-table td {
+  white-space: nowrap;
+}
+
+.thr-ana-table .thr-ana-catcell {
+  background: var(--hy-color-fill, #f7faf8);
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: normal;
+  min-width: 72px;
+}
+
+.thr-ana-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  padding: 20px 24px;
+}
+
+.thr-ana-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hy-color-text-placeholder);
+  font-size: 13px;
+  min-height: 220px;
+}
+
+.thr-ana-macro__visual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 24px;
+}
+
+.thr-ana-donut {
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--hy-chart-protein) 0 calc(var(--p) * 1%),
+    var(--hy-chart-fat) calc(var(--p) * 1%) calc((var(--p) + var(--f)) * 1%),
+    var(--hy-chart-carb) calc((var(--p) + var(--f)) * 1%) 100%
+  );
+  display: grid;
+  place-items: center;
+  flex: none;
+  position: relative;
+}
+
+.thr-ana-donut::before {
+  content: '';
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  background: var(--hy-color-surface, #fff);
+}
+
+.thr-ana-donut span {
+  position: relative;
+  z-index: 1;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--hy-color-text);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.thr-ana-donut small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-ana-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.thr-ana-legend__item {
+  display: grid;
+  grid-template-columns: 12px 72px 1fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-ana-legend__item b {
+  color: var(--hy-color-text);
+  font-weight: 600;
+}
+
+.thr-ana-legend__item.is-gap b,
+.thr-ana-bar-row.is-gap .thr-ana-bar-row__label {
+  color: var(--hy-color-danger);
+}
+
+.thr-ana-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.thr-ana-macro__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.thr-ana-bar-row {
+  display: grid;
+  grid-template-columns: 84px 1fr 110px;
+  gap: 12px;
+  align-items: center;
+}
+
+.thr-ana-bar-row__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.thr-ana-bar-row__track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--hy-color-fill, #f2f4f3);
+  overflow: visible;
+}
+
+.thr-ana-bar-row__fill {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  min-width: 2px;
+}
+
+.thr-ana-bar-row__mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--hy-color-text);
+  opacity: 0.55;
+}
+
+.thr-ana-bar-row__vals {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  text-align: right;
+}
+
+.thr-ana-meal__total {
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-ana-meal__total b {
+  color: var(--hy-color-text);
+  font-size: 18px;
+  margin: 0 4px;
+}
+
+.thr-ana-meal-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 140px;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.thr-ana-meal-row__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.thr-ana-meal-row__track {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--hy-color-fill, #f2f4f3);
+  overflow: hidden;
+}
+
+.thr-ana-meal-row__track span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--hy-color-primary);
+  min-width: 2px;
+}
+
+.thr-ana-meal-row__vals {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  text-align: right;
+}
+
+.thr-ana-meal-row__vals b {
+  color: var(--hy-color-text);
+}
+
+/* 引入医嘱模板 · 膳食日 Tab（共用壳见 components.css thr-tpl-*） */
+.thr-tpl-daytabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin-bottom: 12px;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-fill);
+  overflow: hidden;
+}
+
+.thr-tpl-daytab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 12px;
+  min-height: 34px;
+  border: 0;
+  border-right: 1px solid var(--hy-color-border-light);
+  background: transparent;
+  cursor: default;
+  user-select: none;
+}
+
+.thr-tpl-daytab:last-child {
+  border-right: 0;
+}
+
+.thr-tpl-daytab.is-active {
+  background: var(--hy-color-surface);
+  box-shadow: inset 0 -2px 0 var(--hy-color-primary);
+}
+
+.thr-tpl-daytab .hy-checkbox {
+  color: var(--hy-color-text);
+}
+
+.thr-tpl-daytab__btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--hy-color-text-secondary);
+  cursor: pointer;
+}
+
+.thr-tpl-daytab.is-active .thr-tpl-daytab__btn {
+  color: var(--hy-color-primary);
+  font-weight: 600;
+}
+
+.thr-tpl-daytab--all {
+  margin-left: auto;
+  border-right: 0;
+  border-left: 1px solid var(--hy-color-border-light);
+  background: var(--hy-color-surface);
+  color: var(--hy-color-text);
+}
+
+.thr-tpl-diet-table th,
+.thr-tpl-diet-table td {
+  vertical-align: middle;
+}
+
+.thr-tpl-day-total td {
+  font-weight: 600;
+  background: var(--hy-color-fill);
+}
+
+/* 营养设定弹框 */
+.thr-settings-dialog {
+  width: min(1080px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.thr-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  flex: 1;
+  overflow: auto !important;
+}
+
+.thr-settings-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.thr-settings-section__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hy-color-text);
+  margin-bottom: 10px;
+}
+
+.thr-settings-section__head .thr-settings-section__title {
+  margin-bottom: 0;
+}
+
+.thr-calc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hy-color-border-light);
+}
+
+.thr-settings-empty {
+  padding: 20px 16px;
+  text-align: center;
+  color: var(--hy-color-text-secondary);
+  font-size: 13px;
+  background: var(--hy-color-fill, #f7faf8);
+  border-radius: var(--hy-radius-md);
+  border: 1px dashed var(--hy-color-border-light);
+}
+
+.thr-settings-active {
+  padding: 14px 16px;
+  background: linear-gradient(180deg, #f3faf7 0%, #fff 100%);
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+}
+
+.thr-settings-active__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.thr-settings-active__info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.thr-settings-active__head .scr-status {
+  margin-left: 0;
+}
+
+.thr-settings-active__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 0;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-settings-active__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.thr-settings-active__metrics > div {
+  padding: 10px 12px;
+  background: #fff;
+  border-radius: var(--hy-radius-sm);
+  border: 1px solid var(--hy-color-border-light);
+}
+
+.thr-settings-active__metrics em {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  margin-bottom: 4px;
+}
+
+.thr-settings-active__metrics b {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--hy-color-primary);
+  margin-right: 4px;
+}
+
+.thr-settings-active__metrics span {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-settings-table-wrap {
+  max-height: min(320px, 40vh);
+  overflow: auto;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+}
+
+.thr-settings-table-wrap .hy-table {
+  margin: 0;
+}
+
+.thr-ok-dialog {
+  width: min(420px, 100%);
+}
+
+.thr-ok-body {
+  text-align: center;
+  padding: 24px 16px !important;
+}
+
+.thr-ok-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #e8f8f0;
+  color: #1a9f6c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.thr-ok-body h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.thr-ok-body p {
+  margin: 0;
+  color: var(--hy-color-text-secondary);
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .thr-recommend-float {
+    top: 100px;
+  }
+
+  .thr-recommend-float__panel {
+    width: min(280px, calc(100vw - 24px));
+  }
+
+  .thr-settings-active__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .thr-settings-active__head {
+    flex-wrap: wrap;
+  }
+}
+
+/* ========== 膳食开嘱 ========== */
+.thr-diet-page .screen-form-layout {
+  flex: 1;
+  min-height: 0;
+}
+
+.thr-diet-page .screen-form-main {
+  padding: 8px;
+}
+
+.thr-diet-page .thr-order__scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.thr-diet-page .thr-diet-workspace {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+.thr-diet-filters--top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 10px;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-lg);
+  background: var(--hy-color-fill);
+}
+
+.thr-diet-filters--top .thr-diet-filter__item {
+  flex: 1 1 140px;
+  max-width: 180px;
+}
+
+.thr-diet-workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 4px;
+}
+
+.thr-diet-catalog {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  overflow: hidden;
+}
+
+.thr-diet-catalog__tabs {
+  flex: none;
+  margin-bottom: 0;
+}
+
+.thr-diet-catalog__tabs button {
+  flex: 1;
+  padding: 7px 6px;
+}
+
+.thr-diet-filter__item {
+  min-width: 0;
+}
+
+.thr-diet-catalog__list {
+  flex: 1;
+  overflow: auto;
+  padding: 2px 0;
+}
+
+.thr-diet-catalog__empty {
+  padding: 20px 8px;
+  text-align: center;
+  color: var(--hy-color-text-placeholder);
+  font-size: 12px;
+}
+
+.thr-diet-catalog__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--hy-color-border-light);
+}
+
+.thr-diet-catalog__item:hover {
+  background: var(--hy-color-primary-soft);
+}
+
+.thr-diet-catalog__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--hy-color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thr-diet-catalog__item .hy-btn--icon {
+  flex: none;
+}
+
+.thr-diet-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  overflow: hidden;
+}
+
+.thr-diet-daybar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  border-bottom: 1px solid var(--hy-color-border-light);
+  background: var(--hy-color-fill);
+  padding: 0 8px 0 4px;
+}
+
+.thr-diet-daytabs {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.thr-diet-daytabs button {
+  padding: 8px 10px;
+}
+
+.hy-table-wrap.thr-diet-table-wrap,
+.thr-diet-table-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto !important;
+  border: 0;
+  border-radius: 0;
+  overscroll-behavior: contain;
+}
+
+.thr-diet-table-wrap.thr-order-empty {
+  display: flex;
+  min-height: 120px;
+  border: 0;
+  border-radius: 0;
+}
+
+.thr-diet-table-wrap > .hy-table {
+  min-width: 980px;
+  width: 100%;
+}
+
+.thr-diet-table-wrap > .hy-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--hy-color-fill);
+  box-shadow: 0 1px 0 var(--hy-color-border-light);
+}
+
+.thr-diet-col-meal {
+  min-width: 108px;
+  width: 108px;
+}
+
+.thr-diet-col-kind {
+  min-width: 56px;
+}
+
+.thr-diet-col-name {
+  min-width: 110px;
+}
+
+.thr-diet-col-qty {
+  min-width: 72px;
+  width: 72px;
+}
+
+.thr-diet-col-unit {
+  min-width: 48px;
+}
+
+.thr-diet-col-ing {
+  min-width: 160px;
+}
+
+.thr-diet-col-num,
+.thr-diet-num {
+  min-width: 76px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.thr-diet-col-ops {
+  min-width: 96px;
+  width: 96px;
+}
+
+.thr-diet-td-meal .thr-diet-cell-select,
+.thr-diet-td-meal .hy-select {
+  width: 96px;
+  min-width: 96px;
+}
+
+.thr-diet-qty {
+  width: 64px;
+}
+
+.thr-diet-qty input {
+  text-align: center;
+}
+
+.thr-diet-namecell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 160px;
+}
+
+.thr-diet-namecell__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thr-diet-risk-dot {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #e6a23c;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  cursor: help;
+  line-height: 1;
+}
+
+.thr-diet-ing {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hy-color-text-secondary);
+}
+
+.thr-diet-page .thr-order__main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.thr-diet-page .thr-nutri-block {
+  flex: none;
+  margin-top: 8px;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface);
+  border-top: 1px solid var(--hy-color-border-light);
+}
+
+.thr-diet-page .thr-nutri-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1280px) {
+  .thr-diet-page .thr-nutri-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.thr-diet-rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+
+/* 调整日期弹框（与诊断「存为模板」等同套 hy-field） */
+.thr-diet-date-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.thr-diet-date-body .hy-field > [data-hy-date],
+.thr-diet-date-body .hy-field > .hy-date {
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .thr-diet-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .thr-diet-catalog {
+    max-height: 220px;
+  }
+}

@@ -1,0 +1,85 @@
+/* 配制中心 · 配制列表 */
+
+.prep-list-header {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+
+.prep-list-header__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.prep-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.prep-stats-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.hy-checkbox--solo {
+  margin: 0;
+  gap: 0;
+}
+
+.prep-focus {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.prep-focus.is-overdue {
+  color: var(--hy-color-danger);
+  background: var(--hy-color-danger-soft);
+}
+
+.prep-focus.is-today {
+  color: var(--hy-color-warning-text);
+  background: var(--hy-color-warning-soft);
+}
+
+.prep-focus.is-tomorrow {
+  color: var(--hy-color-primary);
+  background: var(--hy-color-primary-soft);
+}
+
+.prep-qty {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.prep-qty.is-pending {
+  color: var(--hy-color-danger);
+}
+
+.prep-qty.is-preparing {
+  color: var(--hy-color-warning-text);
+}
+
+.prep-qty.is-done {
+  color: var(--hy-color-primary);
+}
+
+.hy-table tbody tr.is-overdue td {
+  background: #fff8f8;
+}
+
+.hy-table tbody tr.is-overdue:hover td {
+  background: #ffecec;
+}

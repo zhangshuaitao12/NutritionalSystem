@@ -1,0 +1,92 @@
+{
+  "code": "must",
+  "bizType": "screening",
+  "name": "营养不良通用筛查工具 MUST",
+  "fullName": "Malnutrition Universal Screening Tool",
+  "category": "成人筛查",
+  "version": "v1.0",
+  "refSource": "BAPEN MUST",
+  "description": "BMI、体重丢失、急性疾病影响（演示简化）",
+  "needAnthropometry": true,
+  "resultRules": [
+    {
+      "key": "high",
+      "minScore": 2,
+      "maxScore": 99,
+      "result": "高风险，需要营养治疗",
+      "risk": "high",
+      "advice": "启动营养治疗",
+      "text": "总分≥2：高风险，需要营养治疗"
+    },
+    {
+      "key": "mid",
+      "minScore": 1,
+      "maxScore": 1,
+      "result": "中风险，观察并复筛",
+      "risk": "mid",
+      "advice": "观察并定期复筛",
+      "text": "总分=1：中风险，观察并复筛"
+    },
+    {
+      "key": "low",
+      "minScore": 0,
+      "maxScore": 0,
+      "result": "低风险",
+      "risk": "low",
+      "advice": "常规护理",
+      "text": "总分=0：低风险"
+    }
+  ],
+  "sections": [
+    {
+      "id": "bmi",
+      "title": "BMI 评分",
+      "items": [
+        {
+          "id": "bmiScore",
+          "type": "radio",
+          "required": true,
+          "label": "BMI",
+          "options": [
+            { "value": "0", "label": "BMI > 20", "score": 0 },
+            { "value": "1", "label": "BMI 18.5～20", "score": 1 },
+            { "value": "2", "label": "BMI < 18.5", "score": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weight",
+      "title": "体重丢失评分",
+      "items": [
+        {
+          "id": "weightLossScore",
+          "type": "radio",
+          "required": true,
+          "label": "近 3～6 月非计划体重丢失",
+          "options": [
+            { "value": "0", "label": "体重丢失 < 5%", "score": 0 },
+            { "value": "1", "label": "体重丢失 5%～10%", "score": 1 },
+            { "value": "2", "label": "体重丢失 > 10%", "score": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acute",
+      "title": "急性疾病影响",
+      "items": [
+        {
+          "id": "acuteScore",
+          "type": "radio",
+          "required": true,
+          "label": "急性疾病且预计 >5 天无法进食",
+          "options": [
+            { "value": "0", "label": "否", "score": 0 },
+            { "value": "2", "label": "是", "score": 2 }
+          ]
+        }
+      ]
+    }
+  ]
+}
