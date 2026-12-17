@@ -21,3 +21,6 @@ Thumbs.db
 # Env
 .env
 .env.*
+
+# Personal files (not for repo)
+转岗简历/
