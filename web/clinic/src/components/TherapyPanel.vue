@@ -276,13 +276,14 @@
                 </div>
               </div>
             </div>
-            <div class="thr-nutri-block" v-if="activeSetting">
+            <div class="thr-nutri-block">
               <div class="thr-nutri-block__head">
-                <div class="thr-energy__title">当日营养对照</div>
+                <div class="thr-energy__title">营养素对照</div>
+                <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="openCreateAnalysis">营养素分析</button>
               </div>
               <div class="thr-nutri-cards">
                 <div
-                  v-for="row in createNutrientCompare"
+                  v-for="row in dietCreateNutrientCompare"
                   :key="row.label"
                   class="thr-nutri-card"
                   :class="nutriCardClass(row)"
@@ -1109,7 +1110,8 @@ import {
   channelFromCategory,
   macroIntakeColumnLabel,
   typeChannelLabel,
-  typeTargets
+  typeTargets,
+  fullTargets
 } from '@/utils/nutrientAnalysis'
 import {
   getTemplateCategories,
@@ -1500,6 +1502,27 @@ export default {
     },
     createNutrientCompare() {
       return compareToSetting(this.createNutrients, this.activeSetting)
+    },
+    /** 膳食当日对照：对齐原型 dietTargets（膳食占比为 0 时对照全日目标） */
+    dietCreateNutrientCompare() {
+      const totals = this.createNutrients
+      const t = typeTargets(this.activeSetting, 'diet')
+      let compareSetting = {
+        energyKcal: t.energyKcal,
+        proteinG: t.proteinG,
+        fatG: t.fatG,
+        carbG: t.carbG
+      }
+      if (!(Number(compareSetting.energyKcal) > 0)) {
+        const full = fullTargets(this.activeSetting)
+        compareSetting = {
+          energyKcal: full.energyKcal,
+          proteinG: full.proteinG,
+          fatG: full.fatG,
+          carbG: full.carbG
+        }
+      }
+      return compareToSetting(totals, compareSetting)
     },
     createNutriCards() {
       const totals = this.createNutrients || {}
