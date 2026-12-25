@@ -59,6 +59,12 @@ const routes = [
         meta: { title: '会诊列表', page: 'tasks-consult' }
       },
       {
+        path: 'rescreen-tasks',
+        name: 'rescreen-tasks',
+        component: () => import('@/views/RescreenTasks.vue'),
+        meta: { title: '筛评复查', page: 'tasks-rescreen' }
+      },
+      {
         path: 'prepare-list',
         name: 'prepare-list',
         component: () => import('@/views/PrepareList.vue'),

@@ -120,8 +120,8 @@ export default {
       return [
         { label: '待会诊', count: this.stats.consultPending || 0, to: '/consult-list' },
         { label: '待查房', count: this.stats.roundToday || 0, to: '/rounds-tasks' },
-        { label: '待复筛', count: this.stats.rescreenPending || 0, placeholder: '筛评复查', query: { title: '筛评复查' } },
-        { label: '待复评', count: this.stats.reassessPending || 0, placeholder: '筛评复查', query: { title: '筛评复查' } },
+        { label: '待复筛', count: this.stats.rescreenPending || 0, to: '/rescreen-tasks', query: { taskType: 'screen' } },
+        { label: '待复评', count: this.stats.reassessPending || 0, to: '/rescreen-tasks', query: { taskType: 'assess' } },
         { label: '收退费', count: 0, placeholder: '收退费记录', query: { title: '收退费记录' } },
         { label: '待配制', count: this.stats.preparePending || 0, to: '/prepare-list' },
         { label: '待配送', count: this.stats.deliveryPending || 0, to: '/delivery-list' },

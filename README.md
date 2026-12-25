@@ -27,7 +27,9 @@ nutritionalSystem/
 │   ├── clinic_010_education.sql
 │   ├── clinic_011_lab_history_monitor.sql
 │   ├── clinic_012_delivery_work_order.sql
-│   └── clinic_013_discharged_patients.sql
+│   ├── clinic_013_discharged_patients.sql
+│   ├── clinic_015_history_lab_align_1216.sql  # 病史九项 + 检验扩展（1216 原型）
+│   └── clinic_016_rescreen_tasks.sql          # 筛评复查任务
 └── web/
     ├── admin/              # 后台管理前端（:8081）
     └── clinic/             # 诊疗系统前端（:8082）
@@ -57,10 +59,14 @@ nutritionalSystem/
 - M7：查房任务 + 患者查房登记 / 计划；会诊列表 + 患者会诊登记（模板 / 同步演示）
 - M8：配制列表 / 配制工单；配送列表
 - M9：营养宣教（资料模板 + 患者宣教记录；运动/食谱等后续扩展）
-- M10：检验检查 / 病史可编辑 / 营养监测聚合；工作台真实待办统计
+- M10：检验检查（1216：同步/手工/关注/曲线/作废）/ 病史只读同步九项 / 营养监测聚合；工作台真实待办统计
 - M11：配送工单（创建 / 执行确定 / 异常登记，对齐配制工单）
 - M12：出院患者列表（按出院日查询，可进详情 / 病历总览）
 - M13：工作组患者 / 工作组管理（科室病区范围 + 成员权限细分，对齐需求 M01-03）
+- M14：筛评复查列表（任务表 + 工作台待复筛/待复评 + 提交筛评后自动生成下次任务）
+- M15：营养治疗 · 营养素分析弹层（1216：明细/占比环图/餐次供能比 + 列表/开嘱维度）；医嘱暂存/续编（`status=draft`）；存为/引入个人模板（`therapyTemplates.js` + 公共种子）；开嘱离开确认 / 服务项目入口 toast / 当日有效 / 膳食高级筛选与调整日期；肠内剂型+可用天数/能量密度自动算、肠外 NPC:N（`therapyOrderCalc.js`）；医嘱 `prep/order_dept/deliver_meal`（`clinic_017`）；库存商品检索 `GET /v1/products/search`（§5.4，`clinic_018`）；提交 `nutrientSnapshot` / `mealEnergy` / `dietPlan`（§5.5，`clinic_019`）；膳食详情按 `dietPlan` 多日展示；分析聚合优先快照与 `mealEnergy`；营养设定对齐 1216（公式 Tab / 微量营养素 / 停止作废，`clinic_020`）；肠内/肠外高级筛选 + 库存检索加载更多（`subCategory`）；医嘱模板入库（`clinic_021`）；执行单只读落库（`clinic_022` + 演示种子 `clinic_024`，对齐 1216：新开嘱无执行行、M10~M12 不写回）；营养分析肠内设定 `enteralTargets`
+
+营养治疗（M06）逐步验收见：[docs/M06_营养治疗_验收清单.md](docs/M06_营养治疗_验收清单.md)（含演示 toast 与 PRD 边界）。
 
 ## 快速启动
 
@@ -82,6 +88,16 @@ C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/cli
 C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_012_delivery_work_order.sql
 C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_013_discharged_patients.sql
 C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_014_workgroup.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_015_history_lab_align_1216.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_016_rescreen_tasks.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_017_therapy_order_meta.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_018_product_inventory.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_019_order_nutrient_snapshot.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_020_nutrition_setting_align.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_021_therapy_templates.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_022_order_execution.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_024_therapy_demo_seed.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_025_diet_ingredients.sql
 ```
 
 ### 2. 启动后端

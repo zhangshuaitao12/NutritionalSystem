@@ -4,6 +4,7 @@ import lombok.Data;
 
 import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.util.Map;
 
 @Data
 public class SubmitSettingRequest {
@@ -15,5 +16,14 @@ public class SubmitSettingRequest {
     private BigDecimal fatG;
     @NotNull(message = "碳水化合物不能为空")
     private BigDecimal carbG;
+
+    private String formula;
+    private String weightMode;
+    private Integer dietRatio;
+    private Integer enteralRatio;
+    private Integer parenteralRatio;
+    private BigDecimal deviationPct;
     private String remark;
+    private Map<String, Object> params;
+    private Map<String, Object> targets;
 }

@@ -223,12 +223,16 @@ public class DiagnosisService {
         List<Map<String, Object>> histories = new ArrayList<Map<String, Object>>();
         ClinicMedicalHistory history = medicalHistoryMapper.selectById(encounterId);
         if (history != null) {
-            appendHistory(histories, "chief", "主诉", history.getChiefComplaint(), history.getUpdatedAt());
-            appendHistory(histories, "present", "现病史", history.getPresentIllness(), history.getUpdatedAt());
-            appendHistory(histories, "past", "既往史", history.getPastHistory(), history.getUpdatedAt());
-            appendHistory(histories, "allergy", "过敏史", history.getAllergyHistory(), history.getUpdatedAt());
-            appendHistory(histories, "diet", "饮食习惯", history.getDietHabit(), history.getUpdatedAt());
-            appendHistory(histories, "family", "家族史", history.getFamilyHistory(), history.getUpdatedAt());
+            LocalDateTime histAt = history.getSyncTime() != null ? history.getSyncTime() : history.getUpdatedAt();
+            appendHistory(histories, "chief", "主诉", history.getChiefComplaint(), histAt);
+            appendHistory(histories, "present", "现病史", history.getPresentIllness(), histAt);
+            appendHistory(histories, "past", "既往史", history.getPastHistory(), histAt);
+            appendHistory(histories, "allergy", "过敏史", history.getAllergyHistory(), histAt);
+            appendHistory(histories, "family", "家族史", history.getFamilyHistory(), histAt);
+            appendHistory(histories, "exam", "体检", history.getPhysicalExam(), histAt);
+            appendHistory(histories, "course", "病程", history.getCourseRecord(), histAt);
+            appendHistory(histories, "advice", "建议", history.getAdvice(), histAt);
+            appendHistory(histories, "marriage", "婚姻史", history.getMarriageHistory(), histAt);
         }
 
         List<ScreeningRecord> screens = screeningRecordMapper.selectList(new LambdaQueryWrapper<ScreeningRecord>()
@@ -294,6 +298,7 @@ public class DiagnosisService {
         List<Map<String, Object>> labList = new ArrayList<Map<String, Object>>();
         List<ClinicLabReport> labs = labReportMapper.selectList(new LambdaQueryWrapper<ClinicLabReport>()
                 .eq(ClinicLabReport::getEncounterId, encounterId)
+                .and(w -> w.isNull(ClinicLabReport::getStatus).or().ne(ClinicLabReport::getStatus, "已作废"))
                 .orderByDesc(ClinicLabReport::getReportTime));
         for (ClinicLabReport lab : labs) {
             Map<String, Object> m = new HashMap<String, Object>();

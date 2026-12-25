@@ -19,6 +19,13 @@ public class ClinicProduct {
     private String dose;
     private String doseUnit;
     private String freq;
+    private String liquid;
+    private BigDecimal density;
+    private BigDecimal packContent;
+    private String riskTags;
+    private String ingredientsText;
+    private String code;
+    private Integer stockQty;
     private BigDecimal energyKcal;
     private BigDecimal proteinG;
     private BigDecimal fatG;

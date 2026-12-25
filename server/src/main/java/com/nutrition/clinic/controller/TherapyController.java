@@ -35,6 +35,15 @@ public class TherapyController {
         return Result.ok(therapyService.listProducts(category, keyword));
     }
 
+    @GetMapping("/products/search")
+    public Result<Map<String, Object>> searchProducts(@RequestParam(required = false) String category,
+                                                        @RequestParam(required = false) String keyword,
+                                                        @RequestParam(required = false) Integer limit,
+                                                        @RequestParam(required = false) Integer offset,
+                                                        @RequestParam(required = false) String subCategory) {
+        return Result.ok(therapyService.searchInventory(category, keyword, limit, offset, subCategory));
+    }
+
     @GetMapping("/encounters/{encounterId}/settings")
     public Result<List<ClinicSettingVO>> settings(@PathVariable String encounterId) {
         return Result.ok(therapyService.listSettings(encounterId));
@@ -50,6 +59,16 @@ public class TherapyController {
                                                  @Validated @RequestBody SubmitSettingRequest request,
                                                  HttpServletRequest httpRequest) {
         return Result.ok(therapyService.submitSetting(encounterId, request, httpRequest));
+    }
+
+    @PostMapping("/settings/{id}/stop")
+    public Result<ClinicSettingVO> stopSetting(@PathVariable String id) {
+        return Result.ok(therapyService.stopSetting(id));
+    }
+
+    @PostMapping("/settings/{id}/void")
+    public Result<ClinicSettingVO> voidSetting(@PathVariable String id) {
+        return Result.ok(therapyService.voidSetting(id));
     }
 
     @GetMapping("/encounters/{encounterId}/orders")

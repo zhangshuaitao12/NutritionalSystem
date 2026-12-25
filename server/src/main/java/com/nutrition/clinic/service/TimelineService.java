@@ -7,6 +7,7 @@ import com.nutrition.clinic.dto.ClinicSettingVO;
 import com.nutrition.clinic.dto.ConsultRecordVO;
 import com.nutrition.clinic.dto.EduRecordVO;
 import com.nutrition.clinic.dto.EncounterVO;
+import com.nutrition.clinic.dto.LabItemVO;
 import com.nutrition.clinic.dto.LabReportVO;
 import com.nutrition.clinic.dto.RoundRecordVO;
 import com.nutrition.clinic.dto.ScreeningRecordVO;
@@ -95,6 +96,9 @@ public class TimelineService {
             pushEdu(list, r);
         }
         for (LabReportVO r : labService.listByEncounter(encounterId, null)) {
+            if ("已作废".equals(r.getStatus())) {
+                continue;
+            }
             pushLab(list, r);
         }
 
@@ -270,12 +274,18 @@ public class TimelineService {
         ev.setSummary(clip(summary, 90));
         ev.setOperator(nullSafe(r.getSource(), "LIS"));
         ev.setDept("-");
-        ev.setStatus(Boolean.TRUE.equals(r.getAbnormal()) ? "异常" : "正常");
+        ev.setStatus(nullSafe(r.getStatus(), Boolean.TRUE.equals(r.getAbnormal()) ? "异常" : "正常"));
         ev.getFields().add(field("标本", nullSafe(r.getSpecimen(), "-")));
-        ev.getFields().add(field("来源", nullSafe(r.getSource(), "-")));
+        ev.getFields().add(field("类型", nullSafe(r.getReportType(), nullSafe(r.getSource(), "-"))));
         ev.getFields().add(field("摘要", nullSafe(r.getSummary(), "-")));
-        int itemCnt = r.getItems() == null ? 0 : r.getItems().size();
-        ev.getFields().add(field("项目数", String.valueOf(itemCnt)));
+        if (r.getItems() != null) {
+            for (LabItemVO it : r.getItems()) {
+                String val = nullSafe(it.getResultValue(), "-");
+                String unit = nullSafe(it.getUnit(), "");
+                String fl = isLabFlagAbn(it.getFlag()) ? (" " + flagLabel(it.getFlag())) : "";
+                ev.getFields().add(field(nullSafe(it.getItemName(), "指标"), val + unit + fl));
+            }
+        }
         list.add(ev);
     }
 
@@ -386,5 +396,23 @@ public class TimelineService {
 
     private String nullSafe(String v, String def) {
         return StringUtils.hasText(v) ? v : def;
+    }
+
+    private boolean isLabFlagAbn(String flag) {
+        if (!StringUtils.hasText(flag)) {
+            return false;
+        }
+        String f = flag.trim().toUpperCase();
+        return "H".equals(f) || "L".equals(f);
+    }
+
+    private String flagLabel(String flag) {
+        if ("H".equalsIgnoreCase(flag)) {
+            return "↑";
+        }
+        if ("L".equalsIgnoreCase(flag)) {
+            return "↓";
+        }
+        return flag;
     }
 }

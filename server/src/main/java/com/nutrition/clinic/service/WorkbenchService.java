@@ -31,19 +31,22 @@ public class WorkbenchService {
     private final ConsultService consultService;
     private final ClinicPrepareOrderMapper prepareOrderMapper;
     private final ClinicDeliveryOrderMapper deliveryOrderMapper;
+    private final ScreenReviewTaskService screenReviewTaskService;
 
     public WorkbenchService(EncounterMapper encounterMapper,
                             EncounterService encounterService,
                             RoundService roundService,
                             ConsultService consultService,
                             ClinicPrepareOrderMapper prepareOrderMapper,
-                            ClinicDeliveryOrderMapper deliveryOrderMapper) {
+                            ClinicDeliveryOrderMapper deliveryOrderMapper,
+                            ScreenReviewTaskService screenReviewTaskService) {
         this.encounterMapper = encounterMapper;
         this.encounterService = encounterService;
         this.roundService = roundService;
         this.consultService = consultService;
         this.prepareOrderMapper = prepareOrderMapper;
         this.deliveryOrderMapper = deliveryOrderMapper;
+        this.screenReviewTaskService = screenReviewTaskService;
     }
 
     public WorkbenchStatsVO stats() {
@@ -82,20 +85,13 @@ public class WorkbenchService {
         }
 
         vo.setWorkbenchPatientCount(scoped.size());
-        int rescreen = 0;
-        int reassess = 0;
         for (Encounter e : scoped) {
             EncounterVO ev = encounterService.getById(e.getId());
             vo.getWorkbenchPatients().add(ev);
-            if ("high".equals(e.getRisk()) || "mid".equals(e.getRisk())) {
-                rescreen++;
-            }
-            if (!StringUtils.hasText(e.getAssessSummary()) || "-".equals(e.getAssessSummary().trim())) {
-                reassess++;
-            }
         }
-        vo.setRescreenPending(rescreen);
-        vo.setReassessPending(reassess);
+        Map<String, Integer> reviewStats = screenReviewTaskService.countStats();
+        vo.setRescreenPending(reviewStats.get("screenPending"));
+        vo.setReassessPending(reviewStats.get("assessPending"));
 
         Map<String, Integer> roundStats = roundService.stats();
         vo.setRoundToday(roundStats.get("today"));

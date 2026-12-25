@@ -232,8 +232,28 @@ export function getHistoryApi(encounterId) {
   return http.get('/v1/encounters/' + encounterId + '/history')
 }
 
-export function saveHistoryApi(encounterId, payload) {
-  return http.put('/v1/encounters/' + encounterId + '/history', payload)
+export function syncHistoryApi(encounterId) {
+  return http.post('/v1/encounters/' + encounterId + '/history/sync')
+}
+
+export function syncLabsApi(encounterId) {
+  return http.post('/v1/encounters/' + encounterId + '/labs/sync')
+}
+
+export function createLabApi(encounterId, payload) {
+  return http.post('/v1/encounters/' + encounterId + '/labs', payload)
+}
+
+export function voidLabApi(reportId) {
+  return http.post('/v1/labs/' + reportId + '/void')
+}
+
+export function starLabItemApi(itemId) {
+  return http.post('/v1/lab-items/' + itemId + '/star')
+}
+
+export function labCurveApi(encounterId, params) {
+  return http.get('/v1/encounters/' + encounterId + '/labs/curve', { params })
 }
 
 export function getMonitorApi(encounterId) {
@@ -242,6 +262,10 @@ export function getMonitorApi(encounterId) {
 
 export function getWorkbenchStatsApi(params) {
   return http.get('/v1/workbench/stats', { params })
+}
+
+export function listScreenReviewTasksApi(params) {
+  return http.get('/v1/screen-review/tasks', { params })
 }
 
 export function toggleStarApi(id) {
@@ -332,6 +356,11 @@ export function listProductsApi(params) {
   return http.get('/v1/products', { params })
 }
 
+/** 开嘱库存检索：分页 + 仅有库存（§5.4） */
+export function searchProductsApi(params) {
+  return http.get('/v1/products/search', { params })
+}
+
 export function listSettingsApi(encounterId) {
   return http.get('/v1/encounters/' + encounterId + '/settings')
 }
@@ -344,8 +373,28 @@ export function submitSettingApi(encounterId, payload) {
   return http.post('/v1/encounters/' + encounterId + '/settings', payload)
 }
 
+export function stopSettingApi(id) {
+  return http.post('/v1/settings/' + id + '/stop')
+}
+
+export function voidSettingApi(id) {
+  return http.post('/v1/settings/' + id + '/void')
+}
+
+export function listTherapyTemplatesApi(params) {
+  return http.get('/v1/therapy-templates', { params })
+}
+
+export function saveTherapyTemplateApi(payload) {
+  return http.post('/v1/therapy-templates', payload)
+}
+
 export function listOrdersApi(encounterId, params) {
   return http.get('/v1/encounters/' + encounterId + '/orders', { params })
+}
+
+export function getOrderApi(id) {
+  return http.get('/v1/orders/' + id)
 }
 
 export function submitOrderApi(encounterId, payload) {

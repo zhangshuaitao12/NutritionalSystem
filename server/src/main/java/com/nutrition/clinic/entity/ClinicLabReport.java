@@ -14,9 +14,18 @@ public class ClinicLabReport {
     private String encounterId;
     private String patientId;
     private String reportName;
+    private String projectName;
+    private String title;
     private LocalDateTime reportTime;
     private String specimen;
     private String source;
+    private String reportType;
+    private String status;
+    private String applyDept;
+    private String applyDoctor;
+    private LocalDateTime applyTime;
+    private String clinicalNote;
+    private String reportUrl;
     private Boolean abnormal;
     private String summary;
     private LocalDateTime createdAt;

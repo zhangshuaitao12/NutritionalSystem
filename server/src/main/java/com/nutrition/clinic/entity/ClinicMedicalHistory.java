@@ -18,6 +18,12 @@ public class ClinicMedicalHistory {
     private String allergyHistory;
     private String dietHabit;
     private String familyHistory;
+    private String physicalExam;
+    private String courseRecord;
+    private String advice;
+    private String marriageHistory;
+    private String dataSource;
+    private LocalDateTime syncTime;
     private String updatedBy;
     private LocalDateTime updatedAt;
 }

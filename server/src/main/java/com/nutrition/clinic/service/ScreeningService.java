@@ -34,17 +34,20 @@ public class ScreeningService {
     private final ScaleDefinitionStore definitionStore;
     private final ScaleScoreEngine scoreEngine;
     private final ObjectMapper objectMapper;
+    private final ScreenReviewTaskService screenReviewTaskService;
 
     public ScreeningService(ScreeningRecordMapper screeningRecordMapper,
                             EncounterMapper encounterMapper,
                             ScaleDefinitionStore definitionStore,
                             ScaleScoreEngine scoreEngine,
-                            ObjectMapper objectMapper) {
+                            ObjectMapper objectMapper,
+                            ScreenReviewTaskService screenReviewTaskService) {
         this.screeningRecordMapper = screeningRecordMapper;
         this.encounterMapper = encounterMapper;
         this.definitionStore = definitionStore;
         this.scoreEngine = scoreEngine;
         this.objectMapper = objectMapper;
+        this.screenReviewTaskService = screenReviewTaskService;
     }
 
     public List<ScreeningRecordVO> listByEncounter(String encounterId) {
@@ -107,6 +110,7 @@ public class ScreeningService {
         encounter.setRisk(rule.getRisk());
         encounterMapper.updateById(encounter);
 
+        screenReviewTaskService.onScreeningSubmitted(row);
         return toVo(row);
     }
 

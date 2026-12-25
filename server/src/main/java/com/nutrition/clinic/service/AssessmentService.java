@@ -34,17 +34,20 @@ public class AssessmentService {
     private final ScaleDefinitionStore definitionStore;
     private final ScaleScoreEngine scoreEngine;
     private final ObjectMapper objectMapper;
+    private final ScreenReviewTaskService screenReviewTaskService;
 
     public AssessmentService(AssessmentRecordMapper assessmentRecordMapper,
                              EncounterMapper encounterMapper,
                              ScaleDefinitionStore definitionStore,
                              ScaleScoreEngine scoreEngine,
-                             ObjectMapper objectMapper) {
+                             ObjectMapper objectMapper,
+                             ScreenReviewTaskService screenReviewTaskService) {
         this.assessmentRecordMapper = assessmentRecordMapper;
         this.encounterMapper = encounterMapper;
         this.definitionStore = definitionStore;
         this.scoreEngine = scoreEngine;
         this.objectMapper = objectMapper;
+        this.screenReviewTaskService = screenReviewTaskService;
     }
 
     public List<AssessmentRecordVO> listByEncounter(String encounterId) {
@@ -108,6 +111,7 @@ public class AssessmentService {
         encounter.setAssessSummary(summary);
         encounterMapper.updateById(encounter);
 
+        screenReviewTaskService.onAssessmentSubmitted(row);
         return toVo(row);
     }
 

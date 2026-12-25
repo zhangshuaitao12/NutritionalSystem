@@ -21,7 +21,7 @@ export const menuGroups = [
       { key: 'workgroup-mgmt', title: '工作组管理', route: '/patients-group-mgmt', page: 'patients-group-mgmt' },
       { key: 'rounds', title: '查房任务', route: '/rounds-tasks', page: 'tasks-rounds' },
       { key: 'consult', title: '会诊列表', route: '/consult-list', page: 'tasks-consult' },
-      { key: 'rescreen', title: '筛评复查', page: 'tasks-rescreen' }
+      { key: 'rescreen', title: '筛评复查', route: '/rescreen-tasks', page: 'tasks-rescreen' }
     ]
   },
   {

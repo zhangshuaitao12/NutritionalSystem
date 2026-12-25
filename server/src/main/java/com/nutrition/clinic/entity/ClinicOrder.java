@@ -17,6 +17,10 @@ public class ClinicOrder {
     private String patientId;
     private String orderType;
     private String category;
+    /** 肠内：粉/液；其它为 - */
+    private String prep;
+    private String orderDept;
+    private String deliverMeal;
     private String contentSummary;
     private String usageSummary;
     private BigDecimal amount;
@@ -25,6 +29,12 @@ public class ClinicOrder {
     private String status;
     @TableField("items_json")
     private String itemsJson;
+    @TableField("nutrient_snapshot_json")
+    private String nutrientSnapshotJson;
+    @TableField("meal_energy_json")
+    private String mealEnergyJson;
+    @TableField("diet_plan_json")
+    private String dietPlanJson;
     private String operatorId;
     private String operatorName;
     private LocalDateTime orderedAt;

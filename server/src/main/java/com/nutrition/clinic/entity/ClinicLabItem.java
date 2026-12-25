@@ -17,4 +17,5 @@ public class ClinicLabItem {
     private String refRange;
     private String flag;
     private Integer sortNo;
+    private Boolean starred;
 }

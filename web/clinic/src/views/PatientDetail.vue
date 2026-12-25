@@ -34,7 +34,7 @@
               <button type="button" class="hy-btn hy-btn--ghost" @click="toastDemo('账单打印')">账单打印</button>
               <button type="button" class="hy-btn hy-btn--secondary" @click="toastDemo('充值')">充值</button>
               <button type="button" class="hy-btn hy-btn--ghost" @click="toastDemo('编辑')">编辑</button>
-              <button type="button" class="hy-btn hy-btn--ghost" @click="$router.push('/patients-in')">返回列表</button>
+              <button type="button" class="hy-btn hy-btn--ghost" @click="leavePatientPage">返回列表</button>
             </div>
           </div>
         </div>
@@ -84,6 +84,7 @@
               v-else-if="tab === 'treat'"
               ref="treatPanel"
               :encounter-id="detail.id"
+              :patient-profile="detail"
               @changed="load"
               @mode-change="onPanelMode"
             />
@@ -208,6 +209,14 @@ export default {
   created() {
     this.load()
   },
+  beforeRouteLeave(to, from, next) {
+    const panel = this.getActivePanelRef()
+    if (panel && typeof panel.guardLeave === 'function') {
+      panel.guardLeave(() => next())
+      return
+    }
+    next()
+  },
   methods: {
     consumeActionParam() {
       const q = this.$route.query || {}
@@ -233,15 +242,46 @@ export default {
       // 对齐原型 patient-detail.js：顶栏按钮统一 toast「xxx（原型演示）」
       this.$message.info(name + '（原型演示）')
     },
+    leavePatientPage() {
+      const panel = this.getActivePanelRef()
+      const go = () => this.$router.push('/patients-in')
+      if (panel && typeof panel.guardLeave === 'function') {
+        panel.guardLeave(go)
+        return
+      }
+      go()
+    },
     onPanelMode(mode) {
       this.panelMode = mode || 'list'
     },
+    getActivePanelRef() {
+      const map = {
+        screen: 'screenPanel',
+        assess: 'assessPanel',
+        treat: 'treatPanel',
+        diagnosis: 'diagnosisPanel',
+        round: 'roundPanel',
+        consult: 'consultPanel',
+        edu: 'eduPanel',
+        history: 'historyPanel'
+      }
+      const name = map[this.tab]
+      return name ? this.$refs[name] : null
+    },
     switchTab(next) {
       if (next === this.tab) return
-      const panel = this.$refs.screenPanel || this.$refs.assessPanel || this.$refs.treatPanel
-        || this.$refs.diagnosisPanel || this.$refs.roundPanel || this.$refs.consultPanel
-        || this.$refs.eduPanel || this.$refs.historyPanel
+      const panel = this.getActivePanelRef()
+      if (panel && typeof panel.guardLeave === 'function') {
+        panel.guardLeave(() => { this.tab = next })
+        return
+      }
       if (panel && typeof panel.isFormEditing === 'function' && panel.isFormEditing()) {
+        const empty =
+          typeof panel.hasDraftContent === 'function' && !panel.hasDraftContent()
+        if (empty) {
+          this.tab = next
+          return
+        }
         this.$confirm('当前有未提交内容，确认切换页签？', '提示', { type: 'warning' })
           .then(() => { this.tab = next })
           .catch(() => {})

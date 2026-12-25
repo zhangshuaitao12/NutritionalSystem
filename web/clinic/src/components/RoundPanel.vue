@@ -289,6 +289,19 @@ export default {
     isFormEditing() {
       return this.mode === 'form'
     },
+    guardLeave(onDone) {
+      if (this.mode !== 'form') {
+        if (onDone) onDone()
+        return
+      }
+      this.$confirm('当前页面有未提交内容，离开后填写将丢失，是否确认离开？', '提示', {
+        type: 'warning',
+        confirmButtonText: '确认离开',
+        cancelButtonText: '取消'
+      })
+        .then(() => { if (onDone) onDone() })
+        .catch(() => {})
+    },
     nowStr() {
       const d = new Date()
       const p = (n) => (n < 10 ? '0' + n : '' + n)

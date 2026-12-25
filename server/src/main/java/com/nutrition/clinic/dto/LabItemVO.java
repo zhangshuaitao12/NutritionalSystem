@@ -11,4 +11,5 @@ public class LabItemVO {
     private String unit;
     private String refRange;
     private String flag;
+    private Boolean starred;
 }

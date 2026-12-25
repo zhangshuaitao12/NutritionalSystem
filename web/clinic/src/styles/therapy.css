@@ -1880,6 +1880,14 @@
   width: min(420px, 100%);
 }
 
+.thr-ok-el-dialog .el-dialog__body {
+  padding: 0;
+}
+
+.thr-ok-el-dialog .el-dialog__footer {
+  padding: 12px 20px 16px;
+}
+
 .thr-ok-body {
   text-align: center;
   padding: 24px 16px !important;

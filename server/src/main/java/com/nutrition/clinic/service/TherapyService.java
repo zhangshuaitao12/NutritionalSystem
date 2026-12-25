@@ -11,9 +11,11 @@ import com.nutrition.clinic.dto.SubmitOrderRequest;
 import com.nutrition.clinic.dto.SubmitSettingRequest;
 import com.nutrition.clinic.entity.ClinicNutritionSetting;
 import com.nutrition.clinic.entity.ClinicOrder;
+import com.nutrition.clinic.entity.ClinicOrderExecution;
 import com.nutrition.clinic.entity.ClinicProduct;
 import com.nutrition.clinic.entity.Encounter;
 import com.nutrition.clinic.mapper.ClinicNutritionSettingMapper;
+import com.nutrition.clinic.mapper.ClinicOrderExecutionMapper;
 import com.nutrition.clinic.mapper.ClinicOrderMapper;
 import com.nutrition.clinic.mapper.ClinicProductMapper;
 import com.nutrition.clinic.mapper.EncounterMapper;
@@ -38,37 +40,91 @@ public class TherapyService {
     private final ClinicProductMapper productMapper;
     private final ClinicNutritionSettingMapper settingMapper;
     private final ClinicOrderMapper orderMapper;
+    private final ClinicOrderExecutionMapper executionMapper;
     private final EncounterMapper encounterMapper;
     private final ObjectMapper objectMapper;
 
     public TherapyService(ClinicProductMapper productMapper,
                           ClinicNutritionSettingMapper settingMapper,
                           ClinicOrderMapper orderMapper,
+                          ClinicOrderExecutionMapper executionMapper,
                           EncounterMapper encounterMapper,
                           ObjectMapper objectMapper) {
         this.productMapper = productMapper;
         this.settingMapper = settingMapper;
         this.orderMapper = orderMapper;
+        this.executionMapper = executionMapper;
         this.encounterMapper = encounterMapper;
         this.objectMapper = objectMapper;
     }
 
     public List<Map<String, Object>> listProducts(String category, String keyword) {
-        LambdaQueryWrapper<ClinicProduct> q = new LambdaQueryWrapper<ClinicProduct>()
-                .eq(ClinicProduct::getEnabled, true)
-                .orderByAsc(ClinicProduct::getSortNo);
-        if (StringUtils.hasText(category) && !"全部".equals(category.trim())) {
-            q.eq(ClinicProduct::getCategory, category.trim());
-        }
-        if (StringUtils.hasText(keyword)) {
-            q.like(ClinicProduct::getName, keyword.trim());
-        }
+        LambdaQueryWrapper<ClinicProduct> q = productQuery(category, keyword, false, null);
         List<ClinicProduct> rows = productMapper.selectList(q);
         List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
         for (ClinicProduct p : rows) {
             list.add(toProductMap(p));
         }
         return list;
+    }
+
+    /**
+     * 开嘱库存检索：有库存、分页、肠内含预包装/配制（§5.4）
+     */
+    public Map<String, Object> searchInventory(String category, String keyword, Integer limit, Integer offset,
+                                                String subCategory) {
+        int lim = limit == null || limit < 1 ? 40 : Math.min(limit, 40);
+        int off = offset == null || offset < 0 ? 0 : offset;
+        LambdaQueryWrapper<ClinicProduct> q = productQuery(category, keyword, true, subCategory);
+        long total = productMapper.selectCount(q);
+        q.last("LIMIT " + lim + " OFFSET " + off);
+        List<ClinicProduct> rows = productMapper.selectList(q);
+        List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
+        for (ClinicProduct p : rows) {
+            items.add(toProductMap(p));
+        }
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("total", total);
+        out.put("items", items);
+        out.put("limit", lim);
+        out.put("offset", off);
+        out.put("hasMore", off + items.size() < total);
+        return out;
+    }
+
+    private LambdaQueryWrapper<ClinicProduct> productQuery(String category, String keyword, boolean inStockOnly,
+                                                           String subCategory) {
+        LambdaQueryWrapper<ClinicProduct> q = new LambdaQueryWrapper<ClinicProduct>()
+                .eq(ClinicProduct::getEnabled, true)
+                .orderByAsc(ClinicProduct::getSortNo);
+        applyProductCategoryFilter(q, category, subCategory);
+        if (StringUtils.hasText(keyword)) {
+            String kw = keyword.trim();
+            q.and(w -> w.like(ClinicProduct::getName, kw).or().like(ClinicProduct::getCode, kw));
+        }
+        if (inStockOnly) {
+            q.gt(ClinicProduct::getStockQty, 0);
+        }
+        return q;
+    }
+
+    private void applyProductCategoryFilter(LambdaQueryWrapper<ClinicProduct> q, String category, String subCategory) {
+        if (StringUtils.hasText(subCategory)) {
+            String sub = subCategory.trim();
+            if ("预包装".equals(sub) || "配制".equals(sub) || "肠内".equals(sub)) {
+                q.eq(ClinicProduct::getCategory, sub);
+                return;
+            }
+        }
+        if (!StringUtils.hasText(category) || "全部".equals(category.trim())) {
+            return;
+        }
+        String cat = category.trim();
+        if ("肠内".equals(cat)) {
+            q.in(ClinicProduct::getCategory, java.util.Arrays.asList("肠内", "预包装", "配制"));
+        } else {
+            q.eq(ClinicProduct::getCategory, cat);
+        }
     }
 
     public ClinicSettingVO activeSetting(String encounterId) {
@@ -98,8 +154,10 @@ public class TherapyService {
         List<ClinicNutritionSetting> actives = settingMapper.selectList(new LambdaQueryWrapper<ClinicNutritionSetting>()
                 .eq(ClinicNutritionSetting::getEncounterId, encounterId)
                 .eq(ClinicNutritionSetting::getStatus, "active"));
+        LocalDateTime now = LocalDateTime.now();
         for (ClinicNutritionSetting old : actives) {
-            old.setStatus("history");
+            old.setStatus("stopped");
+            old.setEndAt(now);
             settingMapper.updateById(old);
         }
         ClinicNutritionSetting row = new ClinicNutritionSetting();
@@ -110,12 +168,57 @@ public class TherapyService {
         row.setProteinG(req.getProteinG());
         row.setFatG(req.getFatG());
         row.setCarbG(req.getCarbG());
+        row.setFormula(StringUtils.hasText(req.getFormula()) ? req.getFormula().trim() : "BEE");
+        row.setWeightMode(StringUtils.hasText(req.getWeightMode()) ? req.getWeightMode().trim() : "actual");
+        row.setDietRatio(req.getDietRatio() != null ? req.getDietRatio() : 0);
+        row.setEnteralRatio(req.getEnteralRatio() != null ? req.getEnteralRatio() : 100);
+        row.setParenteralRatio(req.getParenteralRatio() != null ? req.getParenteralRatio() : 0);
+        row.setDeviationPct(req.getDeviationPct() != null ? req.getDeviationPct() : new BigDecimal("10"));
         row.setRemark(req.getRemark());
+        try {
+            if (req.getParams() != null && !req.getParams().isEmpty()) {
+                row.setParamsJson(objectMapper.writeValueAsString(req.getParams()));
+            }
+            if (req.getTargets() != null && !req.getTargets().isEmpty()) {
+                row.setTargetsJson(objectMapper.writeValueAsString(req.getTargets()));
+            }
+        } catch (Exception e) {
+            throw new BusinessException(500, "设定参数序列化失败");
+        }
         row.setStatus("active");
         row.setOperatorId((String) request.getAttribute(AuthInterceptor.ATTR_USER_ID));
         row.setOperatorName((String) request.getAttribute(AuthInterceptor.ATTR_DISPLAY_NAME));
-        row.setCreatedAt(LocalDateTime.now());
+        row.setCreatedAt(now);
+        row.setStartAt(now);
         settingMapper.insert(row);
+        return toSettingVo(row);
+    }
+
+    @Transactional
+    public ClinicSettingVO stopSetting(String id) {
+        ClinicNutritionSetting row = settingMapper.selectById(id);
+        if (row == null) throw new BusinessException(404, "设定不存在");
+        if (!"active".equals(row.getStatus())) {
+            throw new BusinessException(400, "仅生效中设定可停止");
+        }
+        row.setStatus("stopped");
+        row.setEndAt(LocalDateTime.now());
+        settingMapper.updateById(row);
+        return toSettingVo(row);
+    }
+
+    @Transactional
+    public ClinicSettingVO voidSetting(String id) {
+        ClinicNutritionSetting row = settingMapper.selectById(id);
+        if (row == null) throw new BusinessException(404, "设定不存在");
+        if ("void".equals(row.getStatus())) {
+            throw new BusinessException(400, "设定已作废");
+        }
+        row.setStatus("void");
+        if (row.getEndAt() == null) {
+            row.setEndAt(LocalDateTime.now());
+        }
+        settingMapper.updateById(row);
         return toSettingVo(row);
     }
 
@@ -127,7 +230,12 @@ public class TherapyService {
             q.eq(ClinicOrder::getOrderType, orderType.trim());
         }
         if (StringUtils.hasText(category) && !"全部".equals(category) && !"all".equalsIgnoreCase(category)) {
-            q.eq(ClinicOrder::getCategory, category.trim());
+            String c = category.trim();
+            if ("肠内".equals(c)) {
+                q.in(ClinicOrder::getCategory, java.util.Arrays.asList("肠内", "预包装", "配制"));
+            } else {
+                q.eq(ClinicOrder::getCategory, c);
+            }
         }
         if (StringUtils.hasText(status) && !"全部".equals(status) && !"all".equalsIgnoreCase(status)) {
             q.eq(ClinicOrder::getStatus, status.trim());
@@ -194,6 +302,12 @@ public class TherapyService {
             if (item.getMeals() != null && !item.getMeals().isEmpty()) {
                 m.put("meals", item.getMeals());
             }
+            if (item.getAvailableDays() != null) {
+                m.put("availableDays", item.getAvailableDays());
+            }
+            if (StringUtils.hasText(item.getDensity())) {
+                m.put("density", item.getDensity());
+            }
             m.put("energyKcal", product.getEnergyKcal());
             m.put("proteinG", product.getProteinG());
             m.put("fatG", product.getFatG());
@@ -211,31 +325,75 @@ public class TherapyService {
             }
         }
 
-        ClinicOrder row = new ClinicOrder();
-        row.setId(UUID.randomUUID().toString().replace("-", ""));
-        row.setEncounterId(encounterId);
-        row.setPatientId(encounter.getPatientId());
+        boolean signed = Boolean.TRUE.equals(req.getSigned());
+        String status = signed ? "active" : "draft";
+
+        ClinicOrder row = null;
+        if (StringUtils.hasText(req.getOrderId())) {
+            row = orderMapper.selectById(req.getOrderId().trim());
+            if (row == null) {
+                throw new BusinessException(404, "医嘱不存在");
+            }
+            if (!encounterId.equals(row.getEncounterId())) {
+                throw new BusinessException(400, "医嘱与就诊不匹配");
+            }
+            if (!"draft".equals(row.getStatus())) {
+                throw new BusinessException(400, "仅暂存医嘱可续编");
+            }
+        }
+
+        if (row == null) {
+            row = new ClinicOrder();
+            row.setId(UUID.randomUUID().toString().replace("-", ""));
+            row.setEncounterId(encounterId);
+            row.setPatientId(encounter.getPatientId());
+            row.setCreatedAt(LocalDateTime.now());
+            row.setOrderedAt(LocalDateTime.now());
+        }
+
         row.setOrderType(StringUtils.hasText(req.getOrderType()) ? req.getOrderType() : "临嘱");
-        row.setCategory(StringUtils.hasText(req.getCategory()) ? req.getCategory() : "肠内");
+        String category = StringUtils.hasText(req.getCategory()) ? req.getCategory() : "肠内";
+        row.setCategory(category);
+        if (isEnteralCategory(category)) {
+            row.setPrep(StringUtils.hasText(req.getPrep()) ? req.getPrep().trim() : "液");
+        } else {
+            row.setPrep("-");
+        }
+        row.setOrderDept(StringUtils.hasText(req.getOrderDept()) ? req.getOrderDept().trim() : "营养科");
+        row.setDeliverMeal(StringUtils.hasText(req.getDeliverMeal()) ? req.getDeliverMeal().trim() : "早餐");
         row.setContentSummary(content.toString());
         row.setUsageSummary(usage.toString());
         row.setAmount(amount);
         row.setUrgent(Boolean.TRUE.equals(req.getUrgent()));
-        row.setSigned(Boolean.TRUE.equals(req.getSigned()));
-        row.setStatus("active");
+        row.setSigned(signed);
+        row.setStatus(status);
         try {
             row.setItemsJson(objectMapper.writeValueAsString(itemMaps));
+            row.setNutrientSnapshotJson(toJsonOrNull(req.getNutrientSnapshot()));
+            row.setMealEnergyJson(toJsonOrNull(req.getMealEnergy()));
+            if (req.getDietPlan() != null && !req.getDietPlan().isEmpty()) {
+                row.setDietPlanJson(objectMapper.writeValueAsString(req.getDietPlan()));
+            } else {
+                row.setDietPlanJson(null);
+            }
         } catch (Exception e) {
             throw new BusinessException(500, "医嘱明细序列化失败");
         }
         row.setOperatorId((String) request.getAttribute(AuthInterceptor.ATTR_USER_ID));
         row.setOperatorName((String) request.getAttribute(AuthInterceptor.ATTR_DISPLAY_NAME));
-        row.setOrderedAt(LocalDateTime.now());
-        row.setCreatedAt(LocalDateTime.now());
-        orderMapper.insert(row);
+        if (row.getOrderedAt() == null) {
+            row.setOrderedAt(LocalDateTime.now());
+        }
+
+        if (StringUtils.hasText(req.getOrderId())) {
+            orderMapper.updateById(row);
+        } else {
+            orderMapper.insert(row);
+        }
 
         encounter.setTreatSummary(row.getCategory() + row.getOrderType() + " · " + row.getContentSummary());
         encounterMapper.updateById(encounter);
+        rebuildOrderExecutions(row, itemMaps);
         return toOrderVo(row);
     }
 
@@ -245,6 +403,9 @@ public class TherapyService {
         if (row == null) throw new BusinessException(404, "医嘱不存在");
         if ("void".equals(row.getStatus()) || "stopped".equals(row.getStatus())) {
             throw new BusinessException(400, "当前状态不可签名");
+        }
+        if ("draft".equals(row.getStatus())) {
+            throw new BusinessException(400, "暂存医嘱请在开嘱页签名并提交");
         }
         row.setSigned(true);
         orderMapper.updateById(row);
@@ -282,14 +443,21 @@ public class TherapyService {
     private Map<String, Object> toProductMap(ClinicProduct p) {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("id", p.getId());
+        m.put("code", p.getCode() != null ? p.getCode() : p.getId());
         m.put("name", p.getName());
         m.put("category", p.getCategory());
         m.put("unit", p.getUnit());
         m.put("price", p.getPrice());
+        m.put("stockQty", p.getStockQty());
         m.put("usageText", p.getUsageText());
         m.put("dose", p.getDose());
         m.put("doseUnit", p.getDoseUnit());
         m.put("freq", p.getFreq());
+        m.put("liquid", p.getLiquid());
+        m.put("density", p.getDensity());
+        m.put("packContent", p.getPackContent());
+        m.put("riskTags", p.getRiskTags());
+        m.put("ingredientsText", p.getIngredientsText());
         m.put("energyKcal", p.getEnergyKcal());
         m.put("proteinG", p.getProteinG());
         m.put("fatG", p.getFatG());
@@ -305,10 +473,20 @@ public class TherapyService {
         vo.setProteinG(row.getProteinG());
         vo.setFatG(row.getFatG());
         vo.setCarbG(row.getCarbG());
+        vo.setFormula(row.getFormula());
+        vo.setWeightMode(row.getWeightMode());
+        vo.setDietRatio(row.getDietRatio());
+        vo.setEnteralRatio(row.getEnteralRatio());
+        vo.setParenteralRatio(row.getParenteralRatio());
+        vo.setDeviationPct(row.getDeviationPct());
         vo.setRemark(row.getRemark());
+        vo.setParams(parseObjectMap(row.getParamsJson()));
+        vo.setTargets(parseObjectMap(row.getTargetsJson()));
         vo.setStatus(row.getStatus());
         vo.setOperatorName(row.getOperatorName());
         vo.setCreatedAt(row.getCreatedAt());
+        vo.setStartAt(row.getStartAt() != null ? row.getStartAt() : row.getCreatedAt());
+        vo.setEndAt(row.getEndAt());
         return vo;
     }
 
@@ -318,6 +496,9 @@ public class TherapyService {
         vo.setEncounterId(row.getEncounterId());
         vo.setOrderType(row.getOrderType());
         vo.setCategory(row.getCategory());
+        vo.setPrep(row.getPrep());
+        vo.setOrderDept(row.getOrderDept());
+        vo.setDeliverMeal(row.getDeliverMeal());
         vo.setContentSummary(row.getContentSummary());
         vo.setUsageSummary(row.getUsageSummary());
         vo.setAmount(row.getAmount());
@@ -329,7 +510,75 @@ public class TherapyService {
         vo.setOrderedAt(row.getOrderedAt());
         vo.setStoppedAt(row.getStoppedAt());
         vo.setItems(parseItems(row.getItemsJson()));
+        vo.setNutrientSnapshot(parseObjectMap(row.getNutrientSnapshotJson()));
+        vo.setMealEnergy(parseObjectMap(row.getMealEnergyJson()));
+        vo.setDietPlan(parseObjectList(row.getDietPlanJson()));
+        vo.setExecutions(listExecutionsForOrder(row.getId()));
         return vo;
+    }
+
+    /**
+     * 1216：新开/提交医嘱不写执行单（mock persistOrder 无 executions）；仅清空旧行，展示依赖种子或后续只读录入。
+     */
+    private void rebuildOrderExecutions(ClinicOrder row, List<Map<String, Object>> itemMaps) {
+        if (row == null || !StringUtils.hasText(row.getId())) {
+            return;
+        }
+        executionMapper.delete(new LambdaQueryWrapper<ClinicOrderExecution>()
+                .eq(ClinicOrderExecution::getOrderId, row.getId()));
+    }
+
+    private List<Map<String, Object>> listExecutionsForOrder(String orderId) {
+        if (!StringUtils.hasText(orderId)) {
+            return Collections.emptyList();
+        }
+        List<ClinicOrderExecution> rows = executionMapper.selectList(new LambdaQueryWrapper<ClinicOrderExecution>()
+                .eq(ClinicOrderExecution::getOrderId, orderId)
+                .orderByAsc(ClinicOrderExecution::getLineNo));
+        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+        for (ClinicOrderExecution ex : rows) {
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("execNo", ex.getExecNo());
+            m.put("name", ex.getProductName());
+            m.put("execAt", ex.getExecAt());
+            m.put("step", ex.getStep());
+            String unit = ex.getUnit() != null ? ex.getUnit() : "份";
+            m.put("orderedQty", ex.getOrderedQty() + unit);
+            m.put("chargedQty", ex.getChargedQty() + unit);
+            m.put("preparedQty", ex.getPreparedQty() + unit);
+            m.put("deliveredQty", ex.getDeliveredQty() + unit);
+            m.put("refundApplyQty", ex.getRefundApplyQty() + unit);
+            m.put("refundedQty", ex.getRefundedQty() + unit);
+            list.add(m);
+        }
+        return list;
+    }
+
+    private String toJsonOrNull(Map<String, Object> map) throws Exception {
+        if (map == null || map.isEmpty()) {
+            return null;
+        }
+        return objectMapper.writeValueAsString(map);
+    }
+
+    private Map<String, Object> parseObjectMap(String json) {
+        if (!StringUtils.hasText(json)) return null;
+        try {
+            return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {
+            });
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private List<Map<String, Object>> parseObjectList(String json) {
+        if (!StringUtils.hasText(json)) return null;
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<Map<String, Object>>>() {
+            });
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private List<Map<String, Object>> parseItems(String json) {
@@ -344,5 +593,11 @@ public class TherapyService {
 
     private String nullToEmpty(String s) {
         return s == null ? "" : s;
+    }
+
+    private boolean isEnteralCategory(String category) {
+        if (!StringUtils.hasText(category)) return true;
+        String c = category.trim();
+        return "肠内".equals(c) || "预包装".equals(c) || "配制".equals(c);
     }
 }
