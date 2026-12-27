@@ -11,4 +11,6 @@ public class LabCurvePointVO {
     private String unit;
     private String flag;
     private String reportId;
+    private String reportTitle;
+    private String refRange;
 }

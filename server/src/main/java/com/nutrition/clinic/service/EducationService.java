@@ -41,11 +41,17 @@ public class EducationService {
         this.encounterMapper = encounterMapper;
     }
 
-    public List<EduTemplateVO> listTemplates(String keyword) {
+    public List<EduTemplateVO> listTemplates(String keyword, String scope, String eduType) {
         LambdaQueryWrapper<ClinicEduTemplate> q = new LambdaQueryWrapper<ClinicEduTemplate>()
                 .eq(ClinicEduTemplate::getEnabled, true)
                 .orderByAsc(ClinicEduTemplate::getCategory)
                 .orderByAsc(ClinicEduTemplate::getName);
+        if (StringUtils.hasText(scope)) {
+            q.eq(ClinicEduTemplate::getScope, scope.trim());
+        }
+        if (StringUtils.hasText(eduType)) {
+            q.eq(ClinicEduTemplate::getEduType, eduType.trim());
+        }
         if (StringUtils.hasText(keyword)) {
             String kw = keyword.trim();
             q.and(w -> w.like(ClinicEduTemplate::getName, kw)
@@ -140,6 +146,7 @@ public class EducationService {
         EduTemplateVO vo = new EduTemplateVO();
         vo.setId(row.getId());
         vo.setScope(row.getScope());
+        vo.setEduType(row.getEduType());
         vo.setCategory(row.getCategory());
         vo.setName(row.getName());
         vo.setDescription(row.getDescription());

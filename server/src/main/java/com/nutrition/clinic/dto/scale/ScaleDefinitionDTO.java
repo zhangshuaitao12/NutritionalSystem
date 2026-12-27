@@ -15,6 +15,8 @@ public class ScaleDefinitionDTO {
     private String refSource;
     private String description;
     private Boolean needAnthropometry;
+    private String scoreUnit;
+    private String scoringStrategy;
     private List<ScaleResultRuleDTO> resultRules;
     private List<ScaleSectionDTO> sections;
 }

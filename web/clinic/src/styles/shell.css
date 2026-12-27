@@ -597,6 +597,8 @@ p {
 
 #detail-root > .hy-panel:first-child {
   flex: none;
+  max-height: min(240px, 38vh);
+  overflow: auto;
 }
 
 #detail-root > .hy-panel:last-child {

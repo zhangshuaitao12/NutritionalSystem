@@ -1,0 +1,190 @@
+{
+  "code": "mna-sf",
+  "bizType": "screening",
+  "name": "MNA-SF",
+  "fullName": "简易微型营养评定 MNA-SF",
+  "category": "老年筛查",
+  "version": "v1.1",
+  "refSource": "Mini Nutritional Assessment Short Form（MNA-SF）",
+  "description": "食量、体重、活动、心理创伤/急性病、精神心理、BMI",
+  "needAnthropometry": true,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
+  "resultRules": [
+    {
+      "key": "营养不良",
+      "minScore": 0,
+      "maxScore": 7,
+      "result": "营养不良",
+      "risk": "high",
+      "text": "营养不良"
+    },
+    {
+      "key": "营养不良风险",
+      "minScore": 8,
+      "maxScore": 11,
+      "result": "营养不良风险",
+      "risk": "mid",
+      "text": "营养不良风险"
+    },
+    {
+      "key": "营养正常",
+      "minScore": 12,
+      "maxScore": 30,
+      "result": "营养正常",
+      "risk": "low",
+      "text": "营养正常"
+    }
+  ],
+  "sections": [
+    {
+      "id": "sf",
+      "title": "筛查条目",
+      "items": [
+        {
+          "id": "food",
+          "type": "radio",
+          "required": true,
+          "label": "过去 3 个月因食欲减退、消化问题等导致进食减少",
+          "options": [
+            {
+              "value": "0",
+              "label": "严重减少",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "中度减少",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "没有减少",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "wl",
+          "type": "radio",
+          "required": true,
+          "label": "过去 3 个月体重下降",
+          "options": [
+            {
+              "value": "0",
+              "label": ">3kg",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "不知道",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "1~3kg",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "没有下降",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "id": "mobility",
+          "type": "radio",
+          "required": true,
+          "label": "活动能力",
+          "options": [
+            {
+              "value": "0",
+              "label": "卧床或坐椅",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "能下床/离椅但不能外出",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "可以外出",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "stress",
+          "type": "radio",
+          "required": true,
+          "label": "过去 3 个月有精神创伤或急性疾病",
+          "options": [
+            {
+              "value": "0",
+              "label": "有",
+              "score": 0
+            },
+            {
+              "value": "2",
+              "label": "没有",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "neuro",
+          "type": "radio",
+          "required": true,
+          "label": "神经精神问题",
+          "options": [
+            {
+              "value": "0",
+              "label": "严重痴呆或抑郁",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "轻度痴呆",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "没有精神心理问题",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "bmiItem",
+          "type": "radio",
+          "required": true,
+          "label": "BMI",
+          "options": [
+            {
+              "value": "0",
+              "label": "BMI < 19",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "BMI 19 ~ <21",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "BMI 21 ~ <23",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "BMI ≥ 23",
+              "score": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

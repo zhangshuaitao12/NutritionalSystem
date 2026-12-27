@@ -53,6 +53,11 @@
   width: var(--thr-ops-w);
 }
 
+.thr-order-table .thr-order-ops-col .cell {
+  overflow: visible;
+  white-space: nowrap;
+}
+
 .thr-list-toolbar {
   display: flex;
   flex-wrap: nowrap;
@@ -88,11 +93,15 @@
   gap: 8px;
 }
 
-.thr-order-ops {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  max-width: 240px;
+.thr-order-table .thr-order-ops.action-cell {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  max-width: none;
+  gap: 0;
+}
+
+.thr-order-table .thr-order-ops.action-cell > * + * {
+  margin-left: 6px;
 }
 
 /* 历史医嘱弹框 · 对齐营养设定弹框结构 */
@@ -380,6 +389,9 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 0 6px 36px 0;
+  box-sizing: border-box;
+  scroll-padding-bottom: 24px;
 }
 
 /* 膳食开嘱：外层不滚，表格区域内滚（含横向） */
@@ -506,7 +518,7 @@
 
 .thr-energy-page .thr-energy-results > .screen-section:last-child {
   margin-bottom: 0;
-  padding-bottom: 0;
+  padding-bottom: 12px;
 }
 
 .thr-energy-page .screen-form-main {
@@ -1385,13 +1397,33 @@
   margin-left: 2px;
 }
 
-/* 营养分析弹层：可滚动 */
-.thr-ana-dialog {
-  width: min(1180px, 100%);
+/* 营养分析弹层：可滚动（Element UI dialog 需打通 flex 链） */
+.thr-ana-dialog.el-dialog {
+  width: min(1180px, 100%) !important;
   max-height: calc(100vh - 48px);
+  margin-top: 5vh !important;
+  margin-bottom: 5vh !important;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.thr-ana-dialog .el-dialog__header {
+  flex-shrink: 0;
+}
+
+.thr-ana-dialog .el-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 20px 12px;
+}
+
+.thr-ana-dialog .el-dialog__footer {
+  flex-shrink: 0;
+  padding-top: 8px;
 }
 
 .thr-ana-body {
@@ -1410,6 +1442,8 @@
   gap: 8px 16px;
   margin-bottom: 10px;
   flex: none;
+  position: relative;
+  z-index: 2;
 }
 
 .thr-ana-tabs {
@@ -1441,20 +1475,58 @@
   flex: none;
 }
 
+/* 营养分析维度单选：覆盖全局 pointer-events:none，对齐原型 hy-radio */
+.thr-ana-scope .hy-radio {
+  position: relative;
+}
+
+.thr-ana-scope .hy-radio input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.thr-ana-scope .hy-radio.is-checked .hy-radio__dot {
+  border-color: var(--hy-color-primary);
+}
+
+.thr-ana-scope .hy-radio.is-checked .hy-radio__dot::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--hy-color-primary);
+}
+
 .thr-ana-content {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  max-height: min(68vh, 640px);
 }
 
 .thr-ana-scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--hy-color-border-light);
   border-radius: var(--hy-radius-md);
+}
+
+.thr-ana-content > .thr-ana-panel {
+  flex: 1;
+  min-height: 0;
 }
 
 .thr-ana-table th,
@@ -1488,12 +1560,111 @@
   min-height: 220px;
 }
 
-.thr-ana-macro__visual {
+/* 三大占比：上表 + 下环图（引线标签），对齐 1216 therapy.css */
+.thr-ana-macro {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 16px;
+  border: none;
+  padding: 16px 20px;
+}
+
+.thr-ana-macro__table-wrap {
+  flex: none;
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+  overflow: hidden;
+}
+
+.thr-ana-macro-table {
+  width: 100%;
+  margin: 0;
+}
+
+.thr-ana-macro-table th,
+.thr-ana-macro-table td {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.thr-ana-macro-table th:last-child,
+.thr-ana-macro-table td:last-child {
+  width: 55%;
+}
+
+.thr-ana-macro-table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--hy-color-border-light);
+  background: var(--hy-color-fill, #f7faf8);
+}
+
+.thr-ana-scope-hint {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--hy-color-text-secondary);
+  background: var(--hy-color-fill, #f7faf8);
+  border: 1px solid var(--hy-color-border-light);
+  border-radius: var(--hy-radius-md);
+}
+
+.thr-ana-scope-hint--meal {
+  margin-bottom: 10px;
+}
+
+.thr-ana-macro__visual {
+  flex: 1;
+  min-height: 280px;
+  display: flex;
   align-items: center;
-  gap: 28px;
-  margin-bottom: 24px;
+  justify-content: center;
+  width: 100%;
+}
+
+.thr-ana-macro__chart {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.thr-ana-macro__chart--empty {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.thr-ana-macro__empty-tip {
+  font-size: 13px;
+  color: var(--hy-color-text-placeholder);
+}
+
+.thr-ana-macro-svg {
+  width: min(440px, 100%);
+  height: auto;
+  max-height: 320px;
+  overflow: visible;
+}
+
+.thr-ana-macro-label {
+  font-size: 12px;
+  fill: var(--hy-color-text);
+  font-weight: 600;
+}
+
+.thr-ana-macro-label--pct {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--hy-color-text);
+}
+
+.thr-ana-macro-label--kcal {
+  font-size: 11px;
+  font-weight: 500;
+  fill: var(--hy-color-text-secondary);
 }
 
 .thr-ana-donut {
@@ -2006,6 +2177,10 @@
 
 .thr-diet-filter__item {
   min-width: 0;
+}
+
+.thr-diet-filter__select {
+  width: 100%;
 }
 
 .thr-diet-catalog__list {

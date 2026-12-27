@@ -4,6 +4,12 @@ function key(biz) {
   return PREFIX + (biz || 'common')
 }
 
+export function hasPersonalTemplateName(biz, name) {
+  const n = String(name || '').trim()
+  if (!n) return false
+  return listPersonalTemplates(biz).some((t) => String(t.name || '').trim() === n)
+}
+
 export function listPersonalTemplates(biz) {
   try {
     const raw = localStorage.getItem(key(biz))
@@ -21,8 +27,11 @@ export function savePersonalTemplate(biz, tpl) {
     scope: 'personal',
     name: (tpl && tpl.name) || '未命名模板',
     category: (tpl && tpl.category) || '个人',
-    description: (tpl && tpl.description) || '',
+    description: (tpl && tpl.description) || (tpl && tpl.desc) || '',
+    desc: (tpl && tpl.desc) || (tpl && tpl.description) || '',
     content: (tpl && tpl.content) || '',
+    basis: (tpl && tpl.basis) || '',
+    items: (tpl && tpl.items) || [],
     createdAt: new Date().toISOString()
   }
   list.unshift(row)

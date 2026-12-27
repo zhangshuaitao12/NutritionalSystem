@@ -1,0 +1,296 @@
+[
+  {
+    "icdCode": "R63.801",
+    "name": "营养风险",
+    "category": "营养风险与营养不良",
+    "sortNo": 1
+  },
+  {
+    "icdCode": "E40.X00",
+    "name": "营养不良病[恶性营养不良病]",
+    "category": "营养风险与营养不良",
+    "sortNo": 2
+  },
+  {
+    "icdCode": "E41.X00",
+    "name": "营养性消瘦",
+    "category": "营养风险与营养不良",
+    "sortNo": 3
+  },
+  {
+    "icdCode": "E41.X01",
+    "name": "重度营养不良伴消瘦",
+    "category": "营养风险与营养不良",
+    "sortNo": 4
+  },
+  {
+    "icdCode": "E42.X00X001",
+    "name": "消瘦性恶性营养不良病",
+    "category": "营养风险与营养不良",
+    "sortNo": 5
+  },
+  {
+    "icdCode": "E46.X00",
+    "name": "蛋白质-能量营养不良",
+    "category": "营养风险与营养不良",
+    "sortNo": 6
+  },
+  {
+    "icdCode": "E43.X00",
+    "name": "重度蛋白质-能量营养不良",
+    "category": "营养风险与营养不良",
+    "sortNo": 7
+  },
+  {
+    "icdCode": "E43.X00X001",
+    "name": "严重营养不良",
+    "category": "营养风险与营养不良",
+    "sortNo": 8
+  },
+  {
+    "icdCode": "E43.X00X002",
+    "name": "营养性水肿",
+    "category": "营养风险与营养不良",
+    "sortNo": 9
+  },
+  {
+    "icdCode": "E44.000",
+    "name": "中度蛋白质-能量营养不良",
+    "category": "营养风险与营养不良",
+    "sortNo": 10
+  },
+  {
+    "icdCode": "E44.000X001",
+    "name": "中度营养不良",
+    "category": "营养风险与营养不良",
+    "sortNo": 11
+  },
+  {
+    "icdCode": "E44.100",
+    "name": "轻度蛋白质-能量营养不良",
+    "category": "营养风险与营养不良",
+    "sortNo": 12
+  },
+  {
+    "icdCode": "E44.100X002",
+    "name": "轻度营养不良",
+    "category": "营养风险与营养不良",
+    "sortNo": 13
+  },
+  {
+    "icdCode": "E45.X00",
+    "name": "继后于蛋白质-能量营养不良的发育迟缓",
+    "category": "营养风险与营养不良",
+    "sortNo": 14
+  },
+  {
+    "icdCode": "E45.X00X001",
+    "name": "营养不良性发育缓慢",
+    "category": "营养风险与营养不良",
+    "sortNo": 15
+  },
+  {
+    "icdCode": "E45.X00X003",
+    "name": "营养不良性身材矮小",
+    "category": "营养风险与营养不良",
+    "sortNo": 16
+  },
+  {
+    "icdCode": "E46.X00X003",
+    "name": "营养不良",
+    "category": "营养风险与营养不良",
+    "sortNo": 17
+  },
+  {
+    "icdCode": "E50.900X001",
+    "name": "维生素A缺乏",
+    "category": "维生素缺乏",
+    "sortNo": 18
+  },
+  {
+    "icdCode": "E51.200",
+    "name": "韦尼克脑病",
+    "category": "维生素缺乏",
+    "sortNo": 19
+  },
+  {
+    "icdCode": "E51.900x001",
+    "name": "维生素B1缺乏（硫胺素缺乏）",
+    "category": "维生素缺乏",
+    "sortNo": 20
+  },
+  {
+    "icdCode": "E53.000",
+    "name": "核黄素缺乏",
+    "category": "维生素缺乏",
+    "sortNo": 21
+  },
+  {
+    "icdCode": "E53.100x001",
+    "name": "维生素B6缺乏",
+    "category": "维生素缺乏",
+    "sortNo": 22
+  },
+  {
+    "icdCode": "E53.800X021",
+    "name": "维生素B12缺乏",
+    "category": "维生素缺乏",
+    "sortNo": 23
+  },
+  {
+    "icdCode": "E53.802",
+    "name": "叶酸缺乏",
+    "category": "维生素缺乏",
+    "sortNo": 24
+  },
+  {
+    "icdCode": "E53.800x011",
+    "name": "生物素缺乏",
+    "category": "维生素缺乏",
+    "sortNo": 25
+  },
+  {
+    "icdCode": "E53.800x013",
+    "name": "泛酸缺乏",
+    "category": "维生素缺乏",
+    "sortNo": 26
+  },
+  {
+    "icdCode": "E53.900x001",
+    "name": "复合维生素B缺乏症",
+    "category": "维生素缺乏",
+    "sortNo": 27
+  },
+  {
+    "icdCode": "E54.x00x001",
+    "name": "坏血病",
+    "category": "维生素缺乏",
+    "sortNo": 28
+  },
+  {
+    "icdCode": "E54.x00x002",
+    "name": "维生素C缺乏（抗坏血酸缺乏）",
+    "category": "维生素缺乏",
+    "sortNo": 29
+  },
+  {
+    "icdCode": "E55.001",
+    "name": "佝偻病",
+    "category": "维生素缺乏",
+    "sortNo": 30
+  },
+  {
+    "icdCode": "E55.000x004",
+    "name": "婴儿的骨软化性佝偻病",
+    "category": "维生素缺乏",
+    "sortNo": 31
+  },
+  {
+    "icdCode": "E55.000x003",
+    "name": "幼年的骨软化性佝偻病",
+    "category": "维生素缺乏",
+    "sortNo": 32
+  },
+  {
+    "icdCode": "E55.900",
+    "name": "维生素D缺乏病",
+    "category": "维生素缺乏",
+    "sortNo": 33
+  },
+  {
+    "icdCode": "E55.002",
+    "name": "维生素D缺乏性手足抽搐症",
+    "category": "维生素缺乏",
+    "sortNo": 34
+  },
+  {
+    "icdCode": "E58.x00",
+    "name": "饮食性钙缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 35
+  },
+  {
+    "icdCode": "E59.X01",
+    "name": "克山病",
+    "category": "矿物质缺乏",
+    "sortNo": 36
+  },
+  {
+    "icdCode": "E59.x00",
+    "name": "饮食性硒缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 37
+  },
+  {
+    "icdCode": "E60.x00x001",
+    "name": "锌缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 38
+  },
+  {
+    "icdCode": "E60.x00",
+    "name": "饮食性锌缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 39
+  },
+  {
+    "icdCode": "E61.000",
+    "name": "铜缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 40
+  },
+  {
+    "icdCode": "E61.100",
+    "name": "铁缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 41
+  },
+  {
+    "icdCode": "E61.200",
+    "name": "镁缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 42
+  },
+  {
+    "icdCode": "E61.300",
+    "name": "锰缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 43
+  },
+  {
+    "icdCode": "E61.400",
+    "name": "铬缺乏",
+    "category": "矿物质缺乏",
+    "sortNo": 44
+  },
+  {
+    "icdCode": "E61.700",
+    "name": "多种营养元素缺乏",
+    "category": "综合及其他",
+    "sortNo": 45
+  },
+  {
+    "icdCode": "E61.700X001",
+    "name": "多个营养元素缺乏",
+    "category": "综合及其他",
+    "sortNo": 46
+  },
+  {
+    "icdCode": "R63.200x002",
+    "name": "营养过度",
+    "category": "营养过度与后遗症",
+    "sortNo": 47
+  },
+  {
+    "icdCode": "E64.000",
+    "name": "蛋白质-能量营养不良后遗症",
+    "category": "营养过度与后遗症",
+    "sortNo": 48
+  },
+  {
+    "icdCode": "E68.x00",
+    "name": "营养过度后遗症",
+    "category": "营养过度与后遗症",
+    "sortNo": 49
+  }
+]

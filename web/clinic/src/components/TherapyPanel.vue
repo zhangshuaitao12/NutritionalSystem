@@ -1,7 +1,7 @@
 <template>
   <div class="thr">
     <!-- 列表态：对齐原型工具条 + 筛选 + 表格 -->
-    <div v-if="view === 'list'">
+    <div v-if="view === 'list' && !settingsFormVisible">
       <div class="thr-list-toolbar">
         <div class="thr-ops">
           <el-dropdown trigger="click" @command="openTempCreate">
@@ -113,7 +113,7 @@
         <el-table-column label="停用时间" width="150" show-overflow-tooltip>
           <template slot-scope="{ row }">{{ formatTherapyDateTime(row.stoppedAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column label="操作" width="240" fixed="right" class-name="thr-order-ops-col">
           <template slot-scope="{ row }">
             <div class="thr-order-ops action-cell">
               <button v-if="row.status === 'draft'" type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="editDraftOrder(row)">编辑</button>
@@ -177,13 +177,14 @@
             </div>
           </div>
           <div v-if="dietFilterMore" class="thr-diet-filters thr-diet-filters--top">
-            <div
-              v-for="f in dietAdvFilterDefs"
-              :key="f.key"
-              class="thr-diet-filter__item"
-            >
-              <span class="hy-field__label">{{ f.label }}</span>
-              <el-select v-model="dietAdv[f.key]" size="mini" clearable placeholder="全部" @change="searchDietCatalog">
+            <div v-for="f in dietAdvFilterDefs" :key="f.key" class="thr-diet-filter__item">
+              <el-select
+                v-model="dietAdv[f.key]"
+                size="mini"
+                clearable
+                class="thr-diet-filter__select"
+                :placeholder="'请选择' + f.label"
+              >
                 <el-option v-for="opt in f.options" :key="f.key + '-' + opt" :label="opt" :value="opt" />
               </el-select>
             </div>
@@ -755,6 +756,7 @@
       :patient-profile="patientProfile"
       @changed="onSettingsChanged"
       @mode-change="onSettingsModeChange"
+      @form-visible="onSettingsFormVisible"
     />
 
     <el-dialog
@@ -845,18 +847,29 @@
             <button type="button" :class="{ 'is-active': analysisTab === 'meal' }" @click="analysisTab = 'meal'">餐次供能比</button>
           </div>
           <div class="thr-ana-scope">
-            <el-radio-group v-model="analysisScope" size="mini" @change="onAnalysisScopeChange">
-              <el-radio v-if="analysisFromCreate" label="rx">当前处方分析</el-radio>
-              <el-radio label="type">{{ '当前' + analysisTypeLabel + '分析' }}</el-radio>
-              <el-radio label="all">整体营养素分析</el-radio>
-            </el-radio-group>
+            <label
+              v-if="analysisFromCreate"
+              class="hy-radio hy-radio--inline"
+              :class="{ 'is-checked': analysisScope === 'rx' }"
+            >
+              <input v-model="analysisScope" type="radio" name="thr-ana-scope" value="rx" />
+              <span class="hy-radio__dot" /><span class="hy-radio__text">当前处方分析</span>
+            </label>
+            <label class="hy-radio hy-radio--inline" :class="{ 'is-checked': analysisScope === 'type' }">
+              <input v-model="analysisScope" type="radio" name="thr-ana-scope" value="type" />
+              <span class="hy-radio__dot" /><span class="hy-radio__text">{{ '当前' + analysisTypeLabel + '分析' }}</span>
+            </label>
+            <label class="hy-radio hy-radio--inline" :class="{ 'is-checked': analysisScope === 'overall' }">
+              <input v-model="analysisScope" type="radio" name="thr-ana-scope" value="overall" />
+              <span class="hy-radio__dot" /><span class="hy-radio__text">整体营养素分析</span>
+            </label>
           </div>
         </div>
-        <div class="thr-ana-content">
+        <div class="thr-ana-content" :key="'ana-' + analysisScope + '-' + analysisTab + '-' + analysisChannel">
           <div v-if="analysisTab === 'detail'" class="thr-ana-scroll">
             <table class="hy-table thr-ana-table">
               <thead>
-                <tr v-if="analysisScope === 'all'">
+                <tr v-if="analysisScopeKey === 'all'">
                   <th>元素分类</th><th>元素名称</th><th>肠内合计摄入</th><th>肠外合计摄入</th><th>膳食合计摄入</th>
                   <th>总摄入</th><th>总设定</th><th>参考范围</th><th>还需摄入量</th>
                 </tr>
@@ -866,7 +879,7 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row, idx) in analysisDetailRows" :key="'d-' + idx">
+                <tr v-for="(row, idx) in analysisDetailRows" :key="'d-' + analysisScopeKey + '-' + idx + '-' + row.mode">
                   <td v-if="row.catRowspan" class="thr-ana-catcell" :rowspan="row.catRowspan">{{ row.cat }}</td>
                   <td>{{ row.name }}</td>
                   <template v-if="row.mode === 'overall'">
@@ -882,35 +895,53 @@
               </tbody>
             </table>
           </div>
-          <div v-else-if="analysisTab === 'macro'" class="thr-ana-scroll">
-            <div class="thr-ana-panel thr-ana-macro">
-              <div class="thr-ana-macro__table-wrap">
-                <table class="hy-table thr-ana-macro-table">
-                  <thead>
-                    <tr><th>元素名称</th><th>{{ analysisIntakeCol }}</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="it in analysisMacroItems" :key="it.key">
-                      <td>{{ it.name }}</td>
-                      <td>{{ it.grams }}{{ it.unit }} , {{ it.kcal }}kcal</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <div class="thr-ana-macro__visual" v-html="analysisDonutHtml" />
+          <div
+            v-else-if="analysisTab === 'macro'"
+            :key="'macro-panel-' + analysisScope + '-' + analysisChannel"
+            class="thr-ana-panel thr-ana-macro"
+          >
+            <div class="thr-ana-macro__table-wrap">
+              <table class="hy-table thr-ana-macro-table">
+                <thead>
+                  <tr><th>元素名称</th><th>{{ analysisMacroPanel.colLabel }}</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="it in analysisMacroPanel.items" :key="it.key + '-' + analysisScope + '-' + it.grams">
+                    <td>{{ it.name }}</td>
+                    <td>{{ it.grams }}{{ it.unit }} , {{ it.kcal }}kcal</td>
+                  </tr>
+                </tbody>
+                <tfoot v-if="analysisMacroPanel.intakeEnergy != null">
+                  <tr>
+                    <td>摄入热量合计</td>
+                    <td><b>{{ analysisMacroPanel.intakeEnergy }}</b> kcal</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
+            <p v-if="analysisMacroPanel.scopeHint" class="thr-ana-scope-hint">{{ analysisMacroPanel.scopeHint }}</p>
+            <div :key="analysisMacroPanel.chartKey" v-html="analysisMacroPanel.donutHtml" />
           </div>
-          <div v-else-if="analysisTab === 'meal'" class="thr-ana-scroll">
-            <div v-if="!analysisMeal.total" class="thr-ana-panel thr-ana-empty">暂无餐次能量数据</div>
-            <div v-else class="thr-ana-panel thr-ana-meal">
-              <div class="thr-ana-meal__total">合计能量 <b>{{ analysisMeal.total }}</b> kcal</div>
-              <div v-for="m in analysisMeal.rows" :key="m.meal" class="thr-ana-meal-row">
+          <template v-else-if="analysisTab === 'meal'">
+            <div
+              v-if="!analysisMealPanel.total"
+              :key="'meal-empty-' + analysisScope"
+              class="thr-ana-panel thr-ana-empty"
+            >暂无餐次能量数据</div>
+            <div v-else :key="'meal-panel-' + analysisScope + '-' + analysisChannel" class="thr-ana-panel thr-ana-meal">
+              <p v-if="analysisMealPanel.scopeHint" class="thr-ana-scope-hint thr-ana-scope-hint--meal">{{ analysisMealPanel.scopeHint }}</p>
+              <div class="thr-ana-meal__total">合计能量 <b>{{ analysisMealPanel.total }}</b> kcal</div>
+              <div
+                v-for="m in analysisMealPanel.rows"
+                :key="analysisScope + '-' + m.meal + '-' + m.kcal"
+                class="thr-ana-meal-row"
+              >
                 <div class="thr-ana-meal-row__label">{{ m.meal }}</div>
                 <div class="thr-ana-meal-row__track"><span :style="{ width: m.barWidth + '%' }" /></div>
                 <div class="thr-ana-meal-row__vals"><b>{{ m.kcal }}</b> kcal · {{ m.pct }}%</div>
               </div>
             </div>
-          </div>
+          </template>
         </div>
       </div>
       <div slot="footer">
@@ -1097,6 +1128,8 @@ import {
 } from '@/utils/therapyDietDetail'
 import {
   dietProductMatchesAdv,
+  buildDietAdvFilterDefs,
+  enrichDietProducts,
   productMatchesAdv,
   PROD_ADV_FILTER_DEFS_ENTERAL,
   PROD_ADV_FILTER_DEFS_PARENTERAL
@@ -1104,9 +1137,14 @@ import {
 import {
   buildAnalysisContext,
   buildDetailTableRows,
+  aggregateActiveOrders,
+  aggregateMealMap,
   buildMacroDonutSvg,
-  buildMacroItems,
+  buildMacroItemsFromIntake,
   buildMealRows,
+  macroMealIntakeFromOrders,
+  mealMapByAnalysisScope,
+  normalizeAnalysisScope,
   channelFromCategory,
   macroIntakeColumnLabel,
   typeChannelLabel,
@@ -1122,17 +1160,6 @@ import { calcCompoundMeta, calcParenteralNpcN } from '@/utils/therapyOrderCalc'
 
 const DIET_MEALS = ['早餐', '午餐', '晚餐', '加餐']
 const ORDER_MEALS = ['早餐', '早点', '午餐', '午点', '晚餐', '晚点', '随医嘱']
-const DIET_ADV_FILTER_DEFS = [
-  { key: 'meal', label: '餐次', options: ['早餐', '午餐', '晚餐', '加餐'] },
-  { key: 'dishType', label: '菜品类型', options: ['普食', '半流', '软食', '流食'] },
-  { key: 'nutritionTrait', label: '营养特性', options: ['低盐', '低脂', '高蛋白', '糖尿病'] },
-  { key: 'dietCrowd', label: '饮食人群', options: ['成人', '老年', '儿科'] },
-  { key: 'taste', label: '口味', options: ['清淡', '辛辣'] },
-  { key: 'cuisine', label: '菜系', options: ['粤菜', '川菜', '家常'] },
-  { key: 'dietType', label: '膳食类型', options: ['治疗膳食', '基本膳食'] },
-  { key: 'cookMethod', label: '做法', options: ['蒸', '煮', '炒'] }
-]
-
 function pad2(n) {
   return n < 10 ? '0' + n : '' + n
 }
@@ -1163,6 +1190,7 @@ export default {
       orderScopeCounts: { all: 0, today: 0 },
       activeSetting: null,
       settingsEditing: false,
+      settingsFormVisible: false,
       products: [],
       productKeyword: '',
       productHits: [],
@@ -1191,9 +1219,22 @@ export default {
       submitOkContext: { category: '肠内', orderType: '临嘱' },
       analysisVisible: false,
       analysisTab: 'detail',
-      analysisScope: 'all',
+      /** 与 1216 一致：rx | type | overall（整体） */
+      analysisScope: 'overall',
       analysisFromCreate: false,
       analysisChannel: 'enteral',
+      /** 营养分析专用医嘱池（不受列表「医嘱分类」筛选，对齐原型 aggregate 全患者医嘱） */
+      analysisOrderPool: null,
+      /** 占比 / 餐次：维度切换时显式重算，避免 computed + v-html 不刷新 */
+      analysisMacroPanel: {
+        colLabel: '总摄入',
+        items: [],
+        donutHtml: '',
+        chartKey: 'macro-0',
+        intakeEnergy: null,
+        scopeHint: ''
+      },
+      analysisMealPanel: { total: 0, rows: [], scopeHint: '' },
       recommendOpen: true,
       recommendKeyword: '',
       dietCatalogTab: '膳食',
@@ -1220,6 +1261,7 @@ export default {
       skipLeaveConfirm: false,
       dietFilterMore: false,
       dietAdv: {
+        category: '',
         meal: '',
         dishType: '',
         nutritionTrait: '',
@@ -1288,7 +1330,7 @@ export default {
       return '开' + type + '医嘱 · ' + (this.createForm.category || '')
     },
     dietAdvFilterDefs() {
-      return DIET_ADV_FILTER_DEFS
+      return buildDietAdvFilterDefs(this.dietCatalogRaw)
     },
     prodAdvFilterDefs() {
       if (this.createForm.category === '肠外') return PROD_ADV_FILTER_DEFS_PARENTERAL
@@ -1549,8 +1591,18 @@ export default {
     analysisTypeLabel() {
       return typeChannelLabel(this.analysisChannel)
     },
+    analysisScopeKey() {
+      const s = this.analysisScope
+      if (s === 'rx') return 'rx'
+      if (s === 'overall' || s === 'all') return 'all'
+      return 'type'
+    },
+    analysisOrdersForContext() {
+      if (this.analysisOrderPool != null) return this.analysisOrderPool
+      return this.orders || []
+    },
     analysisContext() {
-      const scopeKey = this.analysisScope === 'rx' ? 'rx' : (this.analysisScope === 'all' ? 'all' : 'type')
+      const scopeKey = this.analysisScopeKey
       const fromCreate = this.analysisFromCreate && this.view === 'create'
       const isDiet = this.createForm.category === '膳食'
       let draftNutrientSnapshot
@@ -1560,7 +1612,7 @@ export default {
         draftMealEnergy = dietPlanAverageMealEnergy(this.dietDays)
       }
       return buildAnalysisContext({
-        orders: this.orders,
+        orders: this.analysisOrdersForContext,
         setting: this.activeSetting,
         scope: scopeKey,
         channel: this.analysisChannel,
@@ -1573,22 +1625,10 @@ export default {
       })
     },
     analysisDetailRows() {
-      return buildDetailTableRows(this.analysisContext)
+      return buildDetailTableRows(this.analysisContext, this.analysisScopeKey)
     },
     analysisIntakeCol() {
-      return macroIntakeColumnLabel(
-        this.analysisScope === 'rx' ? 'rx' : (this.analysisScope === 'all' ? 'all' : 'type'),
-        this.analysisTypeLabel
-      )
-    },
-    analysisMacroItems() {
-      return buildMacroItems(this.analysisContext)
-    },
-    analysisDonutHtml() {
-      return buildMacroDonutSvg(this.analysisMacroItems)
-    },
-    analysisMeal() {
-      return buildMealRows(this.analysisContext.mealMap || {})
+      return macroIntakeColumnLabel(this.analysisScopeKey, this.analysisTypeLabel)
     },
     productHitsFoot() {
       const n = (this.productHits || []).length
@@ -1649,6 +1689,25 @@ export default {
       if (this.analysisVisible && this.analysisFromCreate) {
         this.analysisChannel = channelFromCategory(cat)
       }
+    },
+    'filters.category'() {
+      if (this.analysisVisible && !this.analysisFromCreate && this.analysisScope === 'type') {
+        this.analysisChannel = this.resolveAnalysisChannel()
+      }
+    },
+    analysisScope(val) {
+      if (this.analysisVisible) {
+        this.rebuildAnalysisMacroMealPanels(val)
+      }
+    },
+    analysisTab() {
+      this.rebuildAnalysisMacroMealPanels()
+    },
+    analysisChannel() {
+      this.rebuildAnalysisMacroMealPanels()
+    },
+    analysisVisible(v) {
+      if (v) this.$nextTick(() => this.rebuildAnalysisMacroMealPanels())
     },
     'createForm.items': {
       deep: true,
@@ -1843,6 +1902,18 @@ export default {
       this.filters.scope = scope
       this.reloadOrders()
     },
+    /** 营养分析汇总：不套用列表「医嘱分类」，可对齐原型按患者全通道医嘱计算 */
+    async loadOrdersForAnalysis() {
+      const params = {}
+      if (this.filters.orderType !== 'all') params.orderType = this.filters.orderType
+      if (this.filters.status !== 'all') params.status = this.filters.status
+      const res = await listOrdersApi(this.encounterId, params)
+      let pool = res.data || []
+      if (this.filters.scope === 'active') {
+        pool = pool.filter((o) => this.isOrderTodayEffective(o))
+      }
+      this.analysisOrderPool = pool
+    },
     async reloadOrders() {
       this.loading = true
       try {
@@ -1954,29 +2025,139 @@ export default {
       this.openAnalysisModal(false)
     },
     onAnalysisDialogOpen() {
-      /* 维度在 openAnalysisModal 已重置 */
+      this.$nextTick(() => this.rebuildAnalysisMacroMealPanels())
     },
-    onAnalysisScopeChange() {
-      /* v-model 已更新 */
+    analysisDraftIntakeAndMealOpts() {
+      const fromCreate = this.analysisFromCreate && this.view === 'create'
+      const isDiet = this.createForm.category === '膳食'
+      let draftMealEnergy
+      let draftIntake
+      if (fromCreate && isDiet && (this.dietDays || []).length) {
+        draftIntake = dietPlanAverageIntake(this.dietDays)
+        draftMealEnergy = dietPlanAverageMealEnergy(this.dietDays)
+      } else if (fromCreate) {
+        draftIntake = sumNutrients(this.createForm.items || [])
+      }
+      const mergeDraft = fromCreate && (
+        (this.createForm.items || []).length > 0 ||
+        (draftIntake && (
+          Number(draftIntake.energyKcal) > 0 ||
+          Number(draftIntake.proteinG) > 0
+        )) ||
+        (draftMealEnergy && Object.keys(draftMealEnergy).some((k) => Number(draftMealEnergy[k]) > 0))
+      )
+      const base = {
+        excludeOrderId: this.editingOrderId || null,
+        draftItems: fromCreate ? this.createForm.items : null,
+        draftMealEnergy,
+        draftChannel: channelFromCategory(this.createForm.category),
+        mergeDraft: mergeDraft && (this.analysisScope === 'overall' || this.analysisScope === 'type'),
+        draftIntake
+      }
+      return base
+    },
+    rebuildAnalysisMacroMealPanels(scopeOverride) {
+      if (!this.analysisVisible) return
+      const scopeUi = scopeOverride != null ? scopeOverride : this.analysisScope
+      const typeLabel = this.analysisTypeLabel
+      const orders = this.analysisOrdersForContext
+      const draftOpts = this.analysisDraftIntakeAndMealOpts()
+      const intake = macroMealIntakeFromOrders(
+        orders,
+        scopeUi,
+        this.analysisChannel,
+        draftOpts
+      )
+      const items = buildMacroItemsFromIntake(intake)
+      const donutHtml = buildMacroDonutSvg(items)
+      const intakeEnergy = Math.round((Number(intake.energy) || 0) * 10) / 10
+      const chartKey =
+        'macro-' + scopeUi + '-' + this.analysisChannel + '-' + intakeEnergy + '-' +
+        items.map((i) => i.key + ':' + i.grams + ':' + i.kcal).join('|')
+      const agg = aggregateActiveOrders(orders, { excludeOrderId: draftOpts.excludeOrderId })
+      const scopeHint = this.analysisScopeIntakeHint(agg)
+      this.$set(this, 'analysisMacroPanel', {
+        colLabel: macroIntakeColumnLabel(scopeUi, typeLabel),
+        items: items.slice(),
+        donutHtml,
+        chartKey,
+        intakeEnergy,
+        scopeHint
+      })
+      let mealMap
+      if (scopeUi === 'rx') {
+        mealMap = mealMapByAnalysisScope(this.analysisContext, scopeUi, orders, draftOpts)
+      } else {
+        const filter =
+          normalizeAnalysisScope(scopeUi) === 'all' ? 'all' : this.analysisChannel
+        mealMap = aggregateMealMap(orders, Object.assign({ channelFilter: filter }, draftOpts))
+      }
+      const meal = buildMealRows(mealMap)
+      this.$set(this, 'analysisMealPanel', {
+        total: meal.total,
+        rows: (meal.rows || []).slice(),
+        scopeHint
+      })
+    },
+    /** 当仅肠内（或单通道）有摄入时，整体与当前类型分析的摄入数值必然一致 */
+    analysisScopeIntakeHint(agg) {
+      if (this.analysisScope === 'rx') return ''
+      const draftOpts = this.analysisDraftIntakeAndMealOpts()
+      if (!agg || !agg.has) {
+        agg = { has: {} }
+      }
+      const has = {
+        enteral: !!agg.has.enteral,
+        parenteral: !!agg.has.parenteral,
+        diet: !!agg.has.diet
+      }
+      const draft = draftOpts.draftIntake
+      const draftHas =
+        draft &&
+        (Number(draft.energyKcal) > 0 ||
+          Number(draft.proteinG) > 0 ||
+          Number(draft.fatG) > 0 ||
+          Number(draft.carbG) > 0)
+      if (this.analysisFromCreate && draftHas && draftOpts.draftChannel) {
+        has[draftOpts.draftChannel] = true
+      }
+      const channels =
+        (has.enteral ? 1 : 0) + (has.parenteral ? 1 : 0) + (has.diet ? 1 : 0)
+      if (channels <= 1) {
+        const name = has.parenteral ? '肠外' : has.diet ? '膳食' : '肠内'
+        return (
+          '当前纳入分析的有效医嘱仅在「' + name +
+          '」通道有营养摄入；整体分析与「当前' + name + '分析」的克数、热量、餐次合计相同。' +
+          '肠外/膳食有摄入后，切换维度才会出现差异。'
+        )
+      }
+      return ''
+    },
+    resolveAnalysisChannel() {
+      const c = this.filters.category
+      if (!c || c === 'all') return 'enteral'
+      return channelFromCategory(c)
     },
     async openAnalysisModal(fromCreate) {
       if (fromCreate && this.createForm.category === '膳食') {
         this.syncDietDayFromDraft()
       }
-      await Promise.all([this.reloadOrders(), this.loadActiveSetting()])
+      await Promise.all([
+        this.reloadOrders(),
+        this.loadOrdersForAnalysis(),
+        this.loadActiveSetting()
+      ])
       this.analysisFromCreate = !!fromCreate
       this.analysisTab = 'detail'
       if (fromCreate) {
         this.analysisScope = 'rx'
         this.analysisChannel = channelFromCategory(this.createForm.category)
       } else {
-        this.analysisScope = 'all'
-        const cat = this.filters.category && this.filters.category !== 'all'
-          ? this.filters.category
-          : '肠内'
-        this.analysisChannel = channelFromCategory(cat)
+        this.analysisScope = 'overall'
+        this.analysisChannel = this.resolveAnalysisChannel()
       }
       this.analysisVisible = true
+      this.$nextTick(() => this.rebuildAnalysisMacroMealPanels())
     },
     toOrderItem(row) {
       return {
@@ -2054,9 +2235,28 @@ export default {
       this.loadActiveSetting()
       this.$emit('changed')
     },
+    onSettingsFormVisible(visible) {
+      this.settingsFormVisible = !!visible
+      if (visible) {
+        this.$emit('mode-change', 'form')
+        return
+      }
+      this.emitTherapyPanelMode()
+    },
     onSettingsModeChange(editing) {
       this.settingsEditing = !!editing
-      this.$emit('mode-change', editing || (this.isFormEditing() && this.hasDraftContent()))
+      this.emitTherapyPanelMode(editing)
+    },
+    emitTherapyPanelMode(settingsDirty) {
+      if (this.settingsFormVisible) {
+        this.$emit('mode-change', 'form')
+        return
+      }
+      const dirty = settingsDirty || (this.isFormEditing() && this.hasDraftContent())
+      if (this.view === 'create') this.$emit('mode-change', 'create')
+      else if (this.view === 'detail') this.$emit('mode-change', 'detail')
+      else if (dirty) this.$emit('mode-change', 'form')
+      else this.$emit('mode-change', 'list')
     },
     openTempCreate(category) {
       if (category === '服务项目') {
@@ -2315,7 +2515,7 @@ export default {
         category: this.dietCatalogTab,
         keyword: this.productKeyword || undefined
       })
-      this.dietCatalogRaw = res.data || []
+      this.dietCatalogRaw = enrichDietProducts(res.data || [])
       this.dietCatalog = this.dietCatalogRaw
     },
     dietLineAmount(line) {
@@ -2957,11 +3157,6 @@ export default {
   border-color: #f5dab1;
   color: #b88230;
 }
-.thr-order-ops {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-}
 .danger {
   color: #f56c6c !important;
 }
@@ -2970,6 +3165,7 @@ export default {
   border-color: #f56c6c;
 }
 .thr {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;

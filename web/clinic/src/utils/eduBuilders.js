@@ -195,34 +195,7 @@ export function sumPlanNutrients(plan) {
   }
 }
 
-export function generateSmartRecipe(opts) {
-  const days = Math.max(1, Math.min(7, Number(opts && opts.days) || 3))
-  let pool = [
-    { meal: '早餐', productName: '杂粮粥', amount: '40g', energy: 146, protein: 5.4, fat: 2.8, carb: 24, kind: '膳食', unit: '份', qty: 1 },
-    { meal: '早餐', productName: '水煮蛋', amount: '50g', energy: 72, protein: 6.5, fat: 5.0, carb: 0.7, kind: '膳食', unit: '份', qty: 1 },
-    { meal: '午餐', productName: '清蒸鱼', amount: '100g', energy: 105, protein: 18.6, fat: 3.4, carb: 0, kind: '膳食', unit: '份', qty: 1 },
-    { meal: '午餐', productName: '时蔬', amount: '150g', energy: 54, protein: 4.5, fat: 0.6, carb: 7.2, kind: '膳食', unit: '份', qty: 1 },
-    { meal: '午餐', productName: '米饭', amount: '80g', energy: 276, protein: 5.8, fat: 0.8, carb: 62, kind: '膳食', unit: '份', qty: 1 },
-    { meal: '晚餐', productName: '豆腐汤', amount: '100g', energy: 82, protein: 8.1, fat: 3.7, carb: 2.4, kind: '膳食', unit: '份', qty: 1 },
-    { meal: '晚餐', productName: '瘦肉炒青菜', amount: '50g', energy: 72, protein: 10.2, fat: 3.1, carb: 0.8, kind: '膳食', unit: '份', qty: 1 }
-  ]
-  if (opts && opts.avoid && /鱼/.test(opts.avoid)) {
-    pool = pool.map((x) => {
-      if (x.productName === '清蒸鱼') {
-        return Object.assign({}, x, { productName: '香菇鸡胸', energy: 133, protein: 23.3, fat: 4.0 })
-      }
-      return x
-    })
-  }
-  const plan = emptyRecipeDays(days)
-  plan.forEach((d) => {
-    d.items = pool.map((x) => Object.assign({}, x))
-  })
-  return {
-    title: ((opts && opts.crowd) || '通用') + ' · ' + days + ' 日智能食谱',
-    plan
-  }
-}
+export { generateSmartRecipe } from '@/utils/smartRecipeGenerator'
 
 export function validateExchangeRatios(proteinPct, fatPct, carbPct) {
   const p = Number(proteinPct)
@@ -235,6 +208,27 @@ export function validateExchangeRatios(proteinPct, fatPct, carbPct) {
     return { ok: false, message: '供能比合计须为 100%（当前 ' + sum + '%）' }
   }
   return { ok: true, sum }
+}
+
+/** 对齐原型 normalizeExchangeRatioState：合计偏离 100% 时优先修正碳水 */
+export function normalizeExchangeRatios(proteinPct, fatPct, carbPct) {
+  let p = Number(proteinPct)
+  let f = Number(fatPct)
+  let c = Number(carbPct)
+  if (!isFinite(p) || p < 0) p = 15
+  if (!isFinite(f) || f < 0) f = 25
+  if (!isFinite(c) || c < 0) c = 60
+  let sum = +(p + f + c).toFixed(2)
+  if (Math.abs(sum - 100) > 1) {
+    c = Math.max(0, +(100 - p - f).toFixed(1))
+    sum = +(p + f + c).toFixed(2)
+    if (Math.abs(sum - 100) > 1) {
+      p = 15
+      f = 25
+      c = 60
+    }
+  }
+  return { protein: p, fat: f, carb: c }
 }
 
 export function exchangeActualRatios(totals) {
@@ -475,7 +469,20 @@ export function serializeExchangeContent(meals, portions) {
 
 export function serializePagodaContent(pagoda) {
   if (!pagoda) return ''
-  const lines = ['【' + (pagoda.name || '膳食宝塔') + '】', '适用：' + (pagoda.crowd || '-')]
+  const lines = ['【' + (pagoda.name || '膳食宝塔') + '】']
+  if (pagoda.crowd) lines.push('适用：' + pagoda.crowd)
+  if (pagoda.levels && pagoda.levels.length) {
+    pagoda.levels.forEach((lv) => {
+      ;(lv.items || []).forEach((it) => {
+        lines.push(
+          '- ' + (lv.label || '') + ' / ' + (it.name || '')
+            + '：建议 ' + (it.suggest != null ? it.suggest : '-') + (it.unit || '克')
+            + '（' + (it.rangeLabel || '-') + '）'
+        )
+      })
+    })
+    return lines.join('\n')
+  }
   ;(pagoda.layers || []).forEach((l) => {
     lines.push('- ' + l.name + '（' + (l.detail || '') + '）：建议 ' + l.defValue + l.unit
       + '（范围 ' + l.rangeMin + '–' + l.rangeMax + l.unit + '）'
@@ -484,9 +491,41 @@ export function serializePagodaContent(pagoda) {
   return lines.join('\n')
 }
 
+function stripHtml(html) {
+  return String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+export function serializeExerciseContent(items, weightKg) {
+  const lines = ['体重：' + (weightKg != null ? weightKg : '-') + ' kg']
+  ;(items || []).forEach((it) => {
+    const mins = it.durationMin != null ? it.durationMin : it.duration
+    lines.push(
+      '- ' + (it.name || '') + ' · MET ' + (it.met != null ? it.met : '-')
+        + ' · ' + (it.freqCount || '-') + ' 次 · ' + (mins || '-') + ' min/次 · 单次 ' + (it.kcal != null ? it.kcal : '-') + ' kcal'
+    )
+  })
+  return lines.join('\n')
+}
+
 /** 提交时写入 content：结构化 JSON（含可读 text 兜底） */
 export function packEduContent(kind, payload) {
   const base = { __eduStruct: 1, kind: kind }
+  if (kind === 'edu') {
+    const html = (payload && payload.html) || ''
+    return JSON.stringify(Object.assign({}, base, {
+      html,
+      text: stripHtml(html)
+    }))
+  }
+  if (kind === 'exercise') {
+    const items = (payload && payload.items) || []
+    const weightKg = payload && payload.weightKg
+    return JSON.stringify(Object.assign({}, base, {
+      items,
+      weightKg,
+      text: serializeExerciseContent(items, weightKg)
+    }))
+  }
   if (kind === 'recipe') {
     const plan = (payload && payload.plan) || []
     return JSON.stringify(Object.assign({}, base, {
@@ -505,10 +544,23 @@ export function packEduContent(kind, payload) {
     }))
   }
   if (kind === 'pagoda') {
-    const pagoda = (payload && payload.pagoda) || null
+    const levels = (payload && payload.levels) || null
+    const pagodaId = payload && payload.pagodaId
+    const name = payload && payload.name
+    const crowd = payload && payload.crowd
+    const legacy = (payload && payload.pagoda) || null
+    if (levels && levels.length) {
+      return JSON.stringify(Object.assign({}, base, {
+        pagodaId,
+        levels,
+        name,
+        crowd,
+        text: serializePagodaContent({ name, crowd, levels })
+      }))
+    }
     return JSON.stringify(Object.assign({}, base, {
-      pagoda,
-      text: serializePagodaContent(pagoda)
+      pagoda: legacy,
+      text: serializePagodaContent(legacy)
     }))
   }
   return (payload && payload.text) || ''
@@ -526,11 +578,18 @@ export function parseEduContent(content, eduType) {
         return {
           kind: obj.kind,
           text: obj.text || '',
+          html: obj.html || '',
           plan: obj.plan || [],
           meals: normalizeExchangeMeals(obj.meals),
           portions: obj.portions || null,
           exchKcal: obj.exchKcal,
-          pagoda: obj.pagoda || null
+          pagoda: obj.pagoda || null,
+          pagodaId: obj.pagodaId,
+          levels: obj.levels || null,
+          name: obj.name,
+          crowd: obj.crowd,
+          items: obj.items || [],
+          weightKg: obj.weightKg
         }
       }
     } catch (e) { /* fall through */ }

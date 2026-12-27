@@ -6,16 +6,16 @@
           <div class="filters filters-row">
             <el-input v-model="query.keyword" clearable placeholder="姓名" style="width:110px" size="small" />
             <el-input v-model="query.hospNo" clearable placeholder="住院号" style="width:130px" size="small" />
-            <el-select v-model="query.deptName" clearable placeholder="科室" style="width:120px" size="small">
+            <el-select v-model="query.deptName" clearable placeholder="查询科室" style="width:120px" size="small">
               <el-option v-for="d in depts" :key="d" :label="d" :value="d" />
             </el-select>
-            <el-select v-model="query.wardName" clearable placeholder="病区" style="width:120px" size="small">
+            <el-select v-model="query.wardName" clearable placeholder="查询病区" style="width:120px" size="small">
               <el-option v-for="w in wards" :key="w" :label="w" :value="w" />
             </el-select>
-            <el-select v-model="query.tag" clearable placeholder="标签" style="width:110px" size="small">
+            <el-select v-model="query.tag" clearable placeholder="查询标签" style="width:110px" size="small">
               <el-option v-for="t in tags" :key="t" :label="t" :value="t" />
             </el-select>
-            <el-select v-model="query.risk" clearable placeholder="风险" style="width:120px" size="small">
+            <el-select v-model="query.risk" clearable placeholder="查询风险" style="width:120px" size="small">
               <el-option label="高风险" value="high" />
               <el-option label="中风险" value="mid" />
               <el-option label="低风险/无风险" value="low" />
@@ -75,11 +75,12 @@
             <el-table-column prop="treatSummary" label="营养治疗" width="140" show-overflow-tooltip />
             <el-table-column prop="admitDate" label="入院时间" width="100" />
             <el-table-column prop="dischargeDate" label="出院时间" width="100" />
-            <el-table-column label="操作" width="160" fixed="right">
+            <el-table-column label="操作" width="220" fixed="right">
               <template slot-scope="{ row }">
                 <div class="action-cell">
                   <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openDetail(row)">详情</button>
                   <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openTimeline(row)">病历总览</button>
+                  <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="onReadmit(row)">重新入院</button>
                 </div>
               </template>
             </el-table-column>
@@ -96,7 +97,7 @@
 </template>
 
 <script>
-import { listDischargedApi } from '@/api'
+import { listDischargedApi, readmitEncounterApi } from '@/api'
 
 const emptyQuery = () => ({
   keyword: '',
@@ -165,10 +166,34 @@ export default {
       }
     },
     openDetail(row) {
-      this.$router.push({ name: 'patient-detail', params: { id: row.id } })
+      this.$router.push({
+        name: 'patient-detail',
+        params: { id: row.id },
+        query: { from: 'out' }
+      })
     },
     openTimeline(row) {
-      this.$router.push({ name: 'patient-detail', params: { id: row.id }, query: { tab: 'timeline' } })
+      this.$router.push({
+        name: 'patient-detail',
+        params: { id: row.id },
+        query: { tab: 'timeline', from: 'out' }
+      })
+    },
+    onReadmit(row) {
+      this.$confirm(
+        '将为「' + (row.patientName || '') + '」新建在院就诊并记录重新入院信息，是否继续？',
+        '重新入院',
+        { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' }
+      ).then(async () => {
+        const res = await readmitEncounterApi(row.id, {})
+        this.$message.success('已办理重新入院')
+        this.$router.push({
+          name: 'patient-detail',
+          params: { id: res.data.id },
+          query: { tab: 'screen' }
+        })
+        this.load()
+      }).catch(() => {})
     }
   }
 }

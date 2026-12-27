@@ -48,8 +48,8 @@ export function openPrintPreview(opts) {
 <style>
   * { box-sizing: border-box; }
   body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #1f1f1f; margin: 24px; font-size: 13px; }
-  h1 { font-size: 18px; margin: 0 0 6px; color: #00a478; }
-  .sub { color: #666; margin-bottom: 16px; font-size: 12px; }
+  h1 { font-size: 18px; margin: 0 0 8px; color: #00a478; text-align: center; font-weight: 600; }
+  .sub { color: #666; margin-bottom: 16px; font-size: 12px; text-align: center; }
   h2 { font-size: 14px; margin: 18px 0 8px; border-left: 3px solid #00a478; padding-left: 8px; }
   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-bottom: 12px; }
   .field { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #e8e8e8; }
@@ -68,11 +68,25 @@ export function openPrintPreview(opts) {
   ${bodyHtml}
 </body></html>`
 
-  const win = window.open('', '_blank', 'noopener,noreferrer,width=920,height=720')
-  if (!win) return false
-  win.document.open()
-  win.document.write(html)
-  win.document.close()
+  return openPrintHtmlDocument(html)
+}
+
+/** 用 Blob URL 打开 HTML（避免 noopener 导致 document.write 空白页） */
+export function openPrintHtmlDocument(html) {
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const win = window.open(url, '_blank')
+  if (!win) {
+    URL.revokeObjectURL(url)
+    return false
+  }
+  setTimeout(() => {
+    try {
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      /* ignore */
+    }
+  }, 120000)
   return true
 }
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="page page-detail" v-loading="loading">
+  <div id="detail-root" class="page page-detail" v-loading="loading">
     <template v-if="detail">
       <section class="hy-panel">
         <div class="hy-panel__body is-padded">
@@ -23,8 +23,28 @@
                   <span><em>住院号：</em>{{ detail.hospNo }}</span>
                   <span><em>科室：</em>{{ detail.deptName }}</span>
                   <span><em>病区/床号：</em>{{ detail.wardName }} / {{ detail.bedNo }}</span>
+                  <span v-if="detail.admitDate"><em>入院：</em>{{ detail.admitDate }}</span>
+                  <span v-if="isDischarged"><em>出院：</em>{{ detail.dischargeDate || '-' }}</span>
                   <span><em>入院诊断：</em>{{ detail.admitDiagnosis || '-' }}</span>
                   <span><em>管理人：</em>{{ detail.managerName || '-' }}</span>
+                  <span v-if="isDischarged" class="hy-tag hy-tag--muted">已出院</span>
+                  <span v-else class="hy-tag hy-tag--success">在院</span>
+                </div>
+                <div v-if="visits.length > 1" class="detail-visit-row">
+                  <span class="detail-visit-label">历次住院</span>
+                  <el-select
+                    :value="detail.id"
+                    size="small"
+                    class="detail-visit-select"
+                    @change="onSwitchVisit"
+                  >
+                    <el-option
+                      v-for="v in visits"
+                      :key="v.id"
+                      :label="visitOptionLabel(v)"
+                      :value="v.id"
+                    />
+                  </el-select>
                 </div>
               </div>
             </div>
@@ -34,6 +54,12 @@
               <button type="button" class="hy-btn hy-btn--ghost" @click="toastDemo('账单打印')">账单打印</button>
               <button type="button" class="hy-btn hy-btn--secondary" @click="toastDemo('充值')">充值</button>
               <button type="button" class="hy-btn hy-btn--ghost" @click="toastDemo('编辑')">编辑</button>
+              <button
+                v-if="isDischarged"
+                type="button"
+                class="hy-btn hy-btn--secondary"
+                @click="onReadmit"
+              >重新入院</button>
               <button type="button" class="hy-btn hy-btn--ghost" @click="leavePatientPage">返回列表</button>
             </div>
           </div>
@@ -51,14 +77,19 @@
               @click="switchTab(t.key)"
             >{{ t.label }}</button>
           </div>
-          <div class="tab-body" :class="{
-            'is-screen-form': isScreenFormLayout,
-            'is-timeline': tab === 'timeline'
-          }">
+          <div
+            id="tab-body"
+            class="tab-body"
+            :class="{
+              'is-screen-form': isScreenFormLayout,
+              'is-timeline': tab === 'timeline'
+            }"
+          >
             <timeline-panel
               v-if="tab === 'timeline'"
+              ref="timelinePanel"
               :encounter-id="detail.id"
-              @goto-tab="switchTab"
+              :patient-profile="detail"
             />
             <screening-panel
               v-else-if="tab === 'screen'"
@@ -106,6 +137,7 @@
               v-else-if="tab === 'edu'"
               ref="eduPanel"
               :encounter-id="detail.id"
+              :patient-profile="detail"
               @changed="load"
             />
             <history-panel
@@ -133,7 +165,7 @@
 </template>
 
 <script>
-import { getEncounterApi } from '@/api'
+import { getEncounterApi, listEncounterVisitsApi, readmitEncounterApi } from '@/api'
 import TimelinePanel from '@/components/TimelinePanel.vue'
 import ScreeningPanel from '@/components/ScreeningPanel.vue'
 import AssessmentPanel from '@/components/AssessmentPanel.vue'
@@ -165,6 +197,7 @@ export default {
     return {
       loading: false,
       detail: null,
+      visits: [],
       tab: this.$route.query.tab || 'screen',
       panelMode: 'list',
       tabs: [
@@ -188,10 +221,13 @@ export default {
       return hit ? hit.label : ''
     },
     isScreenFormLayout() {
-      if (this.tab === 'diagnosis' || this.tab === 'round' || this.tab === 'consult' || this.tab === 'edu') {
+      if (this.tab === 'diagnosis' || this.tab === 'round' || this.tab === 'consult' || this.tab === 'edu' || this.tab === 'monitor' || this.tab === 'lab') {
         return true
       }
       return this.panelMode === 'form' || this.panelMode === 'create' || this.panelMode === 'detail'
+    },
+    isDischarged() {
+      return this.detail && this.detail.status === 'discharged'
     }
   },
   watch: {
@@ -229,7 +265,7 @@ export default {
           this.$refs.consultPanel.startNew(q.consultId || q.taskId || '')
         }
         if (this.tab === 'round' && this.$refs.roundPanel) {
-          this.$refs.roundPanel.startNew(q.taskId || '')
+          this.$refs.roundPanel.applyTaskRoute(q.taskId || '', true)
         }
       })
     },
@@ -242,9 +278,42 @@ export default {
       // 对齐原型 patient-detail.js：顶栏按钮统一 toast「xxx（原型演示）」
       this.$message.info(name + '（原型演示）')
     },
+    visitOptionLabel(v) {
+      const st = v.status === 'discharged' ? '出院' : '在院'
+      const ad = v.admitDate || ''
+      const dc = v.dischargeDate ? (' ~ ' + v.dischargeDate) : ''
+      return ad + dc + ' · ' + st + ' · ' + (v.deptName || '')
+    },
+    onSwitchVisit(encounterId) {
+      if (!encounterId || encounterId === this.detail.id) return
+      this.$router.push({
+        name: 'patient-detail',
+        params: { id: encounterId },
+        query: { ...this.$route.query, tab: this.tab }
+      })
+    },
+    onReadmit() {
+      if (!this.detail || !this.isDischarged) return
+      this.$confirm(
+        '将为该患者新建本次住院就诊，并记录重新入院时间与操作人。确认继续？',
+        '重新入院',
+        { type: 'warning', confirmButtonText: '确认入院', cancelButtonText: '取消' }
+      ).then(async () => {
+        const res = await readmitEncounterApi(this.detail.id, {})
+        this.$message.success('已办理重新入院')
+        const q = { ...this.$route.query }
+        delete q.from
+        this.$router.replace({
+          name: 'patient-detail',
+          params: { id: res.data.id },
+          query: { ...q, tab: this.tab }
+        })
+      }).catch(() => {})
+    },
     leavePatientPage() {
       const panel = this.getActivePanelRef()
-      const go = () => this.$router.push('/patients-in')
+      const back = (this.$route.query || {}).from === 'out' ? '/patients-out' : '/patients-in'
+      const go = () => this.$router.push(back)
       if (panel && typeof panel.guardLeave === 'function') {
         panel.guardLeave(go)
         return
@@ -288,12 +357,23 @@ export default {
         return
       }
       this.tab = next
+      if (next === 'timeline') {
+        this.$nextTick(() => {
+          const tl = this.$refs.timelinePanel
+          if (tl && typeof tl.load === 'function') tl.load()
+        })
+      }
     },
     async load() {
       this.loading = true
       try {
-        const res = await getEncounterApi(this.$route.params.id)
-        this.detail = res.data
+        const id = this.$route.params.id
+        const [detailRes, visitsRes] = await Promise.all([
+          getEncounterApi(id),
+          listEncounterVisitsApi(id).catch(() => ({ data: [] }))
+        ])
+        this.detail = detailRes.data
+        this.visits = visitsRes.data || []
         this.$nextTick(() => this.consumeActionParam())
       } finally {
         this.loading = false
@@ -343,16 +423,44 @@ export default {
 }
 .tab-body >>> .tl-page,
 .tab-body >>> .diag-split,
+.tab-body >>> .edu-panel-root,
+.tab-body >>> .edu-split,
 .tab-body >>> .thr,
 .tab-body >>> .screening-panel,
 .tab-body >>> .assessment-panel,
 .tab-body >>> .round-panel,
 .tab-body >>> .history-panel,
-.tab-body >>> .monitor-panel {
+.tab-body >>> .mon-page,
+.tab-body >>> .lab-page {
   flex: 1 1 0;
   min-height: 0;
+  height: 100%;
 }
 .tab-body >>> .screen-form-page {
   height: 100%;
+}
+.detail-visit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.detail-visit-label {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+.detail-visit-select {
+  width: min(420px, 100%);
+}
+.hy-tag--success {
+  border-color: #389e0d;
+  color: #389e0d;
+  background: #f6ffed;
+}
+.hy-tag--muted {
+  border-color: #8c8c8c;
+  color: #595959;
+  background: #fafafa;
 }
 </style>

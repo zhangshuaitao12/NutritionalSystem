@@ -280,8 +280,12 @@ export default {
     },
     taskId: {
       immediate: true,
-      handler(id) {
-        if (id) this.$nextTick(() => this.startNew(id))
+      handler(id, oldId) {
+        if (!id || id === oldId) return
+        this.$nextTick(() => {
+          if (this.loading) return
+          this.applyTaskRoute(id, this.preferRegisterForm())
+        })
       }
     }
   },
@@ -352,12 +356,63 @@ export default {
             this.mode = 'empty'
             this.selectedId = null
           }
+        } else if (this.mode === 'form' && this.form.taskId) {
+          const draft = this.list.find(
+            (r) => r.taskId === this.form.taskId && r.status === 'draft'
+          )
+          if (draft) this.selectedId = draft.id
         }
       } finally {
         this.loading = false
+        if (this.taskId) {
+          this.$nextTick(() => {
+            if (this.mode === 'empty') {
+              this.applyTaskRoute(this.taskId, this.preferRegisterForm())
+            }
+          })
+        }
+      }
+    },
+    preferRegisterForm() {
+      return !!(this.$route && this.$route.query && this.$route.query.action === 'new')
+    },
+    applyTaskRoute(taskId, preferForm) {
+      if (!taskId) return
+      const rec = this.list.find((r) => r.taskId === taskId && r.status !== 'void')
+      if (rec && rec.status === 'draft') {
+        this.openDraftForm(rec)
+        return
+      }
+      if (rec) {
+        this.openDetail(rec)
+        return
+      }
+      if (preferForm) {
+        this.startNew(taskId)
+      }
+    },
+    openDraftForm(rec) {
+      this.mode = 'form'
+      this.selectedId = rec.id
+      this.current = rec
+      this.form = {
+        id: rec.id,
+        roundTime: rec.roundTime || this.nowStr(),
+        content: rec.content || '',
+        quickOptions: (rec.quickOptions || []).slice(),
+        taskId: rec.taskId || '',
+        adverseEvents: JSON.parse(JSON.stringify(rec.adverseEvents || []))
       }
     },
     startNew(taskId) {
+      const tid = typeof taskId === 'string' ? taskId : (this.taskId || '')
+      const draft = tid
+        ? this.list.find((r) => r.taskId === tid && r.status === 'draft')
+        : null
+      if (draft) {
+        this.openDraftForm(draft)
+        return
+      }
       this.mode = 'form'
       this.selectedId = null
       this.current = null
@@ -366,21 +421,16 @@ export default {
         roundTime: this.nowStr(),
         content: '',
         quickOptions: [],
-        taskId: typeof taskId === 'string' ? taskId : (this.taskId || ''),
+        taskId: tid,
         adverseEvents: []
       }
     },
+    openFromTask(taskId) {
+      this.applyTaskRoute(taskId, false)
+    },
     continueDraft() {
       if (!this.current || this.current.status !== 'draft') return
-      this.mode = 'form'
-      this.form = {
-        id: this.current.id,
-        roundTime: this.current.roundTime || this.nowStr(),
-        content: this.current.content || '',
-        quickOptions: (this.current.quickOptions || []).slice(),
-        taskId: this.current.taskId || '',
-        adverseEvents: JSON.parse(JSON.stringify(this.current.adverseEvents || []))
-      }
+      this.openDraftForm(this.current)
     },
     openAeDialog() {
       this.aeForm = { title: '', type: '肠内相关', level: '一般', desc: '' }
@@ -482,7 +532,8 @@ export default {
         await this.reload()
         const planRes = await getRoundPlanApi(this.encounterId)
         this.plan = planRes.data
-        this.openDetail(res.data)
+        const row = this.list.find((x) => x.id === (res.data && res.data.id)) || res.data
+        if (row) this.openDetail(row)
         this.$emit('changed')
       } finally {
         this.submitting = false

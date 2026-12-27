@@ -1,0 +1,70 @@
+{
+  "code": "diet-recall",
+  "bizType": "assessment",
+  "name": "膳食回顾",
+  "fullName": "膳食回顾",
+  "category": "膳食评估",
+  "version": "v1.0",
+  "refSource": "24 小时/三日膳食回顾法",
+  "description": "近 24 小时或三日膳食摄入回顾",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
+  "resultRules": [
+    {
+      "key": "摄入基本达标",
+      "minScore": 0,
+      "maxScore": 0,
+      "result": "摄入基本达标",
+      "risk": "low",
+      "text": "摄入基本达标"
+    },
+    {
+      "key": "摄入偏低",
+      "minScore": 1,
+      "maxScore": 1,
+      "result": "摄入偏低",
+      "risk": "mid",
+      "text": "摄入偏低"
+    },
+    {
+      "key": "摄入明显不足",
+      "minScore": 2,
+      "maxScore": 30,
+      "result": "摄入明显不足",
+      "risk": "high",
+      "text": "摄入明显不足"
+    }
+  ],
+  "sections": [
+    {
+      "id": "diet",
+      "title": "摄入评估",
+      "items": [
+        {
+          "id": "intakeLevel",
+          "type": "radio",
+          "required": true,
+          "label": "总体摄入水平",
+          "options": [
+            {
+              "value": "0",
+              "label": "达到推荐量的 75% 以上",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "达到推荐量的 50%~75%",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "低于推荐量的 50%",
+              "score": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

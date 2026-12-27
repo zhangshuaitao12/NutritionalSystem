@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.nutrition.clinic.common.BusinessException;
 import com.nutrition.clinic.config.AuthInterceptor;
 import com.nutrition.clinic.dto.ClinicDiagnosisVO;
+import com.nutrition.clinic.dto.LabItemVO;
+import com.nutrition.clinic.dto.LabReportVO;
 import com.nutrition.clinic.dto.SubmitDiagnosisRequest;
 import com.nutrition.clinic.entity.AssessmentRecord;
 import com.nutrition.clinic.entity.ClinicConsultRecord;
@@ -51,6 +53,9 @@ public class DiagnosisService {
     private final ClinicConsultRecordMapper consultRecordMapper;
     private final ClinicLabReportMapper labReportMapper;
     private final ClinicNutritionSettingMapper nutritionSettingMapper;
+    private final DiagnosisDictStore diagnosisDictStore;
+    private final DiagnosisTemplateStore diagnosisTemplateStore;
+    private final LabService labService;
 
     public DiagnosisService(NutritionDiagnosisDictMapper dictMapper,
                             ClinicDiagnosisMapper diagnosisMapper,
@@ -61,7 +66,10 @@ public class DiagnosisService {
                             ClinicMedicalHistoryMapper medicalHistoryMapper,
                             ClinicConsultRecordMapper consultRecordMapper,
                             ClinicLabReportMapper labReportMapper,
-                            ClinicNutritionSettingMapper nutritionSettingMapper) {
+                            ClinicNutritionSettingMapper nutritionSettingMapper,
+                            DiagnosisDictStore diagnosisDictStore,
+                            DiagnosisTemplateStore diagnosisTemplateStore,
+                            LabService labService) {
         this.dictMapper = dictMapper;
         this.diagnosisMapper = diagnosisMapper;
         this.encounterMapper = encounterMapper;
@@ -72,41 +80,59 @@ public class DiagnosisService {
         this.consultRecordMapper = consultRecordMapper;
         this.labReportMapper = labReportMapper;
         this.nutritionSettingMapper = nutritionSettingMapper;
+        this.diagnosisDictStore = diagnosisDictStore;
+        this.diagnosisTemplateStore = diagnosisTemplateStore;
+        this.labService = labService;
+    }
+
+    public List<Map<String, Object>> listTemplates() {
+        return diagnosisTemplateStore.listPublic();
     }
 
     public List<Map<String, Object>> listDict(String keyword, String category) {
-        LambdaQueryWrapper<NutritionDiagnosisDict> q = new LambdaQueryWrapper<NutritionDiagnosisDict>()
+        Map<String, NutritionDiagnosisDict> dbByCode = new LinkedHashMap<String, NutritionDiagnosisDict>();
+        List<NutritionDiagnosisDict> dbRows = dictMapper.selectList(new LambdaQueryWrapper<NutritionDiagnosisDict>()
                 .eq(NutritionDiagnosisDict::getEnabled, true)
-                .orderByAsc(NutritionDiagnosisDict::getSortNo);
-        if (StringUtils.hasText(category)) {
-            q.eq(NutritionDiagnosisDict::getCategory, category.trim());
+                .orderByAsc(NutritionDiagnosisDict::getSortNo));
+        for (NutritionDiagnosisDict row : dbRows) {
+            dbByCode.put(row.getIcdCode(), row);
         }
-        if (StringUtils.hasText(keyword)) {
-            String kw = keyword.trim();
-            q.and(w -> w.like(NutritionDiagnosisDict::getName, kw)
-                    .or().like(NutritionDiagnosisDict::getIcdCode, kw));
-        }
-        List<NutritionDiagnosisDict> rows = dictMapper.selectList(q);
         List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
-        for (NutritionDiagnosisDict row : rows) {
+        String kw = StringUtils.hasText(keyword) ? keyword.trim().toLowerCase() : "";
+        String catFilter = StringUtils.hasText(category) ? category.trim() : "";
+        for (Map<String, Object> base : diagnosisDictStore.dictRows()) {
+            String code = String.valueOf(base.get("icdCode"));
+            String name = String.valueOf(base.get("name"));
+            String cat = String.valueOf(base.get("category"));
+            NutritionDiagnosisDict db = dbByCode.get(code);
+            if (db != null) {
+                name = db.getName();
+                cat = db.getCategory();
+            }
+            if (StringUtils.hasText(catFilter) && !catFilter.equals(cat)) {
+                continue;
+            }
+            if (StringUtils.hasText(kw)) {
+                if (!code.toLowerCase().contains(kw) && !name.toLowerCase().contains(kw)) {
+                    continue;
+                }
+            }
             Map<String, Object> item = new LinkedHashMap<String, Object>();
-            item.put("icdCode", row.getIcdCode());
-            item.put("name", row.getName());
-            item.put("category", row.getCategory());
-            item.put("suggestedBasis", defaultBasisFor(row.getIcdCode(), row.getName()));
+            item.put("icdCode", code);
+            item.put("name", name);
+            item.put("category", cat);
+            item.put("suggestedBasis", resolveSuggestedBasis(code, name));
             list.add(item);
         }
         return list;
     }
 
     public List<String> listCategories() {
-        List<NutritionDiagnosisDict> rows = dictMapper.selectList(new LambdaQueryWrapper<NutritionDiagnosisDict>()
-                .eq(NutritionDiagnosisDict::getEnabled, true)
-                .orderByAsc(NutritionDiagnosisDict::getSortNo));
         List<String> cats = new ArrayList<String>();
-        for (NutritionDiagnosisDict row : rows) {
-            if (row.getCategory() != null && !cats.contains(row.getCategory())) {
-                cats.add(row.getCategory());
+        for (Map<String, Object> row : diagnosisDictStore.dictRows()) {
+            String cat = row.get("category") == null ? "" : String.valueOf(row.get("category"));
+            if (StringUtils.hasText(cat) && !cats.contains(cat)) {
+                cats.add(cat);
             }
         }
         return cats;
@@ -196,29 +222,16 @@ public class DiagnosisService {
         Patient patient = patientMapper.selectById(encounter.getPatientId());
 
         List<Map<String, Object>> basics = new ArrayList<Map<String, Object>>();
-        Map<String, Object> basic = new HashMap<String, Object>();
-        basic.put("id", "basic-" + encounterId);
-        basic.put("type", "basic");
-        basic.put("title", "就诊基本信息");
-        StringBuilder basicText = new StringBuilder();
-        if (patient != null) {
-            basicText.append("姓名：").append(clean(patient.getName()))
-                    .append("，性别：").append(clean(patient.getSex())).append("；");
-        }
-        basicText.append("住院号：").append(clean(encounter.getHospNo()))
-                .append("，科室：").append(clean(encounter.getDeptName()))
-                .append("，病区：").append(clean(encounter.getWardName()))
-                .append("，床号：").append(clean(encounter.getBedNo()))
-                .append("，入院诊断：").append(clean(encounter.getAdmitDiagnosis())).append("；");
-        if (StringUtils.hasText(encounter.getScreenSummary())) {
-            basicText.append("筛查摘要：").append(encounter.getScreenSummary()).append("；");
-        }
-        if (StringUtils.hasText(encounter.getAssessSummary())) {
-            basicText.append("评估摘要：").append(encounter.getAssessSummary()).append("；");
-        }
-        basic.put("text", basicText.toString());
-        basic.put("at", encounter.getAdmitDate());
-        basics.add(basic);
+        appendClinicalKv(basics, "b-name", "姓名", patient != null ? clean(patient.getName()) : "-");
+        appendClinicalKv(basics, "b-sex", "性别", patient != null ? clean(patient.getSex()) : "-");
+        appendClinicalKv(basics, "b-age", "年龄", formatEncounterAge(encounter));
+        appendClinicalKv(basics, "b-height", "身高", formatMeasure(encounter.getHeightCm(), "cm"));
+        appendClinicalKv(basics, "b-weight", "体重", formatMeasure(encounter.getWeightKg(), "kg"));
+        appendClinicalKv(basics, "b-bmi", "BMI", encounter.getBmi() == null ? "-" : encounter.getBmi().stripTrailingZeros().toPlainString());
+        appendClinicalKv(basics, "b-tags", "标签", formatEncounterTags(encounter.getTagsJson()));
+        appendClinicalKv(basics, "b-dept", "科室", clean(encounter.getDeptName()));
+        appendClinicalKv(basics, "b-ward", "病区", clean(encounter.getWardName()));
+        appendClinicalKv(basics, "b-admit", "入院诊断", clean(encounter.getAdmitDiagnosis()));
 
         List<Map<String, Object>> histories = new ArrayList<Map<String, Object>>();
         ClinicMedicalHistory history = medicalHistoryMapper.selectById(encounterId);
@@ -250,6 +263,10 @@ public class DiagnosisService {
             m.put("id", s.getId());
             m.put("type", "screening");
             m.put("title", s.getScaleName());
+            m.put("tool", shortName(s.getScaleCode(), s.getScaleName()));
+            m.put("score", s.getScore() == null ? "" : s.getScore().stripTrailingZeros().toPlainString());
+            m.put("result", clean(s.getResultText()));
+            m.put("dept", "-");
             m.put("text", formatScreen(s));
             m.put("at", s.getScreenedAt());
             screenList.add(m);
@@ -260,6 +277,10 @@ public class DiagnosisService {
             m.put("id", a.getId());
             m.put("type", "assessment");
             m.put("title", a.getScaleName());
+            m.put("tool", shortName(a.getScaleCode(), a.getScaleName()));
+            m.put("score", a.getScore() == null ? "" : a.getScore().stripTrailingZeros().toPlainString());
+            m.put("result", clean(a.getResultText()));
+            m.put("dept", "-");
             m.put("text", formatAssess(a));
             m.put("at", a.getAssessedAt());
             assessList.add(m);
@@ -295,20 +316,38 @@ public class DiagnosisService {
             diagList.add(m);
         }
 
-        List<Map<String, Object>> labList = new ArrayList<Map<String, Object>>();
-        List<ClinicLabReport> labs = labReportMapper.selectList(new LambdaQueryWrapper<ClinicLabReport>()
-                .eq(ClinicLabReport::getEncounterId, encounterId)
-                .and(w -> w.isNull(ClinicLabReport::getStatus).or().ne(ClinicLabReport::getStatus, "已作废"))
-                .orderByDesc(ClinicLabReport::getReportTime));
-        for (ClinicLabReport lab : labs) {
-            Map<String, Object> m = new HashMap<String, Object>();
-            m.put("id", lab.getId());
-            m.put("type", "lab");
-            m.put("title", lab.getReportName());
-            String summary = StringUtils.hasText(lab.getSummary()) ? lab.getSummary() : (Boolean.TRUE.equals(lab.getAbnormal()) ? "存在异常" : "未见明显异常");
-            m.put("text", "检验：" + clean(lab.getReportName()) + "，摘要：" + clean(summary) + "；");
-            m.put("at", lab.getReportTime());
-            labList.add(m);
+        List<Map<String, Object>> labReports = new ArrayList<Map<String, Object>>();
+        List<LabReportVO> labs = labService.listByEncounter(encounterId, null);
+        for (LabReportVO lab : labs) {
+            if ("已作废".equals(lab.getStatus())) {
+                continue;
+            }
+            Map<String, Object> report = new LinkedHashMap<String, Object>();
+            report.put("id", lab.getId());
+            report.put("title", lab.getReportName() != null ? lab.getReportName() : lab.getTitle());
+            report.put("time", lab.getReportTime());
+            List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
+            List<LabItemVO> labItems = lab.getItems() == null ? new ArrayList<LabItemVO>() : lab.getItems();
+            for (LabItemVO it : labItems) {
+                Map<String, Object> row = new LinkedHashMap<String, Object>();
+                row.put("id", it.getId());
+                row.put("name", it.getItemName());
+                row.put("value", it.getResultValue());
+                row.put("unit", it.getUnit());
+                row.put("ref", it.getRefRange());
+                row.put("tip", labFlagTip(it.getFlag()));
+                row.put("text", formatLabItem(it));
+                items.add(row);
+            }
+            if (items.isEmpty()) {
+                Map<String, Object> row = new LinkedHashMap<String, Object>();
+                String summary = StringUtils.hasText(lab.getSummary()) ? lab.getSummary() : "未见明细";
+                row.put("id", lab.getId() + "-sum");
+                row.put("text", "检验：" + clean(lab.getReportName()) + "，摘要：" + clean(summary) + "；");
+                items.add(row);
+            }
+            report.put("items", items);
+            labReports.add(report);
         }
 
         List<Map<String, Object>> settingList = new ArrayList<Map<String, Object>>();
@@ -322,8 +361,16 @@ public class DiagnosisService {
             m.put("id", s.getId());
             m.put("type", "setting");
             m.put("title", "当前营养设定");
-            m.put("text", "营养设定：能量 " + num(s.getEnergyKcal()) + " kcal，蛋白 " + num(s.getProteinG())
-                    + " g，脂肪 " + num(s.getFatG()) + " g，碳水 " + num(s.getCarbG()) + " g；");
+            StringBuilder sb = new StringBuilder();
+            sb.append("营养设定").append("\n");
+            sb.append("能量：").append(num(s.getEnergyKcal())).append(" kcal\n");
+            sb.append("蛋白：").append(num(s.getProteinG())).append(" g\n");
+            sb.append("脂肪：").append(num(s.getFatG())).append(" g\n");
+            sb.append("碳水：").append(num(s.getCarbG())).append(" g");
+            if (s.getCreatedAt() != null) {
+                sb.append("\n制定时间：").append(formatClinicalTime(s.getCreatedAt()));
+            }
+            m.put("text", sb.toString());
             m.put("at", s.getCreatedAt());
             settingList.add(m);
         }
@@ -335,9 +382,89 @@ public class DiagnosisService {
         result.put("assessments", assessList);
         result.put("consults", consultList);
         result.put("diagnoses", diagList);
-        result.put("labs", labList);
+        result.put("labReports", labReports);
         result.put("settings", settingList);
         return result;
+    }
+
+    private String labFlagTip(String flag) {
+        if (!StringUtils.hasText(flag)) {
+            return "";
+        }
+        String f = flag.trim();
+        if ("L".equalsIgnoreCase(f) || "偏低".equals(f)) {
+            return "偏低";
+        }
+        if ("H".equalsIgnoreCase(f) || "偏高".equals(f)) {
+            return "偏高";
+        }
+        return "";
+    }
+
+    private String formatLabItem(LabItemVO it) {
+        String tip = StringUtils.hasText(labFlagTip(it.getFlag())) ? "（" + labFlagTip(it.getFlag()) + "）" : "";
+        StringBuilder sb = new StringBuilder();
+        sb.append(clean(it.getItemName())).append("：")
+                .append(clean(it.getResultValue()));
+        if (StringUtils.hasText(it.getUnit())) {
+            sb.append(" ").append(it.getUnit().trim());
+        }
+        sb.append(tip);
+        if (StringUtils.hasText(it.getRefRange())) {
+            sb.append("\n参考：").append(it.getRefRange().trim());
+        }
+        return sb.toString();
+    }
+
+    private void appendClinicalKv(List<Map<String, Object>> list, String id, String label, String value) {
+        Map<String, Object> m = new HashMap<String, Object>();
+        m.put("id", id);
+        m.put("type", "basic");
+        m.put("label", label);
+        m.put("title", label);
+        m.put("text", label + "：" + (StringUtils.hasText(value) ? value : "-") + "；");
+        list.add(m);
+    }
+
+    private String formatEncounterAge(Encounter encounter) {
+        if (encounter == null) {
+            return "-";
+        }
+        Integer years = encounter.getAgeYears();
+        Integer months = encounter.getAgeMonths();
+        if (years == null && months == null) {
+            return "-";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (years != null) {
+            sb.append(years).append("岁");
+        }
+        if (months != null) {
+            sb.append(months).append("月");
+        }
+        return sb.length() > 0 ? sb.toString() : "-";
+    }
+
+    private String formatMeasure(java.math.BigDecimal v, String unit) {
+        if (v == null) {
+            return "-";
+        }
+        return v.stripTrailingZeros().toPlainString() + unit;
+    }
+
+    private String formatEncounterTags(String tagsJson) {
+        if (!StringUtils.hasText(tagsJson)) {
+            return "-";
+        }
+        String raw = tagsJson.trim();
+        if (raw.startsWith("[") && raw.endsWith("]")) {
+            raw = raw.replaceAll("[\\[\\]\"]", "").trim();
+            if (!StringUtils.hasText(raw)) {
+                return "-";
+            }
+            return raw.replace(",", "、");
+        }
+        return raw;
     }
 
     private void appendHistory(List<Map<String, Object>> list, String id, String title, String text, Object at) {
@@ -351,8 +478,16 @@ public class DiagnosisService {
         list.add(m);
     }
 
+    private String resolveSuggestedBasis(String code, String name) {
+        String tpl = diagnosisDictStore.suggestedBasis(code);
+        if (StringUtils.hasText(tpl)) {
+            return tpl;
+        }
+        return defaultBasisFor(code, name);
+    }
+
     private String defaultBasisFor(String code, String name) {
-        return "根据临床资料综合判断，支持诊断「" + clean(name) + "」（" + clean(code) + "）。";
+        return "结合患者临床表现及相关营养筛查、评估与检验结果，符合「" + clean(name) + "」诊断；";
     }
 
     private String num(java.math.BigDecimal v) {
@@ -360,24 +495,56 @@ public class DiagnosisService {
     }
 
     private String formatScreen(ScreeningRecord s) {
-        String score = s.getScore() == null ? "-" : s.getScore().stripTrailingZeros().toPlainString();
-        return "筛查表：" + shortName(s.getScaleCode(), s.getScaleName())
-                + "，筛查评分：" + score
-                + "，筛查结论：" + clean(s.getResultText()) + "；";
+        String score = s.getScore() == null ? "" : s.getScore().stripTrailingZeros().toPlainString();
+        StringBuilder sb = new StringBuilder();
+        sb.append(shortName(s.getScaleCode(), s.getScaleName()));
+        if (StringUtils.hasText(score)) {
+            sb.append("\n分数：").append(score);
+        }
+        sb.append("\n结果：").append(clean(s.getResultText()));
+        sb.append("\n筛查时间：").append(formatClinicalTime(s.getScreenedAt()));
+        return sb.toString();
     }
 
     private String formatAssess(AssessmentRecord a) {
-        String score = a.getScore() == null ? "-" : a.getScore().stripTrailingZeros().toPlainString();
-        return "评估表：" + shortName(a.getScaleCode(), a.getScaleName())
-                + "，评估评分：" + score
-                + "，评估结论：" + clean(a.getResultText()) + "；";
+        String score = a.getScore() == null ? "" : a.getScore().stripTrailingZeros().toPlainString();
+        StringBuilder sb = new StringBuilder();
+        sb.append(shortName(a.getScaleCode(), a.getScaleName()));
+        if (StringUtils.hasText(score)) {
+            sb.append("\n分数：").append(score);
+        }
+        sb.append("\n结果：").append(clean(a.getResultText()));
+        sb.append("\n评估时间：").append(formatClinicalTime(a.getAssessedAt()));
+        return sb.toString();
+    }
+
+    private String formatClinicalTime(java.time.LocalDateTime t) {
+        if (t == null) {
+            return "-";
+        }
+        String yy = String.valueOf(t.getYear()).substring(2);
+        String mm = String.format("%02d", t.getMonthValue());
+        String dd = String.format("%02d", t.getDayOfMonth());
+        String hh = String.format("%02d", t.getHour());
+        String mi = String.format("%02d", t.getMinute());
+        return yy + "/" + mm + "/" + dd + " " + hh + ":" + mi;
     }
 
     private String shortName(String code, String name) {
-        if ("nrs2002".equalsIgnoreCase(code)) return "NRS2002";
-        if ("must".equalsIgnoreCase(code)) return "MUST";
-        if ("pg-sga".equalsIgnoreCase(code)) return "PG-SGA";
-        if ("sarc-f".equalsIgnoreCase(code)) return "SARC-F";
+        if (!StringUtils.hasText(code)) {
+            return StringUtils.hasText(name) ? name : "-";
+        }
+        String c = code.trim().toLowerCase();
+        if ("nrs2002".equals(c) || "nrs2002-inpatient".equals(c)) return "NRS2002";
+        if ("must".equals(c)) return "MUST";
+        if ("mna-sf".equals(c) || "mna-sf-chas".equals(c)) return "MNA-SF";
+        if ("mna".equals(c)) return "MNA";
+        if ("nutric".equals(c)) return "Nutric";
+        if ("pg-sga".equals(c)) return "PG-SGA";
+        if ("glim".equals(c)) return "GLIM";
+        if ("sarc-f".equals(c)) return "SARC-F";
+        if ("sga".equals(c)) return "SGA";
+        if (StringUtils.hasText(name) && name.toUpperCase().contains("NRS")) return "NRS2002";
         return StringUtils.hasText(name) ? name : code;
     }
 

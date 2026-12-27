@@ -1,89 +1,120 @@
 {
   "code": "must",
   "bizType": "screening",
-  "name": "营养不良通用筛查工具 MUST",
-  "fullName": "Malnutrition Universal Screening Tool",
+  "name": "MUST",
+  "fullName": "营养不良通用筛查工具 MUST",
   "category": "成人筛查",
   "version": "v1.0",
-  "refSource": "BAPEN MUST",
-  "description": "BMI、体重丢失、急性疾病影响（演示简化）",
+  "refSource": "BAPEN Malnutrition Universal Screening Tool（MUST）",
+  "description": "BMI、体重丢失、摄入不足",
   "needAnthropometry": true,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
   "resultRules": [
     {
-      "key": "high",
-      "minScore": 2,
-      "maxScore": 99,
-      "result": "高风险，需要营养治疗",
-      "risk": "high",
-      "advice": "启动营养治疗",
-      "text": "总分≥2：高风险，需要营养治疗"
-    },
-    {
-      "key": "mid",
-      "minScore": 1,
-      "maxScore": 1,
-      "result": "中风险，观察并复筛",
-      "risk": "mid",
-      "advice": "观察并定期复筛",
-      "text": "总分=1：中风险，观察并复筛"
-    },
-    {
-      "key": "low",
+      "key": "低风险",
       "minScore": 0,
       "maxScore": 0,
       "result": "低风险",
       "risk": "low",
-      "advice": "常规护理",
-      "text": "总分=0：低风险"
+      "text": "低风险"
+    },
+    {
+      "key": "中风险",
+      "minScore": 1,
+      "maxScore": 1,
+      "result": "中风险",
+      "risk": "mid",
+      "text": "中风险"
+    },
+    {
+      "key": "高风险",
+      "minScore": 2,
+      "maxScore": 30,
+      "result": "高风险",
+      "risk": "high",
+      "text": "高风险"
     }
   ],
   "sections": [
     {
       "id": "bmi",
-      "title": "BMI 评分",
+      "title": "BMI",
       "items": [
         {
           "id": "bmiScore",
           "type": "radio",
           "required": true,
-          "label": "BMI",
+          "label": "BMI 分级",
           "options": [
-            { "value": "0", "label": "BMI > 20", "score": 0 },
-            { "value": "1", "label": "BMI 18.5～20", "score": 1 },
-            { "value": "2", "label": "BMI < 18.5", "score": 2 }
+            {
+              "value": "0",
+              "label": "BMI > 20",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "BMI 18.5 ~ 20",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "BMI < 18.5",
+              "score": 2
+            }
           ]
         }
       ]
     },
     {
-      "id": "weight",
-      "title": "体重丢失评分",
+      "id": "weightLoss",
+      "title": "体重丢失",
       "items": [
         {
-          "id": "weightLossScore",
+          "id": "wlScore",
           "type": "radio",
           "required": true,
-          "label": "近 3～6 月非计划体重丢失",
+          "label": "近 3~6 个月非计划体重丢失",
           "options": [
-            { "value": "0", "label": "体重丢失 < 5%", "score": 0 },
-            { "value": "1", "label": "体重丢失 5%～10%", "score": 1 },
-            { "value": "2", "label": "体重丢失 > 10%", "score": 2 }
+            {
+              "value": "0",
+              "label": "<5%",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "5%~10%",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": ">10%",
+              "score": 2
+            }
           ]
         }
       ]
     },
     {
-      "id": "acute",
+      "id": "intake",
       "title": "急性疾病影响",
       "items": [
         {
-          "id": "acuteScore",
+          "id": "intakeScore",
           "type": "radio",
           "required": true,
-          "label": "急性疾病且预计 >5 天无法进食",
+          "label": "因急性疾病预计 ≥5 天几乎无营养摄入",
           "options": [
-            { "value": "0", "label": "否", "score": 0 },
-            { "value": "2", "label": "是", "score": 2 }
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "2",
+              "label": "是",
+              "score": 2
+            }
           ]
         }
       ]

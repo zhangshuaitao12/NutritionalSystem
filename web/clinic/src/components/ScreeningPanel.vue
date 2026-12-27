@@ -57,39 +57,17 @@
         </div>
       </div>
       <div class="screen-form-layout">
-        <div class="screen-form-main">
-          <div v-for="section in definition.sections" :key="section.id" class="screen-section">
-            <div class="screen-section__title">{{ section.title }}</div>
-            <div v-for="item in section.items" :key="item.id" class="screen-item">
-              <div class="screen-item__label">{{ item.label }}<i v-if="item.required !== false">*</i></div>
-              <div class="screen-item__options">
-                <label
-                  v-for="opt in item.options"
-                  :key="opt.value"
-                  class="nrs-option"
-                  :class="{ 'is-checked': answers[item.id] === opt.value }"
-                  @click.prevent="setAnswer(item.id, opt.value)"
-                >
-                  <input
-                    type="radio"
-                    tabindex="-1"
-                    :name="'scr-' + item.id"
-                    :value="opt.value"
-                    :checked="answers[item.id] === opt.value"
-                    @change="setAnswer(item.id, opt.value)"
-                  />
-                  <span class="nrs-option__radio" aria-hidden="true" />
-                  <span class="nrs-option__text">{{ opt.label }}</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ScaleFormBody
+          :definition="definition"
+          :answers="answers"
+          input-prefix="scr-"
+          @update-answer="onUpdateAnswer"
+        />
         <aside class="screen-score-panel" :class="'risk-' + (live.risk || 'low')">
           <div class="screen-score-panel__body">
             <div class="screen-score-panel__label">评分</div>
             <div class="screen-score-panel__score">
-              <b>{{ live.score }}</b><span>分</span>
+              <b>{{ live.score }}</b><span>{{ definition.scoreUnit || '分' }}</span>
             </div>
             <div class="screen-score-panel__label">结论<span class="screen-score-panel__hint">（由总分自动判定）</span></div>
             <div class="screen-score-panel__rules" aria-readonly="true">
@@ -189,11 +167,14 @@ import {
   syncScreeningApi,
   voidScreeningApi
 } from '@/api'
-import { calcScaleScore, riskLabel } from '@/utils/scaleScore'
+import ScaleFormBody from '@/components/ScaleFormBody.vue'
+import { calcScaleScore, riskLabel, serializeAnswersForSubmit } from '@/utils/scaleScore'
+import { parseMultiValue } from '@/utils/scaleScoring'
 import { openPrintPreview } from '@/utils/printPreview'
 
 export default {
   name: 'ScreeningPanel',
+  components: { ScaleFormBody },
   props: {
     encounterId: { type: String, required: true }
   },
@@ -262,6 +243,14 @@ export default {
     setAnswer(id, value) {
       this.$set(this.answers, id, value)
     },
+    onUpdateAnswer({ id, value }) {
+      this.$set(this.answers, id, value)
+    },
+    answerFilled(item) {
+      const v = this.answers[item.id]
+      if (item.type === 'checkbox') return parseMultiValue(v).length > 0
+      return v != null && v !== ''
+    },
     async reload() {
       this.loading = true
       try {
@@ -317,7 +306,7 @@ export default {
       if (!this.definition) return
       for (const section of this.definition.sections || []) {
         for (const item of section.items || []) {
-          if (item.required !== false && (this.answers[item.id] == null || this.answers[item.id] === '')) {
+          if (item.required !== false && !this.answerFilled(item)) {
             this.$message.warning('请完成必填项：' + item.label)
             return
           }
@@ -327,7 +316,7 @@ export default {
       try {
         await submitScreeningApi(this.encounterId, {
           scaleCode: this.definition.code,
-          answers: this.answers,
+          answers: serializeAnswersForSubmit(this.answers, this.definition),
           signed: !!signed
         })
         this.$message.success(signed ? '筛查已签名并提交' : '筛查已提交')

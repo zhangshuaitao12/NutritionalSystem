@@ -1,0 +1,93 @@
+{
+  "code": "glim",
+  "bizType": "assessment",
+  "name": "GLIM营养不良诊断2.0",
+  "fullName": "GLIM 营养不良诊断 2.0",
+  "category": "诊断评估",
+  "version": "v2.0",
+  "refSource": "Global Leadership Initiative on Malnutrition（GLIM）",
+  "description": "表型标准 + 病因标准（体重丢失、BMI、肌肉减少、摄食/吸收障碍、炎症）",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "scoringStrategy": "glim-phenotype-etiology",
+  "resultRules": [
+    {
+      "key": "none",
+      "result": "不符合 GLIM 营养不良诊断",
+      "risk": "low",
+      "text": "不符合 GLIM 营养不良诊断"
+    },
+    {
+      "key": "mod",
+      "result": "中度营养不良",
+      "risk": "mid",
+      "text": "中度营养不良"
+    },
+    {
+      "key": "sev",
+      "result": "重度营养不良",
+      "risk": "high",
+      "text": "重度营养不良"
+    }
+  ],
+  "sections": [
+    {
+      "id": "phenotype",
+      "title": "表型标准",
+      "items": [
+        {
+          "id": "phenotype",
+          "type": "radio",
+          "required": true,
+          "label": "表型表现",
+          "options": [
+            {
+              "value": "0",
+              "label": "无表型异常",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "非自主体重丢失 5%~10% 或轻度低 BMI",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "体重丢失 >10% 或明显低 BMI / 肌肉减少",
+              "score": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "etiology",
+      "title": "病因标准",
+      "items": [
+        {
+          "id": "etiology",
+          "type": "radio",
+          "required": true,
+          "label": "病因因素",
+          "options": [
+            {
+              "value": "0",
+              "label": "无病因因素",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "摄食减少 / 吸收障碍",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "急性/慢性炎症疾病负荷",
+              "score": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

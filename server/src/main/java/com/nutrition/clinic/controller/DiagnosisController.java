@@ -38,6 +38,11 @@ public class DiagnosisController {
         return Result.ok(diagnosisService.listCategories());
     }
 
+    @GetMapping("/diagnosis-templates")
+    public Result<List<Map<String, Object>>> templates() {
+        return Result.ok(diagnosisService.listTemplates());
+    }
+
     @GetMapping("/encounters/{encounterId}/diagnoses")
     public Result<List<ClinicDiagnosisVO>> list(@PathVariable String encounterId) {
         return Result.ok(diagnosisService.listByEncounter(encounterId));

@@ -29,6 +29,7 @@ import org.springframework.util.StringUtils;
 import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,8 +44,13 @@ import java.util.stream.Collectors;
 @Service
 public class RoundService {
 
+    private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Shanghai");
     private static final DateTimeFormatter DT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter DT_MIN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    private static LocalDate clinicToday() {
+        return LocalDate.now(CLINIC_ZONE);
+    }
 
     private final ClinicRoundTaskMapper taskMapper;
     private final ClinicRoundRecordMapper recordMapper;
@@ -69,7 +75,7 @@ public class RoundService {
 
     public Map<String, Object> listTasks(String range, String hospNo, String name, String deptName, String tag) {
         refreshOverdue();
-        LocalDate today = LocalDate.now();
+        LocalDate today = clinicToday();
         LambdaQueryWrapper<ClinicRoundTask> q = new LambdaQueryWrapper<ClinicRoundTask>()
                 .ne(ClinicRoundTask::getStatus, "cancelled")
                 .orderByDesc(ClinicRoundTask::getTaskDate)
@@ -118,7 +124,7 @@ public class RoundService {
 
     public Map<String, Integer> stats() {
         refreshOverdue();
-        LocalDate today = LocalDate.now();
+        LocalDate today = clinicToday();
         long todayCnt = taskMapper.selectCount(new LambdaQueryWrapper<ClinicRoundTask>()
                 .eq(ClinicRoundTask::getTaskDate, today)
                 .in(ClinicRoundTask::getStatus, Arrays.asList("pending", "overdue")));
@@ -142,7 +148,7 @@ public class RoundService {
         if (!"inpatient".equals(e.getStatus())) {
             throw new BusinessException(400, "仅在院患者可新增查房任务");
         }
-        LocalDate taskDate = LocalDate.now();
+        LocalDate taskDate = clinicToday();
         if (StringUtils.hasText(req.getTaskDate())) {
             taskDate = LocalDate.parse(req.getTaskDate().trim());
         }
@@ -151,7 +157,7 @@ public class RoundService {
         row.setEncounterId(e.getId());
         row.setPatientId(e.getPatientId());
         row.setTaskDate(taskDate);
-        row.setStatus(taskDate.isBefore(LocalDate.now()) ? "overdue" : "pending");
+        row.setStatus(taskDate.isBefore(clinicToday()) ? "overdue" : "pending");
         row.setSource(StringUtils.hasText(req.getSource()) ? req.getSource() : "手动新增");
         row.setHospitalTag("");
         row.setRecentRx(nullSafe(e.getTreatSummary(), "-"));
@@ -300,7 +306,7 @@ public class RoundService {
         String mode = StringUtils.hasText(req.getMode()) ? req.getMode() : "interval";
         plan.setMode(mode);
         plan.setIntervalDays("interval".equals(mode) ? (req.getIntervalDays() == null ? 1 : req.getIntervalDays()) : null);
-        LocalDate next = LocalDate.now().plusDays(1);
+        LocalDate next = clinicToday().plusDays(1);
         if (StringUtils.hasText(req.getNextDate())) {
             next = LocalDate.parse(req.getNextDate().trim());
         }
@@ -313,7 +319,7 @@ public class RoundService {
         } else {
             planMapper.updateById(plan);
         }
-        e.setRoundPlan(next.equals(LocalDate.now().plusDays(1)) ? "明日查房" : ("计划 " + next));
+        e.setRoundPlan(next.equals(clinicToday().plusDays(1)) ? "明日查房" : ("计划 " + next));
         encounterMapper.updateById(e);
         return toPlanVo(plan, encounterId);
     }
@@ -350,7 +356,7 @@ public class RoundService {
     }
 
     private void refreshOverdue() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = clinicToday();
         List<ClinicRoundTask> pending = taskMapper.selectList(new LambdaQueryWrapper<ClinicRoundTask>()
                 .eq(ClinicRoundTask::getStatus, "pending")
                 .lt(ClinicRoundTask::getTaskDate, today));
@@ -377,7 +383,7 @@ public class RoundService {
     }
 
     private void markTodayTasksDone(String encounterId, String summary) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = clinicToday();
         List<ClinicRoundTask> tasks = taskMapper.selectList(new LambdaQueryWrapper<ClinicRoundTask>()
                 .eq(ClinicRoundTask::getEncounterId, encounterId)
                 .eq(ClinicRoundTask::getTaskDate, today)

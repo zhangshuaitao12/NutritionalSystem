@@ -4,12 +4,18 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nutrition.clinic.common.BusinessException;
+import com.nutrition.clinic.dto.EncounterVisitVO;
 import com.nutrition.clinic.dto.EncounterVO;
+import com.nutrition.clinic.dto.ReadmitEncounterRequest;
 import com.nutrition.clinic.dto.UpdateEncounterProfileRequest;
+import com.nutrition.clinic.entity.ClinicReadmitLog;
 import com.nutrition.clinic.entity.Encounter;
 import com.nutrition.clinic.entity.Patient;
+import com.nutrition.clinic.mapper.ClinicReadmitLogMapper;
 import com.nutrition.clinic.mapper.EncounterMapper;
 import com.nutrition.clinic.mapper.PatientMapper;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -17,6 +23,8 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -29,13 +37,18 @@ import java.util.stream.Collectors;
 @Service
 public class EncounterService {
 
+    private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Shanghai");
+
     private final EncounterMapper encounterMapper;
     private final PatientMapper patientMapper;
+    private final ClinicReadmitLogMapper readmitLogMapper;
     private final ObjectMapper objectMapper;
 
-    public EncounterService(EncounterMapper encounterMapper, PatientMapper patientMapper, ObjectMapper objectMapper) {
+    public EncounterService(EncounterMapper encounterMapper, PatientMapper patientMapper,
+                            ClinicReadmitLogMapper readmitLogMapper, ObjectMapper objectMapper) {
         this.encounterMapper = encounterMapper;
         this.patientMapper = patientMapper;
+        this.readmitLogMapper = readmitLogMapper;
         this.objectMapper = objectMapper;
     }
 
@@ -288,6 +301,118 @@ public class EncounterService {
         }
         Patient p = patientMapper.selectById(e.getPatientId());
         return toVo(e, p);
+    }
+
+    /** 同一患者的历次住院（按入院时间倒序） */
+    public List<EncounterVisitVO> listVisitsByEncounterId(String encounterId) {
+        Encounter current = require(encounterId);
+        List<Encounter> list = encounterMapper.selectList(new LambdaQueryWrapper<Encounter>()
+                .eq(Encounter::getPatientId, current.getPatientId())
+                .orderByDesc(Encounter::getAdmitDate)
+                .orderByDesc(Encounter::getCreatedAt));
+        List<EncounterVisitVO> result = new ArrayList<EncounterVisitVO>();
+        for (Encounter e : list) {
+            result.add(toVisitVo(e));
+        }
+        return result;
+    }
+
+    @Transactional
+    public EncounterVO readmit(String encounterId, ReadmitEncounterRequest req) {
+        Encounter src = require(encounterId);
+        if (!"discharged".equals(src.getStatus())) {
+            throw new BusinessException(400, "仅出院患者可办理重新入院");
+        }
+        long active = encounterMapper.selectCount(new LambdaQueryWrapper<Encounter>()
+                .eq(Encounter::getPatientId, src.getPatientId())
+                .eq(Encounter::getStatus, "inpatient"));
+        if (active > 0) {
+            throw new BusinessException(400, "该患者已在院，请勿重复入院");
+        }
+        LocalDate today = LocalDate.now(CLINIC_ZONE);
+        Encounter neu = new Encounter();
+        neu.setId(java.util.UUID.randomUUID().toString().replace("-", ""));
+        neu.setPatientId(src.getPatientId());
+        neu.setStatus("inpatient");
+        neu.setAdmitDate(today);
+        neu.setDischargeDate(null);
+        neu.setHospNo(nextHospNo(src.getHospNo()));
+        neu.setVisitNo("V" + today.toString().replace("-", "") + neu.getId().substring(0, 6));
+        neu.setDeptName(pickText(req == null ? null : req.getDeptName(), src.getDeptName()));
+        neu.setWardName(pickText(req == null ? null : req.getWardName(), src.getWardName()));
+        neu.setBedNo(pickText(req == null ? null : req.getBedNo(), "待分配"));
+        neu.setAdmitDiagnosis(src.getAdmitDiagnosis());
+        neu.setHeightCm(src.getHeightCm());
+        neu.setWeightKg(src.getWeightKg());
+        neu.setBmi(src.getBmi());
+        neu.setBalance(BigDecimal.ZERO);
+        neu.setManagerName(src.getManagerName());
+        neu.setRisk(src.getRisk());
+        neu.setScreenSummary("-");
+        neu.setAssessSummary("-");
+        neu.setDiagnosisSummary("-");
+        neu.setTreatSummary("未开");
+        neu.setConsultSummary("-");
+        neu.setLabAbnormal("-");
+        neu.setRoundPlan("-");
+        neu.setTagsJson(src.getTagsJson());
+        neu.setStarred(false);
+        neu.setInWorkbench(false);
+        neu.setAgeYears(src.getAgeYears());
+        neu.setAgeMonths(src.getAgeMonths());
+        neu.setCreatedAt(LocalDateTime.now(CLINIC_ZONE));
+        encounterMapper.insert(neu);
+
+        ClinicReadmitLog log = new ClinicReadmitLog();
+        log.setId(java.util.UUID.randomUUID().toString().replace("-", ""));
+        log.setPatientId(src.getPatientId());
+        log.setFromEncounterId(src.getId());
+        log.setToEncounterId(neu.getId());
+        log.setOperatorName(currentOperatorName());
+        log.setReadmitAt(LocalDateTime.now(CLINIC_ZONE));
+        readmitLogMapper.insert(log);
+
+        Patient p = patientMapper.selectById(src.getPatientId());
+        return toVo(neu, p);
+    }
+
+    private String currentOperatorName() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && StringUtils.hasText(auth.getName())) {
+            return auth.getName();
+        }
+        return "营养科";
+    }
+
+    private String pickText(String preferred, String fallback) {
+        if (StringUtils.hasText(preferred)) {
+            return preferred.trim();
+        }
+        return StringUtils.hasText(fallback) ? fallback : "-";
+    }
+
+    private String nextHospNo(String previous) {
+        String base = StringUtils.hasText(previous) ? previous.trim() : "ZY";
+        if (base.matches(".*-[0-9]+$")) {
+            int idx = base.lastIndexOf('-');
+            String prefix = base.substring(0, idx);
+            int n = Integer.parseInt(base.substring(idx + 1));
+            return prefix + "-" + (n + 1);
+        }
+        return base + "-2";
+    }
+
+    private EncounterVisitVO toVisitVo(Encounter e) {
+        EncounterVisitVO vo = new EncounterVisitVO();
+        vo.setId(e.getId());
+        vo.setHospNo(e.getHospNo());
+        vo.setStatus(e.getStatus());
+        vo.setAdmitDate(e.getAdmitDate());
+        vo.setDischargeDate(e.getDischargeDate());
+        vo.setDeptName(e.getDeptName());
+        vo.setWardName(e.getWardName());
+        vo.setBedNo(e.getBedNo());
+        return vo;
     }
 
     @Transactional

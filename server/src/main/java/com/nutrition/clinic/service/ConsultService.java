@@ -225,26 +225,39 @@ public class ConsultService {
     @Transactional
     public ConsultRecordVO submitRecord(String encounterId, SubmitConsultRequest req, HttpServletRequest request) {
         Encounter e = requireEncounter(encounterId);
-        if (!StringUtils.hasText(req.getContent())) {
+        boolean draft = Boolean.TRUE.equals(req.getDraft());
+        String content = req.getContent() == null ? "" : req.getContent().trim();
+        if (!draft && !StringUtils.hasText(stripHtml(content))) {
             throw new BusinessException(400, "会诊意见不能为空");
         }
-        boolean draft = Boolean.TRUE.equals(req.getDraft());
-        ClinicConsultRecord row = new ClinicConsultRecord();
-        row.setId(UUID.randomUUID().toString().replace("-", ""));
-        row.setEncounterId(e.getId());
-        row.setPatientId(e.getPatientId());
-        row.setTaskId(StringUtils.hasText(req.getTaskId()) ? req.getTaskId() : null);
+
+        ClinicConsultRecord row = findRecordForTask(encounterId, req.getTaskId());
+        boolean isNew = row == null;
+        if (row != null && "submitted".equals(row.getStatus()) && !draft) {
+            throw new BusinessException(400, "该申请单已提交会诊意见");
+        }
+        if (row == null) {
+            row = new ClinicConsultRecord();
+            row.setId(UUID.randomUUID().toString().replace("-", ""));
+            row.setEncounterId(e.getId());
+            row.setPatientId(e.getPatientId());
+            row.setCreatedAt(LocalDateTime.now());
+        }
+        row.setTaskId(StringUtils.hasText(req.getTaskId()) ? req.getTaskId() : row.getTaskId());
         row.setConsultTime(parseDateTime(req.getConsultTime()));
-        row.setContent(req.getContent().trim());
+        row.setContent(content);
         row.setSigned(!draft && Boolean.TRUE.equals(req.getSigned()));
         row.setStatus(draft ? "draft" : "submitted");
-        row.setSynced(Boolean.TRUE.equals(req.getSynced()));
+        row.setSynced(draft ? false : Boolean.TRUE.equals(req.getSynced()));
         row.setOperatorId((String) request.getAttribute(AuthInterceptor.ATTR_USER_ID));
         row.setOperatorName((String) request.getAttribute(AuthInterceptor.ATTR_DISPLAY_NAME));
         row.setDeptName("营养科");
         row.setSource("本系统");
-        row.setCreatedAt(LocalDateTime.now());
-        recordMapper.insert(row);
+        if (isNew) {
+            recordMapper.insert(row);
+        } else {
+            recordMapper.updateById(row);
+        }
 
         if (!draft && StringUtils.hasText(req.getTaskId())) {
             ClinicConsultTask task = taskMapper.selectById(req.getTaskId());
@@ -257,6 +270,40 @@ public class ConsultService {
             refreshEncounterConsultSummary(e.getId());
         }
         return toRecordVo(row);
+    }
+
+    @Transactional
+    public void deleteDraftRecord(String id) {
+        ClinicConsultRecord row = recordMapper.selectById(id);
+        if (row == null || "void".equals(row.getStatus())) {
+            throw new BusinessException(404, "会诊记录不存在");
+        }
+        if (!"draft".equals(row.getStatus())) {
+            throw new BusinessException(400, "仅草稿可删除");
+        }
+        recordMapper.deleteById(id);
+    }
+
+    private ClinicConsultRecord findRecordForTask(String encounterId, String taskId) {
+        if (!StringUtils.hasText(taskId)) {
+            return null;
+        }
+        return recordMapper.selectOne(new LambdaQueryWrapper<ClinicConsultRecord>()
+                .eq(ClinicConsultRecord::getEncounterId, encounterId)
+                .eq(ClinicConsultRecord::getTaskId, taskId.trim())
+                .ne(ClinicConsultRecord::getStatus, "void")
+                .orderByDesc(ClinicConsultRecord::getCreatedAt)
+                .last("LIMIT 1"));
+    }
+
+    private static String stripHtml(String html) {
+        if (!StringUtils.hasText(html)) {
+            return "";
+        }
+        return html.replaceAll("<[^>]+>", " ")
+                .replace("&nbsp;", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
     }
 
     @Transactional
@@ -315,6 +362,24 @@ public class ConsultService {
             return null;
         }
         return enrichTasks(Collections.singletonList(row)).get(0);
+    }
+
+    public List<ConsultTaskVO> listTasksForEncounter(String encounterId) {
+        requireEncounter(encounterId);
+        List<ClinicConsultTask> rows = taskMapper.selectList(new LambdaQueryWrapper<ClinicConsultTask>()
+                .eq(ClinicConsultTask::getEncounterId, encounterId)
+                .orderByDesc(ClinicConsultTask::getReqDate)
+                .orderByAsc(ClinicConsultTask::getId));
+        return enrichTasks(rows);
+    }
+
+    public Map<String, Object> syncFromHisForEncounter(String encounterId) {
+        requireEncounter(encounterId);
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("synced", true);
+        m.put("message", "已同步院方会诊申请单（演示）");
+        m.put("count", listTasksForEncounter(encounterId).size());
+        return m;
     }
 
     private void refreshEncounterConsultSummary(String encounterId) {

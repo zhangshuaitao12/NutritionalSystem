@@ -1,276 +1,414 @@
 <template>
   <div class="nsw-root">
-    <!-- 设定弹框：当前生效 + 历史 -->
+    <!-- 设定弹框：当前生效 + 历史（对齐 1216 thr-settings-modal） -->
     <el-dialog
       title="营养设定"
       :visible.sync="listVisible"
-      width="920px"
+      width="1080px"
       append-to-body
       custom-class="thr-settings-dialog hy-scroll-dialog"
       top="5vh"
       @open="onListOpen"
     >
       <div class="thr-settings-body">
-        <div v-if="activeRow" class="thr-settings-active">
-          <div class="thr-settings-active__head">
-            <div class="thr-settings-active__info">
-              <span :class="settingStatusClass(activeRow.status)">{{ settingStatusLabel(activeRow.status) }}</span>
-              <b>{{ activeRow.formula || 'BEE' }}</b>
-              <span class="thr-settings-active__meta">
-                {{ activeRow.operatorName }} · {{ formatTime(activeRow.startAt || activeRow.createdAt) }}
-              </span>
+        <div class="thr-settings-section">
+          <div class="thr-settings-section__head">
+            <div class="thr-settings-section__title">当前生效设定</div>
+            <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="openCreate">新增营养设定</button>
+          </div>
+          <div v-if="activeRow" class="thr-settings-active">
+            <div class="thr-settings-active__head">
+              <div class="thr-settings-active__info">
+                <strong>{{ formulaTitle(activeRow.formula) }}</strong>
+                <span :class="settingStatusClass(activeRow.status)">{{ settingStatusLabel(activeRow.status) }}</span>
+                <span class="thr-settings-active__meta">
+                  <span>创建人：{{ activeRow.operatorName || '-' }}</span>
+                  <span>开始时间：{{ formatTime(activeRow.startAt || activeRow.createdAt) }}</span>
+                </span>
+              </div>
+              <div class="action-cell">
+                <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openDetail(activeRow)">查看</button>
+                <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="stopRow(activeRow)">停止</button>
+                <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="voidRow(activeRow)">作废</button>
+              </div>
             </div>
-            <div>
-              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="openDetail(activeRow)">查看</button>
-              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="stopRow(activeRow)">停止</button>
-              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="voidRow(activeRow)">作废</button>
+            <div class="thr-settings-active__metrics">
+              <div><em>热量</em><b>{{ activeRow.energyKcal }}</b><span>kcal/d</span></div>
+              <div><em>蛋白质</em><b>{{ activeRow.proteinG }}</b><span>g/d</span></div>
+              <div><em>脂肪</em><b>{{ activeRow.fatG }}</b><span>g/d</span></div>
+              <div><em>碳水化合物</em><b>{{ activeRow.carbG }}</b><span>g/d</span></div>
             </div>
           </div>
-          <div class="thr-settings-active__metrics">
-            <div><em>能量</em><b>{{ activeRow.energyKcal }}</b><span>kcal/d</span></div>
-            <div><em>蛋白质</em><b>{{ activeRow.proteinG }}</b><span>g/d</span></div>
-            <div><em>脂肪</em><b>{{ activeRow.fatG }}</b><span>g/d</span></div>
-            <div><em>碳水</em><b>{{ activeRow.carbG }}</b><span>g/d</span></div>
-          </div>
+          <div v-else class="thr-settings-empty">暂无生效设定</div>
         </div>
-        <div v-else class="thr-settings-empty">暂无生效设定</div>
 
-        <div class="thr-settings-section__head" style="margin-top:16px">
-          <span class="thr-settings-section__title">历史设定</span>
-          <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="openCreate">新增营养设定</button>
+        <div class="thr-settings-section">
+          <div class="thr-settings-section__title">历史设定</div>
+          <div class="hy-table-wrap thr-settings-table-wrap">
+            <table class="hy-table hy-table--sticky-ends">
+              <thead>
+                <tr>
+                  <th style="width:150px">开始时间</th>
+                  <th style="width:90px">公式</th>
+                  <th style="width:100px">热量(kcal/d)</th>
+                  <th style="width:90px">蛋白质(g/d)</th>
+                  <th style="width:80px">脂肪(g/d)</th>
+                  <th style="width:100px">碳水化合物(g/d)</th>
+                  <th style="width:72px">创建人</th>
+                  <th style="width:150px">结束时间</th>
+                  <th style="width:72px">状态</th>
+                  <th style="width:100px">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="!historySettings.length">
+                  <td colspan="10" class="screen-empty">暂无历史设定</td>
+                </tr>
+                <tr v-for="row in historySettings" :key="row.id">
+                  <td>{{ formatTime(row.startAt || row.createdAt) }}</td>
+                  <td>{{ row.formula || 'BEE' }}</td>
+                  <td>{{ row.energyKcal }}</td>
+                  <td>{{ row.proteinG }}</td>
+                  <td>{{ row.fatG }}</td>
+                  <td>{{ row.carbG }}</td>
+                  <td>{{ row.operatorName }}</td>
+                  <td>{{ row.endAt ? formatTime(row.endAt) : '-' }}</td>
+                  <td><span :class="settingStatusClass(row.status)">{{ settingStatusLabel(row.status) }}</span></td>
+                  <td>
+                    <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openDetail(row)">查看</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div class="thr-settings-table-wrap">
-          <el-table :data="settings" size="small" max-height="320" empty-text="暂无历史设定">
-            <el-table-column label="开始时间" width="158">
-              <template slot-scope="{ row }">{{ formatTime(row.startAt || row.createdAt) }}</template>
-            </el-table-column>
-            <el-table-column label="结束时间" width="158">
-              <template slot-scope="{ row }">{{ row.endAt ? formatTime(row.endAt) : '-' }}</template>
-            </el-table-column>
-            <el-table-column prop="formula" label="公式" width="100" />
-            <el-table-column label="能量/蛋白/脂肪/碳水" min-width="200">
-              <template slot-scope="{ row }">
-                {{ row.energyKcal }}kcal · P{{ row.proteinG }} F{{ row.fatG }} C{{ row.carbG }}
-              </template>
-            </el-table-column>
-            <el-table-column prop="operatorName" label="创建人" width="88" />
-            <el-table-column label="状态" width="88">
-              <template slot-scope="{ row }">
-                <span :class="settingStatusClass(row.status)">{{ settingStatusLabel(row.status) }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="操作" width="140" fixed="right">
-              <template slot-scope="{ row }">
-                <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openDetail(row)">查看</button>
-                <template v-if="row.status === 'active'">
-                  <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="stopRow(row)">停止</button>
-                  <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="voidRow(row)">作废</button>
-                </template>
-              </template>
-            </el-table-column>
-          </el-table>
-        </div>
+      </div>
+      <div slot="footer">
+        <button type="button" class="hy-btn hy-btn--ghost" @click="listVisible = false">关闭</button>
       </div>
     </el-dialog>
 
-    <!-- 新增 / 详情全屏表单 -->
-    <el-dialog
-      :title="formReadonly ? '设定详情' : '新增营养设定'"
-      :visible.sync="formVisible"
-      fullscreen
-      append-to-body
-      custom-class="nsw-form-dialog"
-      @close="onFormClose"
+    <!-- 新增 / 详情：嵌入营养治疗 Tab（对齐 screen-form-page thr-energy-page） -->
+    <div
+      v-if="formVisible"
+      class="screen-form-page thr-energy-page nsw-form-embed"
+      :class="{ 'thr-energy-page--readonly': formReadonly }"
     >
-      <div v-if="formReadonly && detailRow" class="hy-muted nsw-form-hint">
-        {{ detailRow.operatorName }} · 开始 {{ formatTime(detailRow.startAt || detailRow.createdAt) }}
-        · 结束 {{ detailRow.endAt ? formatTime(detailRow.endAt) : '-' }}
-        · {{ settingStatusLabel(detailRow.status) }}
+      <div v-if="formReadonly" class="screen-toolbar">
+        <div class="screen-toolbar__main">
+          <div class="screen-title">设定详情</div>
+          <div v-if="detailRow" class="screen-hint">
+            {{ detailRow.operatorName }} · 开始 {{ formatTime(detailRow.startAt || detailRow.createdAt) }}
+            · 结束 {{ detailRow.endAt ? formatTime(detailRow.endAt) : '-' }}
+            · {{ settingStatusLabel(detailRow.status) }}
+          </div>
+        </div>
+        <div class="ops">
+          <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="closeForm">返回</button>
+        </div>
       </div>
-      <div class="thr-formula-tabs" v-if="!formReadonly || showFormulaTabs">
-        <button
-          v-for="tab in formulaTabs"
-          :key="tab"
-          type="button"
-          :class="['thr-formula-tab', { 'is-active': form.formulaTab === tab }]"
-          :disabled="formReadonly && form.formulaTab !== tab"
-          @click="onFormulaTab(tab)"
-        >{{ tab }}</button>
+      <div v-else class="screen-toolbar">
+        <div class="screen-toolbar__main">
+          <div class="screen-title">新增营养设定</div>
+        </div>
       </div>
 
-      <div class="nsw-form-layout">
-        <div class="nsw-form-main">
-          <p v-if="!formReadonly" class="thr-energy-note">
-            说明：常量元素、微量元素、维生素、膳食纤维默认按 DRIs 带出，如有必要请自行修改
-          </p>
-
-          <!-- BEE -->
-          <div v-if="form.formulaTab === 'BEE'" class="thr-settings-params">
-            <div class="nsw-param-grid">
-              <label class="hy-field"><span class="hy-field__label">出生日期</span>
-                <el-date-picker v-model="form.birthDate" type="date" value-format="yyyy-MM-dd" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-              <label class="hy-field"><span class="hy-field__label">性别</span>
-                <el-select v-model="form.sexEdit" size="small" :disabled="formReadonly" @change="recalc">
-                  <el-option label="男" value="男" /><el-option label="女" value="女" />
-                </el-select>
-              </label>
-              <label class="hy-field"><span class="hy-field__label">身高(cm)</span>
-                <el-input-number v-model="form.heightEdit" :min="50" :max="230" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-              <label class="hy-field"><span class="hy-field__label">实际体重(kg)</span>
-                <el-input-number v-model="form.weightEdit" :min="20" :max="200" :step="0.1" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-              <label class="hy-field"><span class="hy-field__label">理想体重(kg)</span>
-                <span class="hy-readonly">{{ calcMeta.ibw || '-' }}</span>
-              </label>
-              <label class="hy-field"><span class="hy-field__label">BMI</span>
-                <span class="hy-readonly">{{ calcMeta.bmi || '-' }}</span>
-              </label>
-              <label class="hy-field"><span class="hy-field__label">BEE方法</span>
-                <el-select v-model="form.beeMethod" size="small" :disabled="formReadonly" @change="recalc">
-                  <el-option label="Harris-Benedict" value="HB" />
-                  <el-option label="Schofield" value="Schofield" />
-                </el-select>
-              </label>
-              <label class="hy-field"><span class="hy-field__label">体力活动</span>
-                <el-select v-model="form.activityLabel" size="small" :disabled="formReadonly" @change="onActivityChange">
-                  <el-option v-for="a in activityOptions" :key="a" :label="a" :value="a" />
-                </el-select>
-              </label>
-              <label class="hy-field"><span class="hy-field__label">PAL</span>
-                <el-input-number v-model="form.activityFactor" :min="1" :max="2.2" :step="0.1" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-              <label class="hy-field"><span class="hy-field__label">疾病</span>
-                <el-select v-model="form.diseaseOption" size="small" :disabled="formReadonly" @change="onDiseaseChange">
-                  <el-option v-for="d in diseaseOptions" :key="d" :label="d" :value="d" />
-                </el-select>
-              </label>
-              <label class="hy-field"><span class="hy-field__label">应激系数</span>
-                <el-input-number v-model="form.stressFactor" :min="0.8" :max="2" :step="0.05" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-            </div>
-            <p v-if="calcMeta.bee" class="hy-muted">BEE {{ calcMeta.bee }} kcal/d · {{ calcMeta.note }}</p>
-          </div>
-
-          <!-- DRIs -->
-          <div v-else-if="form.formulaTab === 'DRIs'" class="thr-settings-params">
-            <label class="hy-field"><span class="hy-field__label">生理状态</span>
-              <el-select v-model="form.drisPhysio" size="small" :disabled="formReadonly" @change="recalc">
-                <el-option label="普通" value="普通" />
-                <el-option label="孕期" value="孕期" />
-                <el-option label="哺乳" value="哺乳" />
-              </el-select>
-            </label>
-            <p v-if="calcMeta.dris" class="hy-muted">{{ calcMeta.dris.matchedLabel }} · {{ calcMeta.note }}</p>
-          </div>
-
-          <!-- 拇指法则 -->
-          <div v-else-if="form.formulaTab === '拇指法则'" class="thr-settings-params">
-            <label class="hy-field"><span class="hy-field__label">kcal/kg</span>
-              <el-input-number v-model="form.thumbKcal" :min="25" :max="30" :step="1" size="small" :disabled="formReadonly" @change="recalc" />
-            </label>
-            <div v-if="!formReadonly" class="nsw-weight-mode">
-              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="setWeightMode('actual')">按实际体重</button>
-              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="setWeightMode('ideal')">按理想体重</button>
-            </div>
-          </div>
-
-          <!-- 烧伤 -->
-          <div v-else-if="form.formulaTab === '烧伤公式'" class="thr-settings-params">
-            <div class="nsw-param-grid">
-              <label class="hy-field"><span class="hy-field__label">公式</span>
-                <el-select v-model="form.burnMethod" size="small" :disabled="formReadonly" @change="recalc">
-                  <el-option label="Toronto" value="Toronto" />
-                  <el-option label="Curreri" value="Curreri" />
-                  <el-option label="简化比率" value="ratio" />
-                </el-select>
-              </label>
-              <label class="hy-field"><span class="hy-field__label">TBSA %</span>
-                <el-input-number v-model="form.tbsa" :min="0" :max="100" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-              <label class="hy-field"><span class="hy-field__label">伤后天数</span>
-                <el-input-number v-model="form.pbd" :min="0" :max="30" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-              <label class="hy-field"><span class="hy-field__label">入院前日需(kcal)</span>
-                <el-input-number v-model="form.priorKcal" :min="0" :step="50" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-              <label class="hy-field"><span class="hy-field__label">体温(℃)</span>
-                <el-input-number v-model="form.tempC" :min="35" :max="42" :step="0.1" size="small" :disabled="formReadonly" @change="recalc" />
-              </label>
-            </div>
-            <p v-if="calcMeta.warn" class="thr-summary-risk">{{ calcMeta.warn }}</p>
-            <p v-if="calcMeta.note" class="hy-muted">{{ calcMeta.note }}</p>
-          </div>
-
-          <div class="thr-energy__title">热能及三大营养素</div>
-          <p v-if="!formReadonly" class="nsw-weight-mode">
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="setWeightMode('actual')">按实际体重重算</button>
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="setWeightMode('ideal')">按理想体重重算</button>
-          </p>
-          <div class="nsw-macro-grid">
-            <label v-for="m in macroFields" :key="m.key" class="hy-field thr-nutri-field">
-              <span class="hy-field__label">{{ m.label }}</span>
-              <span class="hy-input hy-input--block">
-                <input
-                  v-model.number="draft[m.key]"
-                  type="number"
-                  step="any"
-                  :readonly="formReadonly"
-                  @change="onMacroInput(m.key)"
-                />
-                <span class="hy-input__suffix">{{ m.unit }}</span>
-              </span>
-            </label>
-          </div>
-
-          <div v-for="(fields, group) in microGroupMap" :key="group" class="nsw-micro-group">
-            <div class="thr-energy__title">{{ group }}</div>
-            <div class="nsw-macro-grid">
-              <label v-for="f in fields" :key="f.key" class="hy-field thr-nutri-field">
-                <span class="hy-field__label">{{ f.label }}</span>
-                <span class="hy-input hy-input--block">
-                  <input v-model.number="draft[f.key]" type="number" step="any" :readonly="formReadonly" />
-                  <span class="hy-input__suffix">{{ f.unit }}</span>
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <div v-if="!formReadonly" class="nsw-ratio-row">
-            <label class="hy-field"><span class="hy-field__label">膳食占比%</span>
-              <el-input-number v-model="form.dietRatio" :min="0" :max="100" size="small" />
-            </label>
-            <label class="hy-field"><span class="hy-field__label">肠内占比%</span>
-              <el-input-number v-model="form.enteralRatio" :min="0" :max="100" size="small" />
-            </label>
-            <label class="hy-field"><span class="hy-field__label">肠外占比%</span>
-              <el-input-number v-model="form.parenteralRatio" :min="0" :max="100" size="small" />
-            </label>
-            <label class="hy-field"><span class="hy-field__label">合理偏差%</span>
-              <el-input-number v-model="form.deviation" :min="0" :max="30" size="small" />
-            </label>
-            <label class="hy-field"><span class="hy-field__label">备注</span>
-              <el-input v-model="form.remark" size="small" />
-            </label>
+      <div class="screen-form-layout">
+        <div class="thr-order__chrome">
+          <div class="thr-formula-tabs">
+            <button
+              v-for="tab in visibleFormulaTabs"
+              :key="tab"
+              type="button"
+              :class="['thr-formula-tab', { 'is-active': form.formulaTab === tab }]"
+              :disabled="formReadonly && form.formulaTab !== tab"
+              @click="onFormulaTab(tab)"
+            >{{ tab }}</button>
           </div>
         </div>
 
-        <aside class="nsw-form-side">
-          <div class="thr-energy__title">摘要</div>
-          <p>能量 <b>{{ draft.energy || '-' }}</b> kcal/d</p>
-          <p>蛋白 <b>{{ draft.protein || '-' }}</b> g · 脂肪 <b>{{ draft.fat || '-' }}</b> g · 碳水 <b>{{ draft.carb || '-' }}</b> g</p>
-          <p class="hy-muted">体重口径：{{ form.weightMode === 'ideal' ? '理想体重' : '实际体重' }}</p>
-          <div class="nsw-form-actions" v-if="!formReadonly">
-            <button type="button" class="hy-btn hy-btn--ghost" @click="closeForm">返回</button>
-            <button type="button" class="hy-btn hy-btn--primary" :disabled="submitting" @click="submit">提交并生效</button>
+        <div class="screen-form-main">
+          <div class="thr-energy-scroll-body">
+            <p v-if="!formReadonly" class="thr-energy-note">
+              说明：常量元素、微量元素、维生素、膳食纤维默认为DRIs数据，如有必要请自行修改
+            </p>
+
+            <!-- 计算公式参数 -->
+            <div v-if="form.formulaTab === 'BEE'" class="screen-section">
+              <div class="thr-energy__title">计算公式</div>
+              <div class="hy-field-grid nsw-param-grid">
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>出生日期</span>
+                  <el-date-picker v-model="form.birthDate" type="date" value-format="yyyy-MM-dd" size="small" :disabled="formReadonly" @change="recalc" />
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>性别</span>
+                  <el-select v-model="form.sexEdit" size="small" :disabled="formReadonly" @change="recalc">
+                    <el-option label="男" value="男" /><el-option label="女" value="女" />
+                  </el-select>
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>身高</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.heightEdit" type="number" step="0.1" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">cm</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">实际体重</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.weightEdit" type="number" step="0.1" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">kg</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">理想体重</span>
+                  <span class="hy-readonly">{{ calcMeta.ibw != null ? calcMeta.ibw : '-' }} kg</span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">BMI</span>
+                  <span class="hy-readonly">{{ calcMeta.bmi != null ? calcMeta.bmi : '-' }}</span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>体力活动</span>
+                  <el-select v-model="form.activityLabel" size="small" :disabled="formReadonly" @change="onActivityChange">
+                    <el-option v-for="a in activityOptions" :key="a" :label="a" :value="a" />
+                  </el-select>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">体力活动水平系数</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.activityFactor" type="number" step="0.1" min="1" max="2.2" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">PAL</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">BEE</span>
+                  <span class="hy-readonly">{{ calcMeta.bee != null ? calcMeta.bee : 0 }}</span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>疾病</span>
+                  <el-select v-model="form.diseaseOption" size="small" :disabled="formReadonly" @change="onDiseaseChange">
+                    <el-option v-for="d in diseaseOptions" :key="d" :label="d" :value="d" />
+                  </el-select>
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>疾病应激系数</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.stressFactor" type="number" step="0.1" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">参考范围:{{ stressRefText }}</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>人群类型</span>
+                  <el-select v-model="form.popType" size="small" :disabled="formReadonly">
+                    <el-option label="普通人群" value="普通人群" />
+                    <el-option label="孕产妇" value="孕产妇" />
+                    <el-option label="儿童青少年" value="儿童青少年" />
+                    <el-option label="老年人" value="老年人" />
+                  </el-select>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">肠外营养剂热量</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model="form.pnKcal" type="number" :readonly="formReadonly" />
+                    <span class="hy-input__suffix">kcal/d</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">合理偏差值</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.deviation" type="number" :readonly="formReadonly" />
+                    <span class="hy-input__suffix">%</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>膳食占比</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.dietRatio" type="number" :readonly="formReadonly" />
+                    <span class="hy-input__suffix">%</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>肠内占比</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.enteralRatio" type="number" :readonly="formReadonly" />
+                    <span class="hy-input__suffix">%</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label"><span class="is-required">*</span>肠外占比</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.parenteralRatio" type="number" :readonly="formReadonly" />
+                    <span class="hy-input__suffix">%</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div v-else-if="form.formulaTab === 'DRIs'" class="screen-section">
+              <div class="thr-energy__title">计算公式</div>
+              <div class="hy-field-grid nsw-param-grid">
+                <label class="hy-field"><span class="hy-field__label">生理状态</span>
+                  <el-select v-model="form.drisPhysio" size="small" :disabled="formReadonly" @change="recalc">
+                    <el-option label="普通" value="普通" />
+                    <el-option label="孕期" value="孕期" />
+                    <el-option label="哺乳" value="哺乳" />
+                  </el-select>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">匹配</span>
+                  <span class="hy-readonly">{{ (calcMeta.dris && calcMeta.dris.matchedLabel) || '-' }}</span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">实际体重</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.weightEdit" type="number" step="0.1" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">kg</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div v-else-if="form.formulaTab === '拇指法则'" class="screen-section">
+              <div class="thr-energy__title">计算公式</div>
+              <div class="hy-field-grid nsw-param-grid">
+                <label class="hy-field"><span class="hy-field__label">热量强度</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.thumbKcal" type="number" min="25" max="30" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">kcal/kg</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">实际体重</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.weightEdit" type="number" step="0.1" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">kg</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">身高</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.heightEdit" type="number" step="0.1" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">cm</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div v-else-if="form.formulaTab === '烧伤公式'" class="screen-section">
+              <div class="thr-energy__title">计算公式</div>
+              <p v-if="calcMeta.warn" class="thr-summary-risk">{{ calcMeta.warn }}</p>
+              <div class="hy-field-grid nsw-param-grid">
+                <label class="hy-field"><span class="hy-field__label">公式</span>
+                  <el-select v-model="form.burnMethod" size="small" :disabled="formReadonly" @change="recalc">
+                    <el-option label="Toronto" value="Toronto" />
+                    <el-option label="Curreri" value="Curreri" />
+                    <el-option label="简化比率" value="ratio" />
+                  </el-select>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">TBSA</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.tbsa" type="number" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">%</span>
+                  </span>
+                </label>
+                <label class="hy-field"><span class="hy-field__label">PBD</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.pbd" type="number" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">天</span>
+                  </span>
+                </label>
+                <template v-if="form.burnMethod === 'Toronto'">
+                  <label class="hy-field"><span class="hy-field__label">前24h热量</span>
+                    <span class="hy-input hy-input--block">
+                      <input v-model.number="form.priorKcal" type="number" :readonly="formReadonly" @change="recalc" />
+                      <span class="hy-input__suffix">kcal</span>
+                    </span>
+                  </label>
+                  <label class="hy-field"><span class="hy-field__label">体温</span>
+                    <span class="hy-input hy-input--block">
+                      <input v-model.number="form.tempC" type="number" step="0.1" :readonly="formReadonly" @change="recalc" />
+                      <span class="hy-input__suffix">℃</span>
+                    </span>
+                  </label>
+                </template>
+                <label class="hy-field"><span class="hy-field__label">实际体重</span>
+                  <span class="hy-input hy-input--block">
+                    <input v-model.number="form.weightEdit" type="number" step="0.1" :readonly="formReadonly" @change="recalc" />
+                    <span class="hy-input__suffix">kg</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div v-if="!formReadonly" class="thr-calc-bar">
+              <button
+                type="button"
+                class="thr-calc-btn"
+                :class="{ 'is-active': form.weightMode === 'actual' }"
+                @click="setWeightMode('actual')"
+              >按实际体重</button>
+              <button
+                type="button"
+                class="thr-calc-btn"
+                :class="{ 'is-active': form.weightMode === 'ideal' }"
+                @click="setWeightMode('ideal')"
+              >按理想体重</button>
+            </div>
+
+            <div class="thr-energy-results">
+              <div class="screen-section">
+                <div class="thr-energy__title">热能及三大营养素</div>
+                <div class="hy-field-grid nsw-macro-grid">
+                  <label v-for="m in macroFields" :key="m.key" class="hy-field thr-nutri-field">
+                    <span class="hy-field__label">{{ m.label }}</span>
+                    <span class="hy-input hy-input--block">
+                      <input
+                        v-model.number="draft[m.key]"
+                        type="number"
+                        step="any"
+                        :readonly="formReadonly"
+                        @change="onMacroInput(m.key)"
+                      />
+                      <span class="hy-input__suffix">{{ m.unit }}</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div v-for="(fields, group) in microGroupMap" :key="group" class="screen-section">
+                <div class="thr-energy__title">{{ group }}</div>
+                <div class="hy-field-grid nsw-macro-grid">
+                  <label v-for="f in fields" :key="f.key" class="hy-field thr-nutri-field">
+                    <span class="hy-field__label">{{ f.label }}</span>
+                    <span class="hy-input hy-input--block">
+                      <input v-model.number="draft[f.key]" type="number" step="any" :readonly="formReadonly" />
+                      <span class="hy-input__suffix">{{ f.unit }}</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
-          <div v-else class="nsw-form-actions">
-            <button type="button" class="hy-btn hy-btn--primary" @click="closeForm">返回</button>
+        </div>
+
+        <aside class="screen-score-panel thr-side-panel">
+          <div class="screen-score-panel__label">热能及三大营养素</div>
+          <div class="screen-score-panel__body">
+            <div class="thr-macro-list">
+              <div class="thr-macro-item">
+                <em>所需热量</em>
+                <b>{{ draft.energy || '-' }}</b>
+                <span>kcal/d</span>
+                <small v-if="macroSideSub.energy">{{ macroSideSub.energy }}</small>
+              </div>
+              <div class="thr-macro-item">
+                <em>所需蛋白质</em>
+                <b>{{ draft.protein || '-' }}</b>
+                <span>g/d</span>
+                <small v-if="macroSideSub.protein">{{ macroSideSub.protein }}</small>
+              </div>
+              <div class="thr-macro-item">
+                <em>所需脂肪</em>
+                <b>{{ draft.fat || '-' }}</b>
+                <span>g/d</span>
+                <small v-if="macroSideSub.fat">{{ macroSideSub.fat }}</small>
+              </div>
+              <div class="thr-macro-item">
+                <em>所需碳水化合物</em>
+                <b>{{ draft.carb || '-' }}</b>
+                <span>g/d</span>
+                <small v-if="macroSideSub.carb">{{ macroSideSub.carb }}</small>
+              </div>
+            </div>
+          </div>
+          <div v-if="!formReadonly" class="screen-form-actions thr-side-actions">
+            <button type="button" class="hy-btn hy-btn--ghost" @click="closeForm">返回</button>
+            <button type="button" class="hy-btn hy-btn--primary" :disabled="submitting" @click="submit">提交</button>
           </div>
         </aside>
       </div>
-    </el-dialog>
+    </div>
   </div>
 </template>
 
@@ -289,12 +427,13 @@ import {
   syncMacroDraft,
   palByActivity,
   stressByDisease,
+  stressRefByDisease,
   defaultMicros,
   idealBodyWeight,
   ACTIVITY_OPTIONS,
   DISEASE_OPTIONS
 } from '@/utils/nutritionSettingCalc'
-import { FORMULA_TABS, MICRO_FIELDS, microGroups } from '@/utils/nutritionSettingFields'
+import { FORMULA_TABS, microGroups } from '@/utils/nutritionSettingFields'
 import {
   settingStatusLabel,
   settingStatusType,
@@ -308,18 +447,18 @@ import {
 } from '@/utils/nutritionSettingUi'
 
 const macroFields = [
-  { key: 'energyPerKg', label: '能量/kg', unit: 'kcal/(kg·d)' },
-  { key: 'energy', label: '能量', unit: 'kcal/d' },
-  { key: 'energyKj', label: '能量', unit: 'kJ/d' },
-  { key: 'proteinRatio', label: '蛋白热量比', unit: '%' },
+  { key: 'energyPerKg', label: '所需热量', unit: 'kcal/(kg·d)' },
+  { key: 'energy', label: '所需热量', unit: 'kcal/d' },
+  { key: 'energyKj', label: '所需热量', unit: 'kJ/d' },
+  { key: 'proteinPerKg', label: '所需蛋白质', unit: 'g/(kg·d)' },
+  { key: 'proteinRatio', label: '蛋白质热量比', unit: '%' },
+  { key: 'protein', label: '所需蛋白质', unit: 'g/d' },
+  { key: 'fatPerKg', label: '所需脂肪', unit: 'g/(kg·d)' },
   { key: 'fatRatio', label: '脂肪热量比', unit: '%' },
-  { key: 'carbRatio', label: '碳水热量比', unit: '%' },
-  { key: 'proteinPerKg', label: '蛋白质/kg', unit: 'g/(kg·d)' },
-  { key: 'protein', label: '蛋白质', unit: 'g/d' },
-  { key: 'fatPerKg', label: '脂肪/kg', unit: 'g/(kg·d)' },
-  { key: 'fat', label: '脂肪', unit: 'g/d' },
-  { key: 'carbPerKg', label: '碳水/kg', unit: 'g/(kg·d)' },
-  { key: 'carb', label: '碳水化合物', unit: 'g/d' }
+  { key: 'fat', label: '所需脂肪', unit: 'g/d' },
+  { key: 'carbPerKg', label: '所需碳水化合物', unit: 'g/(kg·d)' },
+  { key: 'carbRatio', label: '碳水化合物热量比', unit: '%' },
+  { key: 'carb', label: '所需碳水化合物', unit: 'g/d' }
 ]
 
 function defaultForm(profile) {
@@ -380,18 +519,50 @@ export default {
     }
   },
   computed: {
-    showFormulaTabs() {
-      return true
+    historySettings() {
+      return (this.settings || []).filter((s) => s.status !== 'active')
+    },
+    visibleFormulaTabs() {
+      if (this.formReadonly) return [this.form.formulaTab || 'BEE']
+      return this.formulaTabs
+    },
+    stressRefText() {
+      return stressRefByDisease(this.form.diseaseOption)
+    },
+    macroSideSub() {
+      const d = this.draft || {}
+      const energy =
+        (d.energyPerKg != null && d.energyPerKg !== '' ? d.energyPerKg + ' kcal/(kg·d)' : '') +
+        (d.energyKj != null && d.energyKj !== '' ? (d.energyPerKg ? ' · ' : '') + d.energyKj + ' kJ/d' : '')
+      const protein =
+        (d.proteinPerKg != null && d.proteinPerKg !== '' ? d.proteinPerKg + ' g/(kg·d)' : '') +
+        (d.proteinRatio != null && d.proteinRatio !== '' ? (d.proteinPerKg ? ' · ' : '') + '热量比 ' + d.proteinRatio + '%' : '')
+      const fat =
+        (d.fatPerKg != null && d.fatPerKg !== '' ? d.fatPerKg + ' g/(kg·d)' : '') +
+        (d.fatRatio != null && d.fatRatio !== '' ? (d.fatPerKg ? ' · ' : '') + '热量比 ' + d.fatRatio + '%' : '')
+      const carb =
+        (d.carbPerKg != null && d.carbPerKg !== '' ? d.carbPerKg + ' g/(kg·d)' : '') +
+        (d.carbRatio != null && d.carbRatio !== '' ? (d.carbPerKg ? ' · ' : '') + '热量比 ' + d.carbRatio + '%' : '')
+      return { energy, protein, fat, carb }
+    }
+  },
+  watch: {
+    formVisible(v) {
+      this.$emit('form-visible', !!v)
+      this.$emit('mode-change', !!v && !this.formReadonly && this.dirty)
     }
   },
   methods: {
     settingStatusLabel,
     settingStatusType,
     settingStatusClass,
+    formulaTitle(f) {
+      const name = f || 'BEE'
+      return name + '公式'
+    },
     formatTime(t) {
       return t ? String(t).replace('T', ' ').slice(0, 19) : '-'
     },
-    /** 由 TherapyPanel 调用 */
     open() {
       this.listVisible = true
     },
@@ -472,6 +643,7 @@ export default {
       this.calcMeta = result
       this.draft = draftFromCalcResult(result, sex, age)
       this.dirty = true
+      this.$emit('mode-change', true)
     },
     onMacroInput(key) {
       if (this.formReadonly) return
@@ -488,6 +660,7 @@ export default {
       this.recalc(false)
       this.listVisible = false
       this.formVisible = true
+      this.$emit('form-visible', true)
     },
     openDetail(row) {
       this.formReadonly = true
@@ -502,13 +675,15 @@ export default {
         enteralRatio: row.enteralRatio != null ? row.enteralRatio : 100,
         parenteralRatio: row.parenteralRatio != null ? row.parenteralRatio : 0,
         deviation: row.deviationPct != null ? Number(row.deviationPct) : 10,
-        weightMode: row.weightMode || 'actual'
+        weightMode: row.weightMode || 'actual',
+        pnKcal: (row.params && row.params.pnKcal) != null ? row.params.pnKcal : ''
       })
       if (row.params) Object.assign(this.form, row.params)
       this.draft = draftFromStoredRow(row, defaultMicros, sex, age)
       this.calcMeta = (row.params && row.params.calcMeta) || {}
       this.listVisible = false
       this.formVisible = true
+      this.$emit('form-visible', true)
     },
     closeForm() {
       if (!this.formReadonly && this.dirty) {
@@ -518,21 +693,18 @@ export default {
           okText: '确认离开'
         })
           .then(() => {
-            this.formVisible = false
-            this.listVisible = true
-            this.$emit('mode-change', false)
+            this.finishForm()
           })
           .catch(() => {})
         return
       }
+      this.finishForm()
+    },
+    finishForm() {
       this.formVisible = false
       this.listVisible = true
+      this.$emit('form-visible', false)
       this.$emit('mode-change', false)
-    },
-    onFormClose() {
-      if (!this.formVisible) {
-        this.$emit('mode-change', false)
-      }
     },
     async submit() {
       const energy = Number(this.draft.energy)
@@ -569,6 +741,7 @@ export default {
         this.dirty = false
         this.formVisible = false
         this.listVisible = true
+        this.$emit('form-visible', false)
         this.$emit('changed')
         this.$emit('mode-change', false)
         await this.reload()
@@ -599,61 +772,49 @@ export default {
 </script>
 
 <style scoped>
-.nsw-form-layout {
+.nsw-root {
+  position: static;
+}
+.nsw-form-embed {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: var(--hy-color-surface, #fff);
+  min-height: 0;
   display: flex;
-  gap: 20px;
-  align-items: flex-start;
+  flex-direction: column;
 }
-.nsw-form-main {
+.nsw-form-embed .screen-form-layout {
   flex: 1;
-  min-width: 0;
+  min-height: 0;
 }
-.nsw-form-side {
-  width: 220px;
-  flex-shrink: 0;
-  padding: 12px;
-  border-left: 1px dashed var(--hy-border, #e5e7eb);
+
+/* 左栏由内部 thr-energy-scroll-body 滚动，避免与 screen-form-main 双层裁切 */
+.nsw-form-embed.thr-energy-page .screen-form-main {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 8px;
 }
 .nsw-param-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 10px 16px;
-  margin-bottom: 12px;
 }
 .nsw-macro-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 8px 12px;
-  margin-bottom: 16px;
-}
-.nsw-micro-group {
-  border-top: 1px dashed var(--hy-border, #e5e7eb);
-  padding-top: 12px;
-  margin-top: 8px;
-}
-.nsw-weight-mode {
-  margin: 8px 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.nsw-ratio-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 16px;
-}
-.nsw-form-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
-}
-.nsw-form-hint {
-  margin-bottom: 12px;
 }
 .hy-readonly {
+  display: block;
   line-height: 32px;
   font-size: 13px;
+  color: var(--hy-color-text);
+}
+.is-required {
+  color: var(--hy-color-danger);
+  margin-right: 2px;
 }
 </style>

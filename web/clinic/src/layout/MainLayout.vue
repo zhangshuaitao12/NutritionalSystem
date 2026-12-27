@@ -143,7 +143,9 @@ export default {
       return n === 'patients-in' || n === 'patients-out' || n === 'patients-group' || n === 'patients-group-mgmt' || n === 'workbench' || n === 'patient-detail'
     },
     activePage() {
-      if (this.isDetail) return 'patients-in'
+      if (this.isDetail) {
+        return (this.$route.query || {}).from === 'out' ? 'patients-out' : 'patients-in'
+      }
       if (this.$route.name === 'placeholder') return this.$route.params.page
       if (this.$route.name === 'workbench') return 'workbench'
       if (this.$route.name === 'patients-in') return 'patients-in'

@@ -24,3 +24,6 @@ Thumbs.db
 
 # Personal files (not for repo)
 转岗简历/
+
+# Cursor agent temp output
+agent-tools/

@@ -1,0 +1,75 @@
+{
+  "code": "physical",
+  "bizType": "assessment",
+  "name": "体格检查",
+  "fullName": "体格检查",
+  "category": "体格评估",
+  "version": "v1.0",
+  "refSource": "营养体格检查（行业参考）",
+  "description": "皮下脂肪、肌肉消耗、水肿等体格征象",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
+  "resultRules": [
+    {
+      "key": "体格检查未见明显异常",
+      "minScore": 0,
+      "maxScore": 0,
+      "result": "体格检查未见明显异常",
+      "risk": "low",
+      "text": "体格检查未见明显异常"
+    },
+    {
+      "key": "存在营养不良征象",
+      "minScore": 1,
+      "maxScore": 2,
+      "result": "存在营养不良征象",
+      "risk": "mid",
+      "text": "存在营养不良征象"
+    },
+    {
+      "key": "重度营养不良征象",
+      "minScore": 3,
+      "maxScore": 30,
+      "result": "重度营养不良征象",
+      "risk": "high",
+      "text": "重度营养不良征象"
+    }
+  ],
+  "sections": [
+    {
+      "id": "physical",
+      "title": "体格征象",
+      "items": [
+        {
+          "id": "sign",
+          "type": "radio",
+          "required": true,
+          "label": "营养不良体格征象",
+          "options": [
+            {
+              "value": "0",
+              "label": "无明显消耗",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "轻度脂肪/肌肉消耗",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "中度消耗或轻度水肿",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "重度消耗或明显水肿",
+              "score": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,564 @@
+{
+  "code": "stamp",
+  "bizType": "screening",
+  "name": "儿科营养不良筛查表（STAMP）",
+  "fullName": "儿科营养不良筛查表（STAMP）",
+  "category": "儿童",
+  "version": "T/CHAS 10-2-12-2020",
+  "refSource": "《国家临床营养专业质控中心关于印发质控工作改进项目行动方案的通知》（T/CHAS 10-2-12-2020）",
+  "description": "诊断影响、营养摄入、生长发育",
+  "needAnthropometry": true,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
+  "resultRules": [
+    {
+      "key": "低风险",
+      "minScore": 0,
+      "maxScore": 1,
+      "result": "低风险",
+      "risk": "low",
+      "text": "低风险"
+    },
+    {
+      "key": "中等风险",
+      "minScore": 2,
+      "maxScore": 3,
+      "result": "中等风险",
+      "risk": "mid",
+      "text": "中等风险"
+    },
+    {
+      "key": "高风险",
+      "minScore": 4,
+      "maxScore": 30,
+      "result": "高风险",
+      "risk": "high",
+      "text": "高风险"
+    }
+  ],
+  "sections": [
+    {
+      "id": "diagnosis",
+      "title": "（一）主要诊断",
+      "items": [
+        {
+          "id": "diagnosisDiseases",
+          "type": "checkbox",
+          "required": true,
+          "label": "主要诊断：所诊断的疾病是否有营养影响（可多选，按最高分计）",
+          "scoreMode": "max",
+          "optionGroups": [
+            {
+              "title": "没有：",
+              "options": [
+                {
+                  "value": "d0-minor-surgery",
+                  "label": "小手术（门诊性手术）",
+                  "score": 0
+                },
+                {
+                  "value": "d0-diagnostic",
+                  "label": "诊断性操作/检查",
+                  "score": 0
+                }
+              ]
+            },
+            {
+              "title": "可能有：",
+              "options": [
+                {
+                  "value": "d2-appendicitis",
+                  "label": "急性阑尾炎",
+                  "score": 2
+                },
+                {
+                  "value": "d2-local-peritonitis",
+                  "label": "局限性腹膜炎",
+                  "score": 2
+                },
+                {
+                  "value": "d2-inguinal-hernia",
+                  "label": "腹股沟疝",
+                  "score": 2
+                },
+                {
+                  "value": "d2-epispadias",
+                  "label": "尿道上/下裂",
+                  "score": 2
+                },
+                {
+                  "value": "d2-nephrostomy",
+                  "label": "肾造瘘",
+                  "score": 2
+                },
+                {
+                  "value": "d2-liver-benign",
+                  "label": "肝脏良性肿瘤",
+                  "score": 2
+                },
+                {
+                  "value": "d2-hemangioma",
+                  "label": "血管/脉管瘤",
+                  "score": 2
+                },
+                {
+                  "value": "d2-infant-hepatitis",
+                  "label": "婴儿肝炎综合征",
+                  "score": 2
+                },
+                {
+                  "value": "d2-gerd",
+                  "label": "胃食管反流病",
+                  "score": 2
+                },
+                {
+                  "value": "d2-acute-diarrhea",
+                  "label": "急性腹泻",
+                  "score": 2
+                },
+                {
+                  "value": "d2-myocarditis",
+                  "label": "心肌炎",
+                  "score": 2
+                },
+                {
+                  "value": "d2-asd",
+                  "label": "房间隔缺损",
+                  "score": 2
+                },
+                {
+                  "value": "d2-pda",
+                  "label": "动脉导管未闭",
+                  "score": 2
+                },
+                {
+                  "value": "d2-pneumonia",
+                  "label": "肺炎",
+                  "score": 2
+                },
+                {
+                  "value": "d2-asthma",
+                  "label": "支气管哮喘",
+                  "score": 2
+                },
+                {
+                  "value": "d2-acute-nephritis",
+                  "label": "急性肾炎",
+                  "score": 2
+                },
+                {
+                  "value": "d2-anemia",
+                  "label": "贫血",
+                  "score": 2
+                },
+                {
+                  "value": "d2-epilepsy",
+                  "label": "癫痫",
+                  "score": 2
+                },
+                {
+                  "value": "d2-allergic-purpura",
+                  "label": "过敏性紫癜",
+                  "score": 2
+                },
+                {
+                  "value": "d2-itp",
+                  "label": "血小板减少性紫癜",
+                  "score": 2
+                },
+                {
+                  "value": "d2-kawasaki",
+                  "label": "川崎病",
+                  "score": 2
+                },
+                {
+                  "value": "d2-ra",
+                  "label": "类风湿关节炎",
+                  "score": 2
+                },
+                {
+                  "value": "d2-immunodeficiency",
+                  "label": "免疫缺陷病",
+                  "score": 2
+                },
+                {
+                  "value": "d2-leukemia",
+                  "label": "急性白血病",
+                  "score": 2
+                },
+                {
+                  "value": "d2-solid-tumor",
+                  "label": "实体瘤",
+                  "score": 2
+                },
+                {
+                  "value": "d2-tumor-remission",
+                  "label": "治疗缓解期肿瘤",
+                  "score": 2
+                },
+                {
+                  "value": "d2-mild-allergy",
+                  "label": "轻度食物过敏/不耐受",
+                  "score": 2
+                },
+                {
+                  "value": "d2-lead",
+                  "label": "铅中毒",
+                  "score": 2
+                },
+                {
+                  "value": "d2-gastritis",
+                  "label": "胃炎",
+                  "score": 2
+                },
+                {
+                  "value": "d2-ulcer",
+                  "label": "消化性溃疡",
+                  "score": 2
+                },
+                {
+                  "value": "d2-chd",
+                  "label": "先心病",
+                  "score": 2
+                },
+                {
+                  "value": "d2-cns-infection",
+                  "label": "中枢感染",
+                  "score": 2
+                },
+                {
+                  "value": "d2-cp",
+                  "label": "脑性瘫痪",
+                  "score": 2
+                }
+              ]
+            },
+            {
+              "title": "一定有：",
+              "options": [
+                {
+                  "value": "d3-esophageal-atresia",
+                  "label": "食道闭锁",
+                  "score": 3
+                },
+                {
+                  "value": "d3-hiatal-hernia",
+                  "label": "食道裂孔疝",
+                  "score": 3
+                },
+                {
+                  "value": "d3-esophageal-stenosis",
+                  "label": "食道严重狭窄",
+                  "score": 3
+                },
+                {
+                  "value": "d3-diaphragmatic-hernia",
+                  "label": "膈疝",
+                  "score": 3
+                },
+                {
+                  "value": "d3-diaphragmatic-eventration",
+                  "label": "膈膨升",
+                  "score": 3
+                },
+                {
+                  "value": "d3-ileus",
+                  "label": "肠梗阻",
+                  "score": 3
+                },
+                {
+                  "value": "d3-intestinal-atresia",
+                  "label": "肠闭锁",
+                  "score": 3
+                },
+                {
+                  "value": "d3-bowel-resection",
+                  "label": "肠切除吻合术",
+                  "score": 3
+                },
+                {
+                  "value": "d3-meckel",
+                  "label": "美克尔憩室",
+                  "score": 3
+                },
+                {
+                  "value": "d3-nec",
+                  "label": "新生儿坏死性小肠结肠炎",
+                  "score": 3
+                },
+                {
+                  "value": "d3-hirschsprung",
+                  "label": "先天性巨结肠/肠神经元发育不良",
+                  "score": 3
+                },
+                {
+                  "value": "d3-diffuse-peritonitis",
+                  "label": "弥散性全腹膜炎",
+                  "score": 3
+                },
+                {
+                  "value": "d3-gi-perforation",
+                  "label": "消化道穿孔",
+                  "score": 3
+                },
+                {
+                  "value": "d3-anorectal",
+                  "label": "中高位无肛、肠造瘘",
+                  "score": 3
+                },
+                {
+                  "value": "d3-biliary-atresia",
+                  "label": "胆道闭锁",
+                  "score": 3
+                },
+                {
+                  "value": "d3-choledochal-cyst",
+                  "label": "胆总管囊肿",
+                  "score": 3
+                },
+                {
+                  "value": "d3-omphalocele",
+                  "label": "脐膨出/腹裂",
+                  "score": 3
+                },
+                {
+                  "value": "d3-gi-stoma",
+                  "label": "消化道造瘘",
+                  "score": 3
+                },
+                {
+                  "value": "d3-short-bowel",
+                  "label": "短肠综合征",
+                  "score": 3
+                },
+                {
+                  "value": "d3-empyema",
+                  "label": "脓胸",
+                  "score": 3
+                },
+                {
+                  "value": "d3-chylous",
+                  "label": "乳糜胸/腹",
+                  "score": 3
+                },
+                {
+                  "value": "d3-complex-chd",
+                  "label": "复杂先心病/法洛四联症",
+                  "score": 3
+                },
+                {
+                  "value": "d3-pericarditis-postop",
+                  "label": "缩窄性心包炎术后",
+                  "score": 3
+                },
+                {
+                  "value": "d3-teratoma",
+                  "label": "畸胎瘤",
+                  "score": 3
+                },
+                {
+                  "value": "d3-ibd",
+                  "label": "炎症性肠病",
+                  "score": 3
+                },
+                {
+                  "value": "d3-chronic-diarrhea",
+                  "label": "慢性腹泻",
+                  "score": 3
+                },
+                {
+                  "value": "d3-pancreatitis",
+                  "label": "急性胰腺炎",
+                  "score": 3
+                },
+                {
+                  "value": "d3-gi-bleed",
+                  "label": "消化道出血",
+                  "score": 3
+                },
+                {
+                  "value": "d3-feeding-difficulty",
+                  "label": "摄食困难",
+                  "score": 3
+                },
+                {
+                  "value": "d3-chronic-liver",
+                  "label": "慢性肝病",
+                  "score": 3
+                },
+                {
+                  "value": "d3-resp-failure",
+                  "label": "呼吸衰竭",
+                  "score": 3
+                },
+                {
+                  "value": "d3-severe-pneumonia",
+                  "label": "重症肺炎",
+                  "score": 3
+                },
+                {
+                  "value": "d3-chronic-myocarditis",
+                  "label": "慢性心肌炎",
+                  "score": 3
+                },
+                {
+                  "value": "d3-chf",
+                  "label": "慢性心功能不全",
+                  "score": 3
+                },
+                {
+                  "value": "d3-cns-infection",
+                  "label": "中枢感染",
+                  "score": 3
+                },
+                {
+                  "value": "d3-nephrotic",
+                  "label": "肾病综合征",
+                  "score": 3
+                },
+                {
+                  "value": "d3-renal-failure",
+                  "label": "肾功能衰竭",
+                  "score": 3
+                },
+                {
+                  "value": "d3-chronic-nephritis",
+                  "label": "慢性肾炎",
+                  "score": 3
+                },
+                {
+                  "value": "d3-diabetes",
+                  "label": "糖尿病",
+                  "score": 3
+                },
+                {
+                  "value": "d3-imd",
+                  "label": "遗传代谢性疾病",
+                  "score": 3
+                },
+                {
+                  "value": "d3-leukemia",
+                  "label": "急性白血病",
+                  "score": 3
+                },
+                {
+                  "value": "d3-solid-tumor",
+                  "label": "实体瘤",
+                  "score": 3
+                },
+                {
+                  "value": "d3-severe-allergy",
+                  "label": "严重食物过敏/不耐受",
+                  "score": 3
+                },
+                {
+                  "value": "d3-burn",
+                  "label": "烧伤",
+                  "score": 3
+                },
+                {
+                  "value": "d3-trauma",
+                  "label": "创伤/多发伤",
+                  "score": 3
+                },
+                {
+                  "value": "d3-cirrhosis",
+                  "label": "肝硬化",
+                  "score": 3
+                },
+                {
+                  "value": "d3-bmt",
+                  "label": "骨髓移植",
+                  "score": 3
+                },
+                {
+                  "value": "d3-preterm",
+                  "label": "早产儿",
+                  "score": 3
+                },
+                {
+                  "value": "d3-tumor-active",
+                  "label": "积极治疗中的肿瘤",
+                  "score": 3
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake",
+      "title": "（二）营养摄入量",
+      "items": [
+        {
+          "id": "intakeScore",
+          "type": "radio",
+          "required": true,
+          "label": "营养摄入量",
+          "options": [
+            {
+              "value": "0",
+              "label": "饮食无变化且营养摄入良好",
+              "score": 0
+            },
+            {
+              "value": "2",
+              "label": "饮食摄入量减少一半以上",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "无饮食摄入",
+              "score": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "growth",
+      "title": "（三）生长发育",
+      "items": [
+        {
+          "id": "growthScore",
+          "type": "radio",
+          "required": true,
+          "label": "生长发育（注：生长发育情况评分，0～5 岁采用年龄的体重评价，5～18 岁采用年龄的 BMI 评价，均采用 WHO 2007 年标准）",
+          "options": [
+            {
+              "value": "lte5-0",
+              "label": "年龄≤5岁：年龄的体重，Z值∈(-2,2)",
+              "score": 0
+            },
+            {
+              "value": "lte5-1",
+              "label": "年龄≤5岁：年龄的体重，Z值∈(-3,-2]或[2,3)",
+              "score": 1
+            },
+            {
+              "value": "lte5-3",
+              "label": "年龄≤5岁：年龄的体重，Z值∈(-∞,-3]或[3,+∞)",
+              "score": 3
+            },
+            {
+              "value": "gt5-0",
+              "label": "年龄>5岁：年龄的BMI，Z值∈(-2,1)",
+              "score": 0
+            },
+            {
+              "value": "gt5-1",
+              "label": "年龄>5岁：年龄的BMI，Z值∈(-3,-2]或[1,2)",
+              "score": 1
+            },
+            {
+              "value": "gt5-3",
+              "label": "年龄>5岁：年龄的BMI，Z值∈(-∞,-3]或[2,+∞)",
+              "score": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

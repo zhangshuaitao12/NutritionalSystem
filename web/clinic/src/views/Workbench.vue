@@ -119,7 +119,11 @@ export default {
       // 对齐原型 workbench.js 九宫格入口（含占位页）
       return [
         { label: '待会诊', count: this.stats.consultPending || 0, to: '/consult-list' },
-        { label: '待查房', count: this.stats.roundToday || 0, to: '/rounds-tasks' },
+        {
+          label: '待查房',
+          count: (this.stats.roundToday || 0) + (this.stats.roundOverdue || 0),
+          to: '/rounds-tasks'
+        },
         { label: '待复筛', count: this.stats.rescreenPending || 0, to: '/rescreen-tasks', query: { taskType: 'screen' } },
         { label: '待复评', count: this.stats.reassessPending || 0, to: '/rescreen-tasks', query: { taskType: 'assess' } },
         { label: '收退费', count: 0, placeholder: '收退费记录', query: { title: '收退费记录' } },
@@ -145,7 +149,11 @@ export default {
   methods: {
     goTodo(t) {
       if (t.to) {
-        this.$router.push({ path: t.to, query: t.query || {} })
+        const query = Object.assign({}, t.query || {})
+        if (t.to === '/rounds-tasks' && !(this.stats.roundToday > 0) && this.stats.roundOverdue > 0) {
+          query.range = 'overdue'
+        }
+        this.$router.push({ path: t.to, query })
         return
       }
       if (t.placeholder) {

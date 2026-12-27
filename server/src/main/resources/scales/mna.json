@@ -1,0 +1,462 @@
+{
+  "code": "mna",
+  "bizType": "assessment",
+  "name": "老年人营养不良风险评估表（MNA）",
+  "fullName": "老年人营养不良风险评估表（MNA）",
+  "category": "老年评估",
+  "version": "T/CHAS 10-2-12-2020",
+  "refSource": "《国家临床营养专业质控中心关于印发质控工作改进项目行动方案的通知》（T/CHAS 10-2-12-2020）",
+  "description": "筛查+评估共 18 项，含蛋白质摄入与人体测量",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum-round-1dp",
+  "resultRules": [
+    {
+      "key": "营养不良",
+      "minScore": 0,
+      "maxScore": 16,
+      "result": "营养不良",
+      "risk": "high",
+      "text": "营养不良"
+    },
+    {
+      "key": "17",
+      "minScore": 17,
+      "maxScore": 23,
+      "result": "营养不良风险",
+      "risk": "mid",
+      "text": "营养不良风险"
+    },
+    {
+      "key": "24",
+      "minScore": 24,
+      "maxScore": 30,
+      "result": "营养状况正常",
+      "risk": "low",
+      "text": "营养状况正常"
+    }
+  ],
+  "sections": [
+    {
+      "id": "screen",
+      "title": "筛查部分（1～6）",
+      "items": [
+        {
+          "id": "food",
+          "type": "radio",
+          "required": true,
+          "label": "既往 3 个月内是否由于食欲下降、消化问题、咀嚼或吞咽困难而摄食减少？",
+          "options": [
+            {
+              "value": "0",
+              "label": "严重的食欲下降",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "轻度的食欲下降",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "无食欲下降",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "wl",
+          "type": "radio",
+          "required": true,
+          "label": "既往 3 个月内体重下降情况？",
+          "options": [
+            {
+              "value": "0",
+              "label": "体重丢失超过 3 kg",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "丢失重量不清楚",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "丢失在 1～3 kg 之间",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "无体重下降",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "id": "mobility",
+          "type": "radio",
+          "required": true,
+          "label": "活动能力",
+          "options": [
+            {
+              "value": "0",
+              "label": "需卧床或长期坐着",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "不依赖床或椅子，但不能外出",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "能独立外出",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "stress",
+          "type": "radio",
+          "required": true,
+          "label": "在过去的 3 个月内，是否遭受精神创伤或急性疾病？",
+          "options": [
+            {
+              "value": "0",
+              "label": "是",
+              "score": 0
+            },
+            {
+              "value": "2",
+              "label": "否",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "neuro",
+          "type": "radio",
+          "required": true,
+          "label": "神经精神问题",
+          "options": [
+            {
+              "value": "0",
+              "label": "严重智力减退或抑郁",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "轻度智力减退",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "无精神问题",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "bmiItem",
+          "type": "radio",
+          "required": true,
+          "label": "体质指数（BMI）（注：因严重胸、腹水、水肿等无法得到准确 BMI 值时，可用第 18 问小腿围替代）",
+          "options": [
+            {
+              "value": "bmi-0",
+              "label": "BMI < 19",
+              "score": 0
+            },
+            {
+              "value": "bmi-1",
+              "label": "BMI 19～21",
+              "score": 1
+            },
+            {
+              "value": "bmi-2",
+              "label": "BMI 21～23",
+              "score": 2
+            },
+            {
+              "value": "bmi-3",
+              "label": "BMI ≥ 23",
+              "score": 3
+            },
+            {
+              "value": "cc-1",
+              "label": "无法测 BMI，小腿围 ≥ 31 cm",
+              "score": 1
+            },
+            {
+              "value": "cc-0",
+              "label": "无法测 BMI，小腿围 < 31 cm",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assess",
+      "title": "评估部分（7～18）",
+      "items": [
+        {
+          "id": "liveAlone",
+          "type": "radio",
+          "required": true,
+          "label": "是否独立生活（非居住于养老院或医院）？",
+          "options": [
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "drugs",
+          "type": "radio",
+          "required": true,
+          "label": "每天服用三种以上的处方药？",
+          "options": [
+            {
+              "value": "0",
+              "label": "是",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "否",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "ulcer",
+          "type": "radio",
+          "required": true,
+          "label": "褥疮或皮肤溃疡？",
+          "options": [
+            {
+              "value": "0",
+              "label": "是",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "否",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "meals",
+          "type": "radio",
+          "required": true,
+          "label": "每天吃几餐完整的餐食？",
+          "options": [
+            {
+              "value": "0",
+              "label": "1 餐",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "2 餐",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "3 餐",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "protein",
+          "type": "radio",
+          "required": true,
+          "label": "蛋白质摄入情况（①每天至少一份（250 ml）奶制品；②每周两份或更多的豆类或鸡蛋；③每天进食肉、鱼或禽）",
+          "options": [
+            {
+              "value": "0",
+              "label": "0 或 1 个「是」",
+              "score": 0
+            },
+            {
+              "value": "05",
+              "label": "2 个「是」",
+              "score": 0.5
+            },
+            {
+              "value": "1",
+              "label": "3 个「是」",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "vegfruit",
+          "type": "radio",
+          "required": true,
+          "label": "每天进食两份或更多的水果或蔬菜？",
+          "options": [
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "fluid",
+          "type": "radio",
+          "required": true,
+          "label": "每天饮水量（包括水、果汁、咖啡、茶、牛奶等）？",
+          "options": [
+            {
+              "value": "0",
+              "label": "≤3 杯（250 ml/杯）",
+              "score": 0
+            },
+            {
+              "value": "05",
+              "label": "3～5 杯",
+              "score": 0.5
+            },
+            {
+              "value": "1",
+              "label": ">5 杯",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "feeding",
+          "type": "radio",
+          "required": true,
+          "label": "喂养方式？",
+          "options": [
+            {
+              "value": "0",
+              "label": "无法独立进食",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "独立进食稍有困难",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "完全独立进食",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "selfNutri",
+          "type": "radio",
+          "required": true,
+          "label": "自我评定营养状况",
+          "options": [
+            {
+              "value": "0",
+              "label": "营养不良",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "不能确定",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "营养良好",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "selfHealth",
+          "type": "radio",
+          "required": true,
+          "label": "与其他相同年龄的人群相比，对自己健康状况的认识如何？",
+          "options": [
+            {
+              "value": "0",
+              "label": "不太好",
+              "score": 0
+            },
+            {
+              "value": "05",
+              "label": "不清楚",
+              "score": 0.5
+            },
+            {
+              "value": "1",
+              "label": "好",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "较好",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "mac",
+          "type": "radio",
+          "required": true,
+          "label": "上臂围（MAC，cm）",
+          "options": [
+            {
+              "value": "0",
+              "label": "MAC < 21",
+              "score": 0
+            },
+            {
+              "value": "05",
+              "label": "MAC 21～22",
+              "score": 0.5
+            },
+            {
+              "value": "1",
+              "label": "MAC ≥ 22",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "cc",
+          "type": "radio",
+          "required": true,
+          "label": "腓肠肌围/小腿围（CC，cm）",
+          "options": [
+            {
+              "value": "0",
+              "label": "CC < 31",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "CC ≥ 31",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

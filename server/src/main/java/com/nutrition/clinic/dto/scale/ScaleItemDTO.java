@@ -10,5 +10,8 @@ public class ScaleItemDTO {
     private String type;
     private Boolean required;
     private String label;
+    private String scoreMode;
+    private Integer groupScore;
     private List<ScaleOptionDTO> options;
+    private List<ScaleOptionGroupDTO> optionGroups;
 }

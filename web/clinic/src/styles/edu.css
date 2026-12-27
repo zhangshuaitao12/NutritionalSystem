@@ -1,5 +1,17 @@
 /* 营养宣教 — 列表/详情左右分栏；新增整页（对齐治疗开嘱） */
 
+/* 各类型新增/详情表格：表头一律左对齐（数值列仅 td 右对齐） */
+.edu-form-page .hy-table > thead > tr > th,
+.edu-panel-page .hy-table > thead > tr > th,
+.edu-split .hy-table > thead > tr > th,
+.edu-exercise-page .hy-table > thead > tr > th,
+.edu-recipe-page .hy-table > thead > tr > th,
+.edu-exch-page .hy-table > thead > tr > th,
+.edu-pagoda-page .hy-table > thead > tr > th,
+.edu-edu-page .hy-table > thead > tr > th {
+  text-align: left;
+}
+
 .edu-form-page {
   display: flex;
   flex-direction: column;
@@ -97,6 +109,12 @@
   border-radius: 0;
 }
 
+.edu-edu-page .screen-form-main.thr-order__main,
+.edu-exch-page .screen-form-main.thr-order__main,
+.edu-pagoda-page .screen-form-main.thr-order__main {
+  padding: 0 12px 8px;
+}
+
 .edu-edu-page .screen-form-layout > .screen-score-panel,
 .edu-exch-page .screen-form-layout > .screen-score-panel,
 .edu-pagoda-page .screen-form-layout > .screen-score-panel {
@@ -112,6 +130,146 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+/* 食谱表：与营养治疗膳食表同思路 — 保证列最小宽度，窄屏横向滚动，不用 sticky */
+.edu-recipe-page .thr-diet-table-wrap {
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.edu-recipe-page .thr-diet-table-wrap > .hy-table.edu-recipe-table {
+  width: 100%;
+  min-width: 960px;
+}
+
+.edu-recipe-page .edu-recipe-table th,
+.edu-recipe-page .edu-recipe-table td {
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+
+.edu-recipe-page .edu-recipe-meal-select {
+  width: 88px !important;
+}
+
+.edu-recipe-page .edu-recipe-table .thr-diet-col-kind,
+.edu-recipe-page .edu-recipe-table .thr-diet-td-kind {
+  min-width: 64px;
+  white-space: nowrap;
+}
+
+.edu-recipe-kind-tag {
+  display: inline-block;
+  max-width: 5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.edu-recipe-page .edu-recipe-table .thr-diet-col-name,
+.edu-recipe-page .edu-recipe-table .thr-diet-td-name {
+  min-width: 96px;
+  max-width: 140px;
+  width: 120px;
+}
+
+.edu-recipe-page .thr-diet-td-name .el-tooltip {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.edu-recipe-page .edu-recipe-namecell {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.edu-recipe-page .edu-recipe-table .thr-diet-col-qty,
+.edu-recipe-page .edu-recipe-table .thr-diet-td-qty {
+  min-width: 68px;
+  width: 68px;
+}
+
+.edu-recipe-page .edu-recipe-qty-input.el-input-number.thr-qty-input {
+  width: 64px;
+}
+
+.edu-recipe-page .edu-recipe-table .thr-diet-col-unit {
+  min-width: 44px;
+}
+
+.edu-recipe-page .edu-recipe-unit-td {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edu-recipe-page .edu-recipe-table .thr-diet-col-ing,
+.edu-recipe-page .edu-recipe-table .thr-diet-ing {
+  min-width: 88px;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 营养素列保持可读，不被挤压 */
+.edu-recipe-page .edu-recipe-table .thr-diet-col-num,
+.edu-recipe-page .edu-recipe-table .thr-diet-num {
+  min-width: 72px;
+  white-space: nowrap;
+}
+
+.edu-recipe-page .edu-recipe-table thead .thr-diet-col-num {
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+/* 操作列固定右侧（仅末列，不固定餐次列） */
+.edu-recipe-page .edu-recipe-table.hy-table--sticky-ops th.thr-diet-col-ops,
+.edu-recipe-page .edu-recipe-table.hy-table--sticky-ops td.thr-diet-td-ops {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  min-width: 148px;
+  width: 148px;
+  white-space: nowrap;
+  background: var(--hy-color-surface);
+  box-shadow: -6px 0 8px -6px rgba(31, 42, 36, 0.18);
+}
+
+.edu-recipe-page .edu-recipe-table.hy-table--sticky-ops thead th.thr-diet-col-ops {
+  z-index: 5;
+  background: var(--hy-color-fill);
+}
+
+.edu-recipe-page .edu-recipe-table.hy-table--sticky-ops tbody tr:hover td.thr-diet-td-ops {
+  background: var(--hy-color-primary-soft);
+}
+
+.edu-recipe-page .edu-recipe-table .thr-diet-td-ops .action-cell {
+  flex-wrap: nowrap;
+}
+
+.edu-recipe-page .edu-recipe-table .thr-diet-td-ops .action-cell > * + * {
+  margin-left: 4px;
+}
+
+.edu-recipe-page .edu-recipe-table .thr-diet-td-ops .hy-btn--link {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+/* 智能推荐浮层盖住右侧汇总栏时，工具行保持可点（z-index 高于 thr-recommend-float 1200） */
+.edu-recipe-page .thr-order__chrome,
+.edu-exercise-page .thr-order__chrome {
+  position: relative;
+  z-index: 1300;
 }
 
 .edu-edu-page .edu-section-title,
@@ -190,21 +348,167 @@
   min-width: 0;
 }
 
-.edu-smart-filters,
-.edu-smart-filters--modal {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 10px 12px;
-  align-items: end;
-}
-
-.edu-smart-dialog {
+.edu-smart-dialog.el-dialog {
   width: min(720px, 92vw);
 }
 
-.edu-smart-dialog .hy-modal__body {
-  max-height: min(70vh, 560px);
+.edu-smart-dialog .el-dialog__body {
+  max-height: min(78vh, 720px);
   overflow: auto;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.edu-smart-section {
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hy-color-border-light);
+}
+
+.edu-smart-section--last {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.edu-smart-section .edu-section-title {
+  margin: 0 0 12px;
+  min-height: var(--hy-control-h-md, 32px);
+}
+
+.edu-smart-plan-grid,
+.edu-smart-dish-grid {
+  margin-bottom: 12px;
+}
+
+.edu-smart-field-block {
+  margin-bottom: 12px;
+}
+
+.edu-smart-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  min-height: var(--hy-control-h-md, 32px);
+}
+
+.edu-smart-meal-ratio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.edu-smart-meal-bar {
+  display: flex;
+  width: 100%;
+  height: 28px;
+  border-radius: var(--hy-radius-md);
+  overflow: hidden;
+  background: var(--hy-color-fill);
+  border: 1px solid var(--hy-color-border-light);
+}
+
+.edu-smart-meal-bar--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  color: var(--hy-color-text-placeholder);
+  font-size: 12px;
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-fill);
+  border: 1px dashed var(--hy-color-border);
+}
+
+.edu-smart-meal-bar__seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 6px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.edu-smart-meal-edits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.edu-smart-meal-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-smart-meal-edit i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.edu-smart-meal-edit__name {
+  flex: none;
+  min-width: 2em;
+  color: var(--hy-color-text);
+}
+
+.edu-smart-meal-edit__input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.edu-smart-meal-edit__unit {
+  flex: none;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-smart-meal-sum {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+}
+
+.edu-smart-meal-sum.is-ok b {
+  color: var(--hy-color-primary);
+}
+
+.edu-smart-meal-sum.is-warn b {
+  color: var(--hy-color-warning-text);
+}
+
+.edu-smart-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.edu-smart-days-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-end;
+}
+
+.edu-smart-norepeat-wrap {
+  display: flex;
+  align-items: center;
+  min-height: var(--hy-control-h-md, 32px);
+  margin-bottom: 0;
+}
+
+.is-required {
+  color: var(--hy-color-danger, #d4380d);
+  margin-right: 2px;
 }
 
 .edu-recipe-page .thr-summary-row--stack,
@@ -260,15 +564,34 @@
   font-weight: 400;
 }
 
-.edu-ex-table {
-  table-layout: fixed;
+.edu-exercise-page .thr-diet-table-wrap {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.edu-exercise-page .thr-diet-table-wrap > .hy-table.edu-ex-table {
+  min-width: 0;
   width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.edu-ex-table th,
+.edu-ex-table td {
+  padding: 6px 8px;
+}
+
+.edu-ex-table td.edu-ex-td-freq,
+.edu-ex-table td.edu-ex-td-count,
+.edu-ex-table td.edu-ex-td-dur,
+.edu-ex-table td.edu-ex-td-ops {
+  max-width: none;
+  overflow: visible;
 }
 
 .edu-ex-col-name,
 .edu-ex-td-name {
-  width: 140px;
-  max-width: 140px;
+  width: 26%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -276,43 +599,65 @@
 
 .edu-ex-col-met,
 .edu-ex-td-met {
-  width: 56px;
+  width: 48px;
 }
 
 .edu-ex-col-freq,
 .edu-ex-td-freq {
-  width: 100px;
+  width: 76px;
 }
 
 .edu-ex-col-count,
 .edu-ex-td-count {
-  width: 92px;
+  width: 72px;
 }
 
 .edu-ex-col-dur,
 .edu-ex-td-dur {
-  width: 100px;
+  width: 72px;
 }
 
 .edu-ex-col-kcal,
 .edu-ex-td-kcal {
-  width: 88px;
+  width: 56px;
+  font-size: 12px;
 }
 
 .edu-ex-col-ops,
 .edu-ex-td-ops {
-  width: 56px;
+  width: 52px;
+  text-align: center;
 }
 
-.edu-ex-td-freq [data-hy-select],
-.edu-ex-td-freq .hy-select {
+.edu-ex-td-freq .el-select {
   width: 100%;
-  min-width: 0;
 }
 
-.edu-ex-td-count .hy-input,
-.edu-ex-td-dur .hy-input {
+.edu-ex-td-freq .el-input__inner {
+  padding-left: 6px;
+  padding-right: 20px;
+}
+
+.edu-ex-num-input.el-input--mini {
   width: 100%;
+}
+
+.edu-ex-num-input .el-input__inner {
+  padding-left: 4px;
+  padding-right: 26px;
+}
+
+.edu-ex-input-suffix {
+  font-size: 12px;
+  color: var(--hy-color-text-secondary);
+  line-height: 28px;
+  padding-right: 2px;
+}
+
+.edu-ex-remove.hy-btn--sm {
+  padding: 0 2px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 /* 引入食谱模板：方案 Tab（无勾选，对齐通用弹框） */
@@ -959,16 +1304,131 @@
 }
 
 .edu-exch-params-dialog {
-  width: min(760px, 94vw);
+  width: min(760px, 94vw) !important;
 }
 
-.edu-exch-params-dialog .hy-modal__body {
-  max-height: min(70vh, 620px);
-  overflow: auto;
+/* 与 hy-scroll-dialog 联用：上表单固定高度，类型份数表在余下区域滚动（8 行全可见） */
+.edu-exch-params-dialog.hy-scroll-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  margin-bottom: 0 !important;
+}
+
+.edu-exch-params-dialog.hy-scroll-dialog > .el-dialog__footer {
+  flex-shrink: 0;
+}
+
+.edu-exch-params-dialog.hy-scroll-dialog > .el-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px 10px;
+}
+
+.edu-exch-params-dialog.hy-scroll-dialog > .el-dialog__body > .edu-cond-grid,
+.edu-exch-params-dialog.hy-scroll-dialog > .el-dialog__body > .edu-exch-params__actions {
+  flex-shrink: 0;
 }
 
 .edu-exch-params-dialog .edu-cond-grid {
   margin-bottom: 10px;
+}
+
+.edu-exch-params-dialog .edu-exch-params-grid .hy-field__label {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.edu-exch-params-dialog .edu-exch-param-counter {
+  width: 100%;
+}
+
+.edu-exch-params-dialog .edu-exch-param-counter.el-input-number--small {
+  width: 100%;
+  line-height: 28px;
+}
+
+.edu-exch-params-dialog .edu-exch-param-counter.el-input-number--small .el-input__inner {
+  height: 28px;
+  line-height: 28px;
+  padding-left: 8px;
+  padding-right: 36px;
+  text-align: left;
+}
+
+.edu-exch-params-dialog .edu-exch-param-counter .el-input-number__decrease,
+.edu-exch-params-dialog .edu-exch-param-counter .el-input-number__increase {
+  width: 22px;
+  line-height: 13px;
+}
+
+.edu-exch-params-dialog .edu-exch-params__result {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.edu-exch-params-dialog .edu-exch-params__result .edu-section-title {
+  flex-shrink: 0;
+}
+
+.edu-exch-params-dialog .edu-exch-params__result .edu-exch-params__foot {
+  flex-shrink: 0;
+}
+
+.edu-exch-params-table {
+  flex: 1 1 auto;
+  min-height: 220px;
+  max-height: none;
+  overflow: auto;
+  margin-top: 0;
+  margin-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.edu-exch-params-table .hy-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--hy-color-bg, #fff);
+  box-shadow: 0 1px 0 var(--hy-color-border-light);
+}
+
+.edu-exch-params-table .hy-table th,
+.edu-exch-params-table .hy-table td {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.edu-exch-params-table .edu-exch-col-serv {
+  width: 96px;
+}
+
+.edu-exch-params-dialog .edu-exch-portion-input.el-input-number--mini {
+  width: 88px;
+  line-height: 24px;
+}
+
+.edu-exch-params-dialog .edu-exch-portion-input .el-input__inner {
+  height: 24px;
+  line-height: 24px;
+  padding-left: 4px;
+  padding-right: 28px;
+  text-align: right;
+}
+
+.edu-exch-params-dialog .edu-exch-portion-input .el-input-number__decrease,
+.edu-exch-params-dialog .edu-exch-portion-input .el-input-number__increase {
+  width: 20px;
+  line-height: 11px;
+  font-size: 11px;
 }
 
 .edu-exch-params__actions {
@@ -1139,6 +1599,138 @@
 .edu-pagoda-visual__row:nth-child(7) {
   width: 100%;
   opacity: 1;
+}
+
+.edu-pagoda-workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.edu-pagoda-workspace__body {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 16px 24px;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.edu-pagoda-workspace__visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  border-radius: var(--hy-radius-lg);
+  background: var(--hy-color-fill);
+}
+
+.edu-pagoda-tower {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  max-width: 200px;
+}
+
+.edu-pagoda-tower--empty {
+  min-height: 160px;
+  justify-content: center;
+  color: var(--hy-color-text-placeholder);
+  font-size: 13px;
+}
+
+.edu-pagoda-tower__band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  color: var(--hy-color-text-inverse);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.edu-pagoda-tower__band:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.edu-pagoda-tower__band.is-active {
+  border-color: var(--hy-color-primary-active);
+  box-shadow: 0 0 0 3px var(--hy-color-focus-ring);
+}
+
+.edu-pagoda-tower__band:disabled {
+  cursor: default;
+}
+
+.edu-pagoda-workspace__table tbody tr {
+  cursor: pointer;
+}
+
+.edu-pagoda-table tbody tr.is-active > td {
+  background: var(--hy-color-primary-soft);
+}
+
+.edu-pagoda-col-type {
+  width: 112px;
+}
+
+.edu-pagoda-col-suggest {
+  width: 128px;
+}
+
+.edu-pagoda-col-range {
+  width: 120px;
+}
+
+.edu-pagoda-col-exch {
+  width: 120px;
+}
+
+.edu-pagoda-col-note {
+  width: 26%;
+  min-width: 128px;
+}
+
+.edu-pagoda-td-name {
+  font-weight: 600;
+}
+
+.edu-pagoda-td-note {
+  color: var(--hy-color-text-secondary);
+  font-size: 12px;
+}
+
+/* 说明：单行省略 + OverflowTooltip（勿 is-wrap，避免行高不齐、固定列宽错位） */
+.edu-pagoda-table td.edu-pagoda-td-note {
+  overflow: hidden;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.edu-pagoda-table td.edu-pagoda-td-note .overflow-tooltip {
+  min-width: 0;
+}
+
+.edu-pagoda-page .edu-pagoda-main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+@media (max-width: 960px) {
+  .edu-pagoda-workspace__body {
+    grid-template-columns: 1fr;
+  }
 }
 
 .edu-tpl-preview {

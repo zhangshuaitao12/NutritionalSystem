@@ -1,7 +1,9 @@
 package com.nutrition.clinic.controller;
 
 import com.nutrition.clinic.common.Result;
+import com.nutrition.clinic.dto.EncounterVisitVO;
 import com.nutrition.clinic.dto.EncounterVO;
+import com.nutrition.clinic.dto.ReadmitEncounterRequest;
 import com.nutrition.clinic.dto.TimelineEventVO;
 import com.nutrition.clinic.dto.UpdateEncounterProfileRequest;
 import com.nutrition.clinic.service.EncounterService;
@@ -67,6 +69,17 @@ public class EncounterController {
     @GetMapping("/{id}")
     public Result<EncounterVO> detail(@PathVariable String id) {
         return Result.ok(encounterService.getById(id));
+    }
+
+    @GetMapping("/{id}/visits")
+    public Result<List<EncounterVisitVO>> visits(@PathVariable String id) {
+        return Result.ok(encounterService.listVisitsByEncounterId(id));
+    }
+
+    @PostMapping("/{id}/readmit")
+    public Result<EncounterVO> readmit(@PathVariable String id,
+                                       @RequestBody(required = false) ReadmitEncounterRequest request) {
+        return Result.ok(encounterService.readmit(id, request));
     }
 
     @GetMapping("/{id}/timeline")

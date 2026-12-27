@@ -1,0 +1,55 @@
+{
+  "defaultPanelIds": ["weight", "bmi", "scr-adult", "scr-nrs", "alb", "hgb", "neut"],
+  "tree": [
+    {
+      "id": "basic",
+      "name": "基础信息",
+      "children": [
+        { "id": "height", "name": "身高(cm)", "unit": "cm", "category": "basic" },
+        { "id": "weight", "name": "体重(kg)", "unit": "kg", "category": "basic" },
+        { "id": "bmi", "name": "BMI(kg/m²)", "unit": "", "category": "basic" }
+      ]
+    },
+    {
+      "id": "vitals",
+      "name": "体征指标",
+      "children": [
+        { "id": "sbp", "name": "收缩压(mmHg)", "unit": "mmHg", "category": "vitals" },
+        { "id": "dbp", "name": "舒张压(mmHg)", "unit": "mmHg", "category": "vitals" },
+        { "id": "hr", "name": "心率(次/分)", "unit": "次/分", "category": "vitals" }
+      ]
+    },
+    {
+      "id": "screen",
+      "name": "营养筛评",
+      "children": [
+        { "id": "scr-adult", "name": "成年人营养风险筛查表", "unit": "分", "category": "screen" },
+        { "id": "scr-nrs", "name": "营养风险筛查 (NRS 2002)", "unit": "分", "category": "screen" }
+      ]
+    },
+    {
+      "id": "lab",
+      "name": "检验指标",
+      "children": [
+        { "id": "alb", "name": "白蛋白(g/L)", "unit": "g/L", "category": "lab", "starred": true },
+        { "id": "hgb", "name": "血红蛋白(g/L)", "unit": "g/L", "category": "lab", "starred": true },
+        { "id": "neut", "name": "中性粒细胞百分比(%)", "unit": "%", "category": "lab", "starred": true },
+        { "id": "prealb", "name": "前白蛋白(mg/L)", "unit": "mg/L", "category": "lab" }
+      ]
+    },
+    {
+      "id": "nutrient",
+      "name": "营养素",
+      "children": [
+        { "id": "energy", "name": "能量(kcal)", "unit": "kcal", "category": "nutrient" },
+        { "id": "protein", "name": "蛋白质(g)", "unit": "g", "category": "nutrient" },
+        { "id": "fat", "name": "脂肪(g)", "unit": "g", "category": "nutrient" },
+        { "id": "carb", "name": "碳水化合物(g)", "unit": "g", "category": "nutrient" },
+        { "id": "fiber", "name": "膳食纤维(g)", "unit": "g", "category": "nutrient" },
+        { "id": "na", "name": "钠(mg)", "unit": "mg", "category": "nutrient" },
+        { "id": "k", "name": "钾(mg)", "unit": "mg", "category": "nutrient" },
+        { "id": "ca", "name": "钙(mg)", "unit": "mg", "category": "nutrient" }
+      ]
+    }
+  ]
+}

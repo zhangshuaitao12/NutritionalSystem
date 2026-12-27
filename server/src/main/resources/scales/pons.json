@@ -1,0 +1,111 @@
+{
+  "code": "pons",
+  "bizType": "screening",
+  "name": "PONS",
+  "fullName": "围术期营养筛查 PONS",
+  "category": "围术期",
+  "version": "v1.0",
+  "refSource": "Perioperative Nutrition Screen（PONS）",
+  "description": "BMI、6 月体重下降、一周摄入、白蛋白",
+  "needAnthropometry": true,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
+  "resultRules": [
+    {
+      "key": "暂无围术期营养风险",
+      "minScore": 0,
+      "maxScore": 0,
+      "result": "暂无围术期营养风险",
+      "risk": "low",
+      "text": "暂无围术期营养风险"
+    },
+    {
+      "key": "有围术期营养风险",
+      "minScore": 1,
+      "maxScore": 30,
+      "result": "有围术期营养风险",
+      "risk": "high",
+      "text": "有围术期营养风险"
+    }
+  ],
+  "sections": [
+    {
+      "id": "pons",
+      "title": "筛查条目",
+      "items": [
+        {
+          "id": "bmi",
+          "type": "radio",
+          "required": true,
+          "label": "BMI < 18.5 或 > 25",
+          "options": [
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "wl6m",
+          "type": "radio",
+          "required": true,
+          "label": "近 6 个月体重下降 >10%",
+          "options": [
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "intake1w",
+          "type": "radio",
+          "required": true,
+          "label": "近 1 周摄入量 <50%",
+          "options": [
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "alb",
+          "type": "radio",
+          "required": true,
+          "label": "术前白蛋白 <30 g/L",
+          "options": [
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "是",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

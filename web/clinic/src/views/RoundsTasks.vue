@@ -85,6 +85,10 @@
             </template>
           </el-table-column>
         </el-table>
+        <div v-if="range === 'today' && !filtered.length && (stats.overdue || 0) > 0" class="round-empty-hint">
+          今日暂无计划任务；仍有 <b>{{ stats.overdue }}</b> 条逾期未处理，
+          <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="setRange('overdue')">查看逾期</button>
+        </div>
         <div class="pager">
           <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" :disabled="page <= 1" @click="page--">上一页</button>
           <span>共 {{ filtered.length }} 条</span>
@@ -154,8 +158,9 @@ export default {
     }
   },
   created() {
-    if (this.$route.query.range === 'overdue' || this.$route.query.range === 'history' || this.$route.query.range === 'today') {
-      this.range = this.$route.query.range
+    const q = this.$route.query.range
+    if (q === 'overdue' || q === 'history' || q === 'today') {
+      this.range = q
     }
     this.load()
   },
@@ -260,7 +265,7 @@ export default {
       this.$router.push({
         name: 'patient-detail',
         params: { id: row.encounterId },
-        query: { tab: 'round' }
+        query: { tab: 'round', taskId: row.id }
       })
     },
     onCancel(row) {
@@ -378,5 +383,10 @@ export default {
 }
 .link-btn:hover {
   text-decoration: underline;
+}
+.round-empty-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--hy-color-text-secondary);
 }
 </style>

@@ -51,8 +51,7 @@ nutritionalSystem/
 
 - UI 壳：对齐原型白侧栏 / 顶栏 / 多页签 / Hy token 与组件样式（菜单未实现页进占位）
 - M1：登录 stub、工作站、在院患者列表、患者详情壳、核心表结构
-- M2：营养筛查（演示量表 NRS2002 / MUST，开立计分落库，回写风险摘要）
-- M3：营养评估（演示量表 PG-SGA / SARC-F，开立计分落库，回写评估摘要）
+- M2/M3：营养筛查 / 评估（1216 定稿 **9+8** 量表，选表填写计分落库；`scripts/export-scales-from-1216.js` 同步题目）
 - M4：营养诊断（49 种 ICD 字典，下达/签名/作废，可插入筛查评估依据）
 - M5：营养治疗（营养设定 + 开临嘱：肠内/肠外/膳食，签名/停止/作废）
 - M6：病历总览时间线（聚合入院 / 筛 / 评 / 诊 / 治 / 查房 / 会诊）
@@ -98,7 +97,10 @@ C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/cli
 C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_022_order_execution.sql
 C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_024_therapy_demo_seed.sql
 C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_025_diet_ingredients.sql
+C:\mysql\bin\mysql.exe -uroot -p123456 --default-character-set=utf8mb4 < sql/clinic_026_scales_full_catalog.sql
 ```
+
+量表 JSON 变更后需**重启后端**（`ScaleDefinitionStore` 启动时加载）；目录元数据可单独跑 `clinic_026`。
 
 ### 2. 启动后端
 

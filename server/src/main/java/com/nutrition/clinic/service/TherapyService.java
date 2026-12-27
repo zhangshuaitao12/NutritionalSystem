@@ -462,7 +462,29 @@ public class TherapyService {
         m.put("proteinG", p.getProteinG());
         m.put("fatG", p.getFatG());
         m.put("carbG", p.getCarbG());
+        mergeDietMetaFields(m, p.getDietMetaJson());
         return m;
+    }
+
+  /** 将 diet_meta_json 展平到商品 Map，供前端高级筛选（对齐 1216 mock-therapy 菜品字段） */
+    private void mergeDietMetaFields(Map<String, Object> m, String dietMetaJson) {
+        Map<String, Object> meta = parseObjectMap(dietMetaJson);
+        if (meta == null || meta.isEmpty()) {
+            return;
+        }
+        String[] scalarKeys = { "dishCategory", "dishType", "taste", "cuisine", "dietType", "cookMethod" };
+        for (String key : scalarKeys) {
+            if (meta.get(key) != null) {
+                m.put(key, meta.get(key));
+            }
+        }
+        String[] arrayKeys = { "mealTags", "nutritionTraits", "dietCrowd" };
+        for (String key : arrayKeys) {
+            Object val = meta.get(key);
+            if (val != null) {
+                m.put(key, val);
+            }
+        }
     }
 
     private ClinicSettingVO toSettingVo(ClinicNutritionSetting row) {

@@ -1,8 +1,8 @@
 -- 营养医嘱 + 执行单演示种子（对齐 mock-therapy.js · p1/e1，只读、不写回 M10~M12）
 USE nutritional_system;
 
-DELETE FROM clinic_order_execution WHERE order_id IN ('ord-demo-p1-1', 'ord-demo-p1-2', 'ord-demo-p1-draft');
-DELETE FROM clinic_order WHERE id IN ('ord-demo-p1-1', 'ord-demo-p1-2', 'ord-demo-p1-draft');
+DELETE FROM clinic_order_execution WHERE order_id IN ('ord-demo-p1-1', 'ord-demo-p1-2', 'ord-demo-p1-pn', 'ord-demo-p1-draft');
+DELETE FROM clinic_order WHERE id IN ('ord-demo-p1-1', 'ord-demo-p1-2', 'ord-demo-p1-pn', 'ord-demo-p1-draft');
 
 INSERT INTO clinic_order (
   id, encounter_id, patient_id, order_type, category, prep, order_dept, deliver_meal,
@@ -19,6 +19,11 @@ INSERT INTO clinic_order (
  '[{"productId":"prod-2","productName":"蛋白粉（香草味）","category":"肠内","unit":"罐","price":168,"qty":1,"dose":"10","doseUnit":"g","freq":"一日两次","usageText":"口服","days":3,"liquid":"50","meals":["早餐","午餐"],"energyKcal":80,"proteinG":16,"fatG":0.5,"carbG":2,"lineAmount":168},{"productId":"prod-5","productName":"瑞代","category":"肠内","unit":"瓶","price":88,"qty":1,"dose":"500","doseUnit":"ml","freq":"一日一次","usageText":"管饲","days":3,"liquid":"200","meals":["晚餐"],"label":"避光保存","energyKcal":500,"proteinG":20,"fatG":15,"carbG":60,"lineAmount":88}]',
  '{"energyKcal":580,"proteinG":36,"fatG":15.5,"carbG":62}',
  '2026-11-08 14:05:00', '2026-11-08 14:05:00'),
+('ord-demo-p1-pn', 'e1', 'p1', '临嘱', '肠外', '-', '营养科', '-',
+ '氨基酸脂肪乳组合', '肠外 静脉 一日一次', 320.00, 0, 1, 'active',
+ '[{"productId":"prod-pn-1","productName":"氨基酸脂肪乳组合","category":"肠外","unit":"套","price":320,"qty":1,"dose":"1","doseUnit":"套","freq":"一日一次","usageText":"静脉","days":3,"meals":["随医嘱"],"energyKcal":200,"proteinG":12,"fatG":8,"carbG":10,"lineAmount":320}]',
+ '{"energyKcal":200,"proteinG":12,"fatG":8,"carbG":10}',
+ '2026-11-09 10:15:00', '2026-11-09 10:15:00'),
 ('ord-demo-p1-draft', 'e1', 'p1', '临嘱', '肠内', '粉', '营养科', '早餐',
  '优博启瑞', '暂存草稿', 138.00, 0, 0, 'draft',
  '[{"productId":"prod-1","productName":"优博启瑞","category":"肠内","unit":"盒","price":138,"qty":1,"dose":"22","doseUnit":"g","freq":"一日两次","usageText":"口服","days":2,"liquid":"200","meals":["早餐","午餐","晚餐"],"lineAmount":138}]',

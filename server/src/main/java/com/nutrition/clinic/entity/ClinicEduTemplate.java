@@ -12,6 +12,8 @@ public class ClinicEduTemplate {
     @TableId
     private String id;
     private String scope;
+    /** edu / exercise / recipe / exchange / pagoda */
+    private String eduType;
     private String category;
     private String name;
     private String description;

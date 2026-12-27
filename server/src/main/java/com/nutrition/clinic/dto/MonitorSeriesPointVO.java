@@ -13,4 +13,6 @@ public class MonitorSeriesPointVO {
     private String value;
     private String unit;
     private String flag;
+    /** in | out */
+    private String visitType;
 }

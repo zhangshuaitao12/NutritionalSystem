@@ -26,26 +26,33 @@ public class ScaleService {
 
     public List<Map<String, Object>> listCatalog(String bizType) {
         String type = StringUtils.hasText(bizType) ? bizType.trim() : "screening";
+        Map<String, ScaleTemplate> dbByCode = new HashMap<String, ScaleTemplate>();
         List<ScaleTemplate> rows = scaleTemplateMapper.selectList(new LambdaQueryWrapper<ScaleTemplate>()
                 .eq(ScaleTemplate::getBizType, type)
-                .eq(ScaleTemplate::getEnabled, true)
-                .orderByAsc(ScaleTemplate::getCode));
-        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+                .eq(ScaleTemplate::getEnabled, true));
         for (ScaleTemplate row : rows) {
-            list.add(toCatalogItem(row.getCode(), row.getName(), row.getFullName(), row.getCategory(),
-                    row.getVersion(), row.getRefSource(), row.getDescription(), row.getNeedAnthropometry(),
-                    row.getContentTier(), row.getScoreUnit()));
+            dbByCode.put(row.getCode(), row);
         }
-        if (list.isEmpty()) {
-            for (ScaleDefinitionDTO def : definitionStore.all()) {
-                if (!type.equals(def.getBizType())) {
-                    continue;
-                }
+        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+        for (ScaleDefinitionDTO def : definitionStore.all()) {
+            if (def.getBizType() == null || !type.equals(def.getBizType())) {
+                continue;
+            }
+            ScaleTemplate row = dbByCode.get(def.getCode());
+            if (row != null && row.getEnabled() != null && !row.getEnabled()) {
+                continue;
+            }
+            if (row != null) {
+                list.add(toCatalogItem(row.getCode(), row.getName(), row.getFullName(), row.getCategory(),
+                        row.getVersion(), row.getRefSource(), row.getDescription(), row.getNeedAnthropometry(),
+                        row.getContentTier(), row.getScoreUnit()));
+            } else {
                 list.add(toCatalogItem(def.getCode(), def.getName(), def.getFullName(), def.getCategory(),
                         def.getVersion(), def.getRefSource(), def.getDescription(), def.getNeedAnthropometry(),
-                        "demo", null));
+                        "prod", def.getScoreUnit()));
             }
         }
+        list.sort((a, b) -> String.valueOf(a.get("code")).compareTo(String.valueOf(b.get("code"))));
         return list;
     }
 

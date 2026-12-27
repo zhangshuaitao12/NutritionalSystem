@@ -28,8 +28,11 @@ public class EducationController {
     }
 
     @GetMapping("/edu/templates")
-    public Result<List<EduTemplateVO>> templates(@RequestParam(required = false) String keyword) {
-        return Result.ok(educationService.listTemplates(keyword));
+    public Result<List<EduTemplateVO>> templates(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String scope,
+            @RequestParam(required = false) String eduType) {
+        return Result.ok(educationService.listTemplates(keyword, scope, eduType));
     }
 
     @GetMapping("/encounters/{encounterId}/edu")

@@ -1,9 +1,12 @@
 <template>
-  <div class="diag-split lab-panel">
+  <div class="diag-split lab-page lab-panel">
     <div class="diag-split__list">
       <div class="diag-split__list-hd">
         <span class="diag-split__list-title">报告列表</span>
-        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" :disabled="syncing" @click="onSync">同步数据</button>
+        <div class="lab-list-ops">
+          <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" :disabled="syncing" @click="onSync">同步数据</button>
+          <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="createVisible = true">新增检验</button>
+        </div>
       </div>
       <div v-loading="loading" class="diag-list-body">
         <div v-if="!list.length" class="diag-list-empty">
@@ -21,123 +24,180 @@
           @click="openDetail(row)"
         >
           <div class="diag-list-item__top">
-            <span class="diag-list-item__name">{{ row.reportTime }}</span>
-            <span class="diag-list-status" :class="statusClass(row)">{{ row.status || '已审核' }}</span>
+            <div class="diag-list-item__name">{{ row.reportTime || '-' }}</div>
+            <span class="diag-list-status is-plain" :class="statusClass(row)">{{ row.status || '已审核' }}</span>
           </div>
           <div class="diag-list-item__meta">
             <span class="diag-list-item__operator" :title="projectLabel(row)">{{ projectLabel(row) }}</span>
           </div>
           <div class="diag-list-item__meta">
-            <span>{{ row.reportType || row.source || 'LIS' }}</span>
+            <span class="diag-list-item__operator">{{ reportTypeLabel(row) }}</span>
           </div>
         </button>
       </div>
     </div>
 
-    <div class="diag-split__main">
+    <section class="diag-split__main">
       <div v-if="!current" class="diag-split__empty">
-        <p>请选择左侧检验报告查看明细</p>
-        <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="createVisible = true">新增检验</button>
+        <p>暂无选中检验报告</p>
+        <p class="lab-empty-hint">从左侧选择报告，或点击「同步数据 / 新增检验」</p>
+        <button type="button" class="hy-btn hy-btn--primary" @click="createVisible = true">新增检验</button>
       </div>
       <template v-else>
-        <div class="diag-panel-hd">
-          <div class="lab-detail-hd">
-            <strong>{{ current.title || current.reportName }}</strong>
-            <div class="lab-detail-sub">
-              {{ current.reportTime }} · {{ current.reportType || current.source }} · {{ current.status || '已审核' }}
+        <div class="diag-panel-page">
+          <div class="diag-panel-hd">
+            <div>
+              <div class="screen-title">{{ detailTitle }}</div>
+              <div class="screen-hint">{{ detailHint }}</div>
+            </div>
+            <div class="diag-panel-hd__ops">
+              <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="onPrint">打印</button>
+              <button
+                v-if="current.status !== '已作废'"
+                type="button"
+                class="hy-btn hy-btn--ghost hy-btn--sm"
+                @click="onVoid"
+              >作废</button>
             </div>
           </div>
-          <div class="diag-panel-hd__ops">
-            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="onPrint">打印</button>
-            <button
-              v-if="current.status !== '已作废'"
-              type="button"
-              class="hy-btn hy-btn--ghost hy-btn--sm"
-              @click="onVoid"
-            >作废</button>
-          </div>
-        </div>
-        <div class="diag-panel-body lab-detail-body">
-          <div class="lab-meta">
-            <div class="lab-meta__item"><span class="lab-meta__lab">住院号</span><span>{{ encounter.hospNo || '-' }}</span></div>
-            <div class="lab-meta__item"><span class="lab-meta__lab">姓名</span><span>{{ encounter.patientName || '-' }}</span></div>
-            <div class="lab-meta__item"><span class="lab-meta__lab">性别</span><span>{{ encounter.sex || '-' }}</span></div>
-            <div class="lab-meta__item"><span class="lab-meta__lab">年龄</span><span>{{ encounter.ageYears != null ? encounter.ageYears + '岁' : '-' }}</span></div>
-            <div class="lab-meta__item"><span class="lab-meta__lab">申请科室</span><span>{{ current.applyDept || encounter.deptName || '-' }}</span></div>
-            <div class="lab-meta__item"><span class="lab-meta__lab">申请医生</span><span>{{ current.applyDoctor || '-' }}</span></div>
-            <div class="lab-meta__item"><span class="lab-meta__lab">申请时间</span><span>{{ current.applyTime || current.reportTime || '-' }}</span></div>
-            <div class="lab-meta__item"><span class="lab-meta__lab">标本</span><span>{{ current.specimen || '-' }}</span></div>
-            <div class="lab-meta__item lab-meta__item--wide"><span class="lab-meta__lab">临床判断</span><span>{{ current.clinicalNote || current.summary || '-' }}</span></div>
-          </div>
-          <div class="hy-table-wrap lab-table-wrap">
-            <table class="hy-table lab-table">
-              <thead>
-                <tr>
-                  <th class="lab-col-star">关注</th>
-                  <th>指标名称</th>
-                  <th>结果</th>
-                  <th>提示</th>
-                  <th>单位</th>
-                  <th>参考范围</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="it in current.items" :key="it.id" :class="{ 'is-abn': isAbn(it.flag) }">
-                  <td class="lab-col-star">
-                    <button
-                      type="button"
-                      class="star-btn"
-                      :class="{ 'is-on': it.starred }"
-                      @click="toggleStar(it)"
-                    >★</button>
-                  </td>
-                  <td>{{ it.itemName }}</td>
-                  <td class="lab-val">{{ it.resultValue }}</td>
-                  <td>
-                    <span v-if="isAbn(it.flag)" class="lab-flag" :class="flagClass(it.flag)">{{ flagText(it.flag) }}</span>
-                    <span v-else class="hy-muted">—</span>
-                  </td>
-                  <td>{{ it.unit || '-' }}</td>
-                  <td>{{ it.refRange || '-' }}</td>
-                  <td>
-                    <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openCurve(it)">曲线图</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div v-if="current.reportUrl" class="lab-footer-link">
-            <a :href="current.reportUrl" target="_blank" rel="noopener">报告地址</a>
+          <div class="diag-panel-body">
+            <div class="lab-meta">
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">住院号</span>
+                <span class="lab-meta__val">{{ encounter.hospNo || '-' }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">姓名</span>
+                <span class="lab-meta__val">{{ encounter.patientName || '-' }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">性别</span>
+                <span class="lab-meta__val">{{ encounter.sex || '-' }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">年龄</span>
+                <span class="lab-meta__val">{{ ageLabel }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">申请科室</span>
+                <span class="lab-meta__val">{{ current.applyDept || encounter.deptName || '-' }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">申请医生</span>
+                <span class="lab-meta__val">{{ current.applyDoctor || '-' }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">申请时间</span>
+                <span class="lab-meta__val">{{ formatLabTime(current.applyTime || current.reportTime) }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">报告状态</span>
+                <span class="lab-meta__val">{{ current.status || '已审核' }}</span>
+              </div>
+              <div class="lab-meta__item lab-meta__item--wide">
+                <span class="lab-meta__lab">临床判断</span>
+                <span class="lab-meta__val">{{ current.clinicalNote || current.summary || '-' }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">检验项目</span>
+                <span class="lab-meta__val">{{ current.projectName || current.title || current.reportName || '-' }}</span>
+              </div>
+              <div class="lab-meta__item">
+                <span class="lab-meta__lab">标本</span>
+                <span class="lab-meta__val">{{ current.specimen || '-' }}</span>
+              </div>
+            </div>
+            <div class="hy-table-wrap lab-result-wrap">
+              <table class="hy-table lab-result-table">
+                <thead>
+                  <tr>
+                    <th class="lab-col-star">关注</th>
+                    <th style="width:160px">指标名称</th>
+                    <th style="width:88px" class="is-num">结果</th>
+                    <th style="width:56px">提示</th>
+                    <th style="width:100px">单位</th>
+                    <th style="width:120px">参考范围</th>
+                    <th style="width:88px">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="!current.items || !current.items.length">
+                    <td colspan="7" class="screen-empty">暂无指标</td>
+                  </tr>
+                  <tr v-for="it in current.items" :key="it.id">
+                    <td class="lab-col-star">
+                      <button
+                        type="button"
+                        class="star-btn"
+                        :class="{ 'is-on': it.starred }"
+                        :title="it.starred ? '取消关注' : '关注'"
+                        :aria-label="it.starred ? '取消关注' : '关注'"
+                        @click="toggleStar(it)"
+                      >★</button>
+                    </td>
+                    <td>{{ it.itemName }}</td>
+                    <td class="is-num" :class="{ 'is-abn': isAbn(it.flag) }">{{ it.resultValue }}</td>
+                    <td>
+                      <span v-if="isAbn(it.flag)" class="lab-flag" :class="flagClass(it.flag)">{{ flagText(it.flag) }}</span>
+                      <span v-else class="hy-muted">—</span>
+                    </td>
+                    <td>{{ it.unit || '-' }}</td>
+                    <td>{{ it.refRange || '-' }}</td>
+                    <td>
+                      <div class="action-cell">
+                        <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openCurve(it)">曲线图</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div v-if="current.reportUrl" class="lab-detail__ft">
+              报告地址：<a :href="current.reportUrl" target="_blank" rel="noopener">{{ current.reportUrl }}</a>
+            </div>
           </div>
         </div>
       </template>
-    </div>
+    </section>
 
     <el-dialog title="新增检验" :visible.sync="createVisible" width="640px" append-to-body @closed="resetCreate">
-      <el-form label-position="top" size="small">
-        <el-form-item label="项目名称" required>
-          <el-input v-model="createForm.projectName" maxlength="64" />
-        </el-form-item>
-        <el-form-item label="标本">
-          <el-input v-model="createForm.specimen" maxlength="64" />
-        </el-form-item>
-        <el-form-item label="报告标题">
-          <el-input v-model="createForm.title" maxlength="64" placeholder="空则同项目名称" />
-        </el-form-item>
-        <div class="lab-create-section-label">指标</div>
-        <div v-for="(line, idx) in createForm.items" :key="idx" class="lab-create-line">
-          <el-input v-model="line.itemName" placeholder="名称" style="width:120px" />
-          <el-input v-model="line.resultValue" placeholder="结果" style="width:80px" />
-          <el-input v-model="line.unit" placeholder="单位" style="width:72px" />
-          <el-input v-model="line.refRange" placeholder="参考范围" style="width:100px" />
-          <el-select v-model="line.flag" clearable placeholder="提示" style="width:72px">
-            <el-option label="—" value="" />
-            <el-option label="↑" value="H" />
-            <el-option label="↓" value="L" />
-          </el-select>
+      <el-form label-position="top" size="small" class="lab-add-form">
+        <div class="lab-form-grid">
+          <el-form-item label="项目名称" required>
+            <el-input v-model="createForm.projectName" maxlength="64" placeholder="手工检验" />
+          </el-form-item>
+          <el-form-item label="标本">
+            <el-input v-model="createForm.specimen" maxlength="64" placeholder="血清" />
+          </el-form-item>
+          <el-form-item label="报告标题" class="lab-form-span">
+            <el-input v-model="createForm.title" maxlength="64" placeholder="空则同项目名称" />
+          </el-form-item>
+          <el-form-item label="指标" class="lab-form-span">
+            <div class="lab-form-items">
+              <div v-for="(line, idx) in createForm.items" :key="idx" class="lab-form-item-row">
+                <el-input v-model="line.itemName" placeholder="名称" />
+                <el-input v-model="line.resultValue" placeholder="结果" />
+                <el-input v-model="line.unit" placeholder="单位" />
+                <el-input v-model="line.refRange" placeholder="参考范围" />
+                <el-select v-model="line.flag" clearable placeholder="提示" style="width:72px">
+                  <el-option label="—" value="" />
+                  <el-option label="↓" value="L" />
+                  <el-option label="↑" value="H" />
+                </el-select>
+                <button
+                  type="button"
+                  class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm lab-form-row-remove"
+                  :disabled="createForm.items.length <= 1"
+                  title="移除该行"
+                  @click="removeCreateLine(idx)"
+                >
+                  移除
+                </button>
+              </div>
+            </div>
+            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" style="margin-top:8px" @click="addCreateLine">添加指标行</button>
+          </el-form-item>
         </div>
-        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="addCreateLine">+ 指标行</button>
       </el-form>
       <span slot="footer">
         <button type="button" class="hy-btn hy-btn--ghost" @click="createVisible = false">取消</button>
@@ -145,24 +205,45 @@
       </span>
     </el-dialog>
 
-    <el-dialog :title="'曲线图 · ' + curveItemName" :visible.sync="curveVisible" width="560px" append-to-body>
+    <el-dialog
+      :title="curveItemName + ' · 曲线图'"
+      :visible.sync="curveVisible"
+      width="600px"
+      append-to-body
+      custom-class="lab-trend-dialog"
+    >
       <div v-loading="curveLoading">
-        <div v-if="curvePoints.length < 2" class="curve-single">
-          {{ curveSingleText }}
-        </div>
-        <div v-else class="curve-list">
-          <table class="hy-table">
-            <thead><tr><th>时间</th><th>结果</th><th>提示</th></tr></thead>
-            <tbody>
-              <tr v-for="(p, i) in curvePoints" :key="i">
-                <td>{{ p.reportTime }}</td>
-                <td>{{ p.resultValue }} {{ p.unit || '' }}</td>
-                <td>{{ flagText(p.flag) || '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <div class="lab-trend-chart" v-html="trendChartHtml" />
+        <table class="hy-table">
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>报告</th>
+              <th>结果</th>
+              <th>单位</th>
+              <th>参考范围</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!curvePoints.length">
+              <td colspan="5" style="text-align:center">暂无数据</td>
+            </tr>
+            <tr v-for="(p, i) in curvePoints" :key="i">
+              <td>{{ formatLabTime(p.reportTime) }}</td>
+              <td>{{ p.reportTitle || '—' }}</td>
+              <td :class="{ 'is-abn': isAbn(p.flag) }">
+                {{ p.resultValue }}
+                <span v-if="isAbn(p.flag)" class="lab-flag" :class="flagClass(p.flag)">{{ flagText(p.flag) }}</span>
+              </td>
+              <td>{{ p.unit || '-' }}</td>
+              <td>{{ p.refRange || '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
+      <span slot="footer">
+        <button type="button" class="hy-btn hy-btn--primary" @click="curveVisible = false">关闭</button>
+      </span>
     </el-dialog>
   </div>
 </template>
@@ -178,6 +259,7 @@ import {
   getEncounterApi
 } from '@/api'
 import { openPrintPreview } from '@/utils/printPreview'
+import { buildLabTrendChartHtml, formatLabTimeShort } from '@/utils/labTrendChart'
 
 export default {
   name: 'LabPanel',
@@ -202,10 +284,26 @@ export default {
     }
   },
   computed: {
-    curveSingleText() {
-      if (!this.curvePoints.length) return '暂无历次结果'
-      const p = this.curvePoints[0]
-      return '单次结果：' + p.reportTime + ' · ' + p.resultValue + (p.unit ? ' ' + p.unit : '')
+    ageLabel() {
+      return this.encounter.ageYears != null ? this.encounter.ageYears + '岁' : '-'
+    },
+    detailTitle() {
+      if (!this.current) return ''
+      const t = this.current.title || this.current.reportName || this.current.projectName || '检验报告'
+      return this.current.status === '已作废' ? t + '（已作废）' : t
+    },
+    detailHint() {
+      if (!this.current) return ''
+      return (
+        (this.current.reportTime || '-') +
+        ' · ' +
+        this.reportTypeLabel(this.current) +
+        ' · ' +
+        (this.current.status || '已审核')
+      )
+    },
+    trendChartHtml() {
+      return buildLabTrendChartHtml(this.curvePoints).html
     }
   },
   watch: {
@@ -218,20 +316,29 @@ export default {
     }
   },
   methods: {
+    formatLabTime: formatLabTimeShort,
     emptyCreate() {
       return {
-        projectName: '',
-        specimen: '',
+        projectName: '手工检验',
+        specimen: '血清',
         title: '',
         items: [{ itemName: '', resultValue: '', unit: '', refRange: '', flag: '' }]
       }
     },
     projectLabel(row) {
-      return row.projectName || row.reportName || '-'
+      return row.projectName || row.title || row.reportName || '-'
+    },
+    reportTypeLabel(row) {
+      return row.reportType || row.source || 'LIS'
     },
     statusClass(row) {
       if (row.status === '已作废') return 'is-void'
       return 'is-done'
+    },
+    pickInitialReport(rows) {
+      if (!rows || !rows.length) return null
+      const active = rows.find((r) => r.status !== '已作废')
+      return active || rows[0]
     },
     isAbn(flag) {
       const f = String(flag || '').toUpperCase()
@@ -267,20 +374,22 @@ export default {
           if (hit) {
             this.current = hit
           } else {
-            this.selectedId = null
-            this.current = this.list[0] || null
-            if (this.current) this.selectedId = this.current.id
+            const pick = this.pickInitialReport(this.list)
+            this.current = pick
+            this.selectedId = pick ? pick.id : null
           }
         } else if (this.list.length) {
-          this.openDetail(this.list[0])
+          this.openDetail(this.pickInitialReport(this.list))
         } else {
           this.current = null
+          this.selectedId = null
         }
       } finally {
         this.loading = false
       }
     },
     openDetail(row) {
+      if (!row) return
       this.selectedId = row.id
       this.current = row
     },
@@ -288,7 +397,7 @@ export default {
       this.syncing = true
       try {
         await syncLabsApi(this.encounterId)
-        this.$message.success('已同步 LIS 检验报告')
+        this.$message.success('已同步 LIS 检验数据')
         await this.load()
         this.$emit('changed')
       } catch (e) {
@@ -303,12 +412,34 @@ export default {
     addCreateLine() {
       this.createForm.items.push({ itemName: '', resultValue: '', unit: '', refRange: '', flag: '' })
     },
+    removeCreateLine(idx) {
+      if (this.createForm.items.length <= 1) return
+      this.createForm.items.splice(idx, 1)
+    },
     async submitCreate() {
+      const name = (this.createForm.projectName || '').trim()
+      if (!name) {
+        this.$message.warning('请填写项目名称')
+        return
+      }
+      const items = this.createForm.items.filter((line) => {
+        return (line.itemName || '').trim() && (line.resultValue || '').trim()
+      })
+      if (!items.length) {
+        this.$message.warning('请至少填写一条完整指标')
+        return
+      }
       this.creating = true
       try {
-        const res = await createLabApi(this.encounterId, this.createForm)
+        const payload = {
+          ...this.createForm,
+          projectName: name,
+          title: (this.createForm.title || '').trim() || name,
+          items
+        }
+        const res = await createLabApi(this.encounterId, payload)
         this.createVisible = false
-        this.$message.success('已新增手工检验报告')
+        this.$message.success('已新增检验报告')
         await this.load()
         if (res.data && res.data.id) {
           this.openDetail(res.data)
@@ -323,12 +454,12 @@ export default {
     async onVoid() {
       if (!this.current) return
       try {
-        await this.$confirm('确认作废该检验报告？', '作废', { type: 'warning' })
+        await this.$confirm('确定作废该检验报告吗？', '作废', { type: 'warning' })
       } catch (e) {
         return
       }
       const res = await voidLabApi(this.current.id)
-      this.$message.success('报告已作废')
+      this.$message.success('已作废')
       this.current = res.data
       await this.load()
       this.$emit('changed')
@@ -359,11 +490,11 @@ export default {
         ref: it.refRange || '-'
       }))
       const ok = openPrintPreview({
-        title: this.current.title || this.current.reportName,
+        title: this.detailTitle,
         subtitle: this.current.reportTime,
         fields: [
           { label: '标本', value: this.current.specimen || '-' },
-          { label: '类型', value: this.current.reportType || '-' }
+          { label: '类型', value: this.reportTypeLabel(this.current) }
         ],
         table: {
           columns: [
@@ -383,68 +514,13 @@ export default {
 </script>
 
 <style scoped>
-.lab-panel .diag-list-item.is-voided {
-  opacity: 0.55;
-}
-.lab-panel .diag-list-status.is-void {
-  text-decoration: line-through;
-  color: var(--hy-color-text-secondary);
-}
-.lab-detail-sub {
+.lab-empty-hint {
   font-size: 12px;
-  color: var(--hy-color-text-secondary);
-  margin-top: 4px;
-  font-weight: normal;
+  color: var(--hy-color-text-placeholder);
+  margin: 0 0 12px;
 }
-.lab-meta {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px 12px;
-  margin-bottom: 12px;
-  font-size: 12px;
-}
-.lab-meta__item--wide {
-  grid-column: 1 / -1;
-}
-.lab-meta__lab {
-  color: var(--hy-color-text-secondary);
-  margin-right: 4px;
-}
-.lab-col-star {
-  width: 52px;
-  text-align: center;
-}
-.lab-table-wrap {
-  overflow: auto;
-  border: 1px solid var(--hy-color-border-light);
-  border-radius: 4px;
-}
-.lab-table tr.is-abn .lab-val {
-  color: #cf1322;
+.lab-trend-dialog .is-abn {
+  color: var(--hy-color-danger);
   font-weight: 600;
-}
-.lab-flag.is-high { color: #cf1322; font-weight: 700; }
-.lab-flag.is-low { color: #d48806; font-weight: 700; }
-.lab-create-section-label {
-  font-size: 12px;
-  color: var(--hy-color-text-secondary);
-  margin: 8px 0;
-}
-.lab-create-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.lab-footer-link {
-  margin-top: 12px;
-  font-size: 13px;
-}
-.lab-footer-link a {
-  color: var(--hy-color-primary);
-}
-.curve-single {
-  padding: 16px;
-  font-size: 14px;
 }
 </style>

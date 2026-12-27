@@ -80,6 +80,16 @@ public class ConsultController {
         return Result.ok(consultService.pendingTaskForEncounter(encounterId));
     }
 
+    @GetMapping("/encounters/{encounterId}/consults/tasks")
+    public Result<List<ConsultTaskVO>> listTasksForEncounter(@PathVariable String encounterId) {
+        return Result.ok(consultService.listTasksForEncounter(encounterId));
+    }
+
+    @PostMapping("/encounters/{encounterId}/consults/sync")
+    public Result<Map<String, Object>> syncEncounterConsults(@PathVariable String encounterId) {
+        return Result.ok(consultService.syncFromHisForEncounter(encounterId));
+    }
+
     @PostMapping("/encounters/{encounterId}/consults")
     public Result<ConsultRecordVO> submit(@PathVariable String encounterId,
                                           @Validated @RequestBody SubmitConsultRequest request,
@@ -100,6 +110,12 @@ public class ConsultController {
     @PostMapping("/consults/{id}/void")
     public Result<Void> voidRecord(@PathVariable String id) {
         consultService.voidRecord(id);
+        return Result.ok();
+    }
+
+    @PostMapping("/consults/{id}/delete-draft")
+    public Result<Void> deleteDraft(@PathVariable String id) {
+        consultService.deleteDraftRecord(id);
         return Result.ok();
     }
 }

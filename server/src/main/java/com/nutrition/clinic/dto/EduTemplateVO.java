@@ -6,6 +6,7 @@ import lombok.Data;
 public class EduTemplateVO {
     private String id;
     private String scope;
+    private String eduType;
     private String category;
     private String name;
     private String description;

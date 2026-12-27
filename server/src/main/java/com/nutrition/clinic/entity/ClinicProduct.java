@@ -24,6 +24,8 @@ public class ClinicProduct {
     private BigDecimal packContent;
     private String riskTags;
     private String ingredientsText;
+    /** 膳食高级筛选元数据 JSON：dishCategory、mealTags、nutritionTraits 等 */
+    private String dietMetaJson;
     private String code;
     private Integer stockQty;
     private BigDecimal energyKcal;

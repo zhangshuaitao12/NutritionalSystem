@@ -1,0 +1,183 @@
+{
+  "code": "nrs2002-inpatient",
+  "bizType": "screening",
+  "name": "成年住院患者营养风险筛查表（NRS2002）",
+  "fullName": "成年住院患者营养风险筛查表（NRS2002）",
+  "category": "成人筛查",
+  "version": "NRS2002",
+  "refSource": "《国家临床营养专业质控中心关于印发质控工作改进项目行动方案的通知》（T/CHAS 10-2-12-2020）",
+  "description": "疾病评分、营养状况受损、年龄",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "scoringStrategy": "nrs-inpatient-max-nutrition",
+  "resultRules": [
+    {
+      "key": "high",
+      "minScore": 3,
+      "maxScore": 99,
+      "result": "患者存在营养风险，需要营养治疗，请通知营养科。",
+      "risk": "high",
+      "advice": "建议启动营养治疗并通知营养科",
+      "text": "患者存在营养风险，需要营养治疗，请通知营养科。"
+    },
+    {
+      "key": "low",
+      "minScore": 0,
+      "maxScore": 2,
+      "result": "患者需每周进行重新筛查。如患者安排进行重大手术，需考虑预防性营养治疗以避免相关风险。",
+      "risk": "low",
+      "advice": "建议每周复筛",
+      "text": "患者需每周进行重新筛查。如患者安排进行重大手术，需考虑预防性营养治疗以避免相关风险。"
+    }
+  ],
+  "sections": [
+    {
+      "id": "disease",
+      "title": "（一）疾病评分",
+      "items": [
+        {
+          "id": "diseaseScore",
+          "type": "radio",
+          "required": true,
+          "label": "疾病评分（按营养需要量增加程度）",
+          "options": [
+            {
+              "value": "1",
+              "label": "营养需要量轻度增加：髋骨折；慢性疾病有急性并发症：肝硬化、慢性阻塞性肺疾病、长期血液透析、糖尿病、一般恶性肿瘤",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "营养需要量中度增加：腹部大手术、中风、重症肺炎、血液恶性肿瘤",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "营养需要量重度增加：颅脑损伤、骨髓移植、ICU 患者（APACHE 评分>10 分）",
+              "score": 3
+            },
+            {
+              "value": "0",
+              "label": "无以上疾病",
+              "score": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nutrition",
+      "title": "（二）营养状况受损评分（取 A/B/C 最高分）",
+      "items": [
+        {
+          "id": "anthroScore",
+          "type": "radio",
+          "required": true,
+          "label": "营养状况受损评分：人体测量（注：因严重胸、腹水、水肿等无法得到准确 BMI 值时，可用白蛋白替代）",
+          "options": [
+            {
+              "value": "bmi-ok",
+              "label": "BMI ≥ 18.5",
+              "score": 0
+            },
+            {
+              "value": "bmi-low",
+              "label": "BMI < 18.5",
+              "score": 3
+            },
+            {
+              "value": "alb-ok",
+              "label": "无法获得 BMI，白蛋白 ≥ 30 g/L",
+              "score": 0
+            },
+            {
+              "value": "alb-low",
+              "label": "无法获得 BMI，白蛋白 < 30 g/L",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "id": "weightLossScore",
+          "type": "radio",
+          "required": true,
+          "label": "营养状况受损评分：近期（1～3 个月）体重是否下降",
+          "options": [
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "是，3 个月内体重下降 >5%",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "是，2 个月内体重下降 >5%",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "是，1 个月内体重下降 >5%",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "id": "intakeReduceScore",
+          "type": "radio",
+          "required": true,
+          "label": "营养状况受损评分：一周内进食量是否减少",
+          "options": [
+            {
+              "value": "0",
+              "label": "否",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "是，减少 25%～50%",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "是，减少 50%～75%",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "是，减少 75%～100%",
+              "score": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "age",
+      "title": "（三）年龄评分",
+      "items": [
+        {
+          "id": "ageScore",
+          "type": "radio",
+          "required": true,
+          "label": "年龄评分",
+          "options": [
+            {
+              "value": "0",
+              "label": "年龄 < 70 岁",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "年龄 ≥ 70 岁",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

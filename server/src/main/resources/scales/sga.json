@@ -1,0 +1,231 @@
+{
+  "code": "sga",
+  "bizType": "assessment",
+  "name": "主观整体评估表 (SGA)",
+  "fullName": "主观整体评估表（SGA）",
+  "category": "综合评估",
+  "version": "T/CHAS 10-2-12-2020",
+  "refSource": "《国家临床营养专业质控中心关于印发质控工作改进项目行动方案的通知》（T/CHAS 10-2-12-2020）",
+  "description": "体重下降、饮食改变、胃肠道症状、活动能力、应激反应、肌肉萎缩、皮下脂肪丢失、踝部水肿（A/B/C 级）",
+  "needAnthropometry": false,
+  "scoreUnit": "级",
+  "scoringStrategy": "sga-grade-vote",
+  "resultRules": [
+    {
+      "key": "A",
+      "result": "营养良好（SGA-A 级）",
+      "risk": "low",
+      "text": "营养良好（SGA-A 级）"
+    },
+    {
+      "key": "B",
+      "result": "中度营养不良（SGA-B 级）",
+      "risk": "mid",
+      "text": "中度营养不良（SGA-B 级）"
+    },
+    {
+      "key": "C",
+      "result": "重度营养不良（SGA-C 级）",
+      "risk": "high",
+      "text": "重度营养不良（SGA-C 级）"
+    }
+  ],
+  "sections": [
+    {
+      "id": "history",
+      "title": "病史与功能",
+      "items": [
+        {
+          "id": "weightLoss",
+          "type": "radio",
+          "required": true,
+          "label": "体重下降",
+          "options": [
+            {
+              "value": "A",
+              "label": "A 级：过去 6 个月体重无下降；或下降 >10% 但近 1 个月体重回升",
+              "score": 0
+            },
+            {
+              "value": "B",
+              "label": "B 级：过去 6 个月持续体重下降 5%~10%",
+              "score": 1
+            },
+            {
+              "value": "C",
+              "label": "C 级：过去 6 个月体重下降 >10%",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "dietChange",
+          "type": "radio",
+          "required": true,
+          "label": "饮食改变",
+          "options": [
+            {
+              "value": "A",
+              "label": "A 级：无改变或轻微改变",
+              "score": 0
+            },
+            {
+              "value": "B",
+              "label": "B 级：摄入量下降；或流质饮食",
+              "score": 1
+            },
+            {
+              "value": "C",
+              "label": "C 级：摄入量明显不足；或饥饿状态",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "giSymptom",
+          "type": "radio",
+          "required": true,
+          "label": "胃肠道症状（恶心、呕吐、腹泻等）",
+          "options": [
+            {
+              "value": "A",
+              "label": "A 级：无症状",
+              "score": 0
+            },
+            {
+              "value": "B",
+              "label": "B 级：有轻度症状，持续时间 <2 周",
+              "score": 1
+            },
+            {
+              "value": "C",
+              "label": "C 级：有严重症状，持续时间 >2 周",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "activity",
+          "type": "radio",
+          "required": true,
+          "label": "活动能力",
+          "options": [
+            {
+              "value": "A",
+              "label": "A 级：无限制",
+              "score": 0
+            },
+            {
+              "value": "B",
+              "label": "B 级：日常活动受限；或不能进行日常活动，但卧床/坐椅子时间不超过半天",
+              "score": 1
+            },
+            {
+              "value": "C",
+              "label": "C 级：活动明显受限，只能卧床或坐椅子；或大部分时间卧床且活动很少",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "stress",
+          "type": "radio",
+          "required": true,
+          "label": "应激反应",
+          "options": [
+            {
+              "value": "A",
+              "label": "A 级：无发热",
+              "score": 0
+            },
+            {
+              "value": "B",
+              "label": "B 级：近 3 日体温波动于 37℃~39℃",
+              "score": 1
+            },
+            {
+              "value": "C",
+              "label": "C 级：体温 ≥39℃ 且持续超过 3 天",
+              "score": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "physical",
+      "title": "体格检查",
+      "items": [
+        {
+          "id": "muscle",
+          "type": "radio",
+          "required": true,
+          "label": "肌肉萎缩",
+          "options": [
+            {
+              "value": "A",
+              "label": "A 级：无",
+              "score": 0
+            },
+            {
+              "value": "B",
+              "label": "B 级：轻~中度",
+              "score": 1
+            },
+            {
+              "value": "C",
+              "label": "C 级：重度",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "fatLoss",
+          "type": "radio",
+          "required": true,
+          "label": "皮下脂肪丢失（如 TSF）",
+          "options": [
+            {
+              "value": "A",
+              "label": "A 级：无",
+              "score": 0
+            },
+            {
+              "value": "B",
+              "label": "B 级：轻~中度",
+              "score": 1
+            },
+            {
+              "value": "C",
+              "label": "C 级：重度",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "edema",
+          "type": "radio",
+          "required": true,
+          "label": "踝部水肿",
+          "options": [
+            {
+              "value": "A",
+              "label": "A 级：无",
+              "score": 0
+            },
+            {
+              "value": "B",
+              "label": "B 级：轻~中度",
+              "score": 1
+            },
+            {
+              "value": "C",
+              "label": "C 级：重度",
+              "score": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

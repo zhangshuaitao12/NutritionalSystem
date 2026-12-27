@@ -228,6 +228,15 @@ public class LabService {
             p.setResultValue(it.getResultValue());
             p.setUnit(it.getUnit());
             p.setFlag(it.getFlag());
+            p.setRefRange(it.getRefRange());
+            String rt = r.getTitle();
+            if (!StringUtils.hasText(rt)) {
+                rt = r.getReportName();
+            }
+            if (!StringUtils.hasText(rt)) {
+                rt = r.getProjectName();
+            }
+            p.setReportTitle(rt);
             points.add(p);
         }
         points.sort(new Comparator<LabCurvePointVO>() {

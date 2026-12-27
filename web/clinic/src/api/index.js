@@ -52,6 +52,14 @@ export function getEncounterApi(id) {
   return http.get('/v1/encounters/' + id)
 }
 
+export function listEncounterVisitsApi(encounterId) {
+  return http.get('/v1/encounters/' + encounterId + '/visits')
+}
+
+export function readmitEncounterApi(encounterId, payload) {
+  return http.post('/v1/encounters/' + encounterId + '/readmit', payload || {})
+}
+
 export function getTimelineApi(id) {
   return http.get('/v1/encounters/' + id + '/timeline')
 }
@@ -130,6 +138,18 @@ export function listConsultRecordsApi(encounterId) {
 
 export function pendingConsultTaskApi(encounterId) {
   return http.get('/v1/encounters/' + encounterId + '/consults/pending-task')
+}
+
+export function listConsultTasksForEncounterApi(encounterId) {
+  return http.get('/v1/encounters/' + encounterId + '/consults/tasks')
+}
+
+export function syncEncounterConsultsApi(encounterId) {
+  return http.post('/v1/encounters/' + encounterId + '/consults/sync')
+}
+
+export function deleteConsultDraftApi(id) {
+  return http.post('/v1/consults/' + id + '/delete-draft')
 }
 
 export function submitConsultApi(encounterId, payload) {
@@ -330,6 +350,14 @@ export function syncAssessmentApi(encounterId) {
 
 export function listDiagnosisDictApi(params) {
   return http.get('/v1/diagnosis-dict', { params })
+}
+
+export function listDiagnosisTemplatesApi() {
+  return http.get('/v1/diagnosis-templates')
+}
+
+export function listDiagnosisCategoriesApi() {
+  return http.get('/v1/diagnosis-dict/categories')
 }
 
 export function listDiagnosesApi(encounterId) {

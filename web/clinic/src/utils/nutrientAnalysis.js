@@ -1,35 +1,35 @@
 import { lineNutrients, sumNutrients } from '@/utils/nutrientTotals'
+import { MICRO_FIELDS } from '@/utils/nutritionSettingFields'
 
 export const MEALS_ALL = ['早餐', '早点', '午餐', '午点', '晚餐', '晚点', '随医嘱']
 
-export const ANALYSIS_ROW_DEFS = [
-  { key: 'energyKcal', name: '能量', unit: 'kcal', cat: '热能及三大营养素' },
-  { key: 'proteinG', name: '蛋白质', unit: 'g', cat: '热能及三大营养素' },
-  { key: 'fatG', name: '脂肪', unit: 'g', cat: '热能及三大营养素' },
-  { key: 'carbG', name: '碳水化合物', unit: 'g', cat: '热能及三大营养素' },
-  { key: 'sodiumMg', name: '钠', unit: 'mg', cat: '常量元素' },
-  { key: 'potassiumMg', name: '钾', unit: 'mg', cat: '常量元素' },
-  { key: 'calciumMg', name: '钙', unit: 'mg', cat: '常量元素' },
-  { key: 'ironMg', name: '铁', unit: 'mg', cat: '微量元素' },
-  { key: 'zincMg', name: '锌', unit: 'mg', cat: '微量元素' },
-  { key: 'vitaminCMg', name: '维生素C', unit: 'mg', cat: '维生素' },
-  { key: 'fiberG', name: '膳食纤维', unit: 'g', cat: '膳食纤维' }
+function unitDisplay(u) {
+  return String(u || '').replace(/\/d$/, '')
+}
+
+/** 与 1216 mock-therapy NUTRIENT_KEYS / patient-therapy ANALYSIS_ROWS 一致 */
+export const NUTRIENT_KEYS = [
+  'energy', 'protein', 'fat', 'carb',
+  'na', 'k', 'ca', 'mg', 'p', 'cl',
+  'fe', 'zn', 'cu', 'mn', 'i', 'se', 'mo', 'f', 'cr',
+  'va', 'vd', 've', 'vk', 'vb1', 'vb2', 'vb6', 'vb12', 'vc',
+  'niacin', 'pantothenic', 'folate', 'biotin', 'choline',
+  'fiber', 'fiberSoluble', 'fiberInsoluble'
 ]
 
-/** 设定草稿字段 → 分析表 row.key */
-const SETTING_ANALYSIS_MAP = {
-  energy: 'energyKcal',
-  protein: 'proteinG',
-  fat: 'fatG',
-  carb: 'carbG',
-  na: 'sodiumMg',
-  k: 'potassiumMg',
-  ca: 'calciumMg',
-  fe: 'ironMg',
-  zn: 'zincMg',
-  vc: 'vitaminCMg',
-  fiber: 'fiberG'
-}
+export const ANALYSIS_ROW_DEFS = [
+  { key: 'energy', name: '热量', unit: 'kcal', cat: '热能及三大营养素' },
+  { key: 'protein', name: '蛋白质', unit: 'g', cat: '热能及三大营养素' },
+  { key: 'fat', name: '脂肪', unit: 'g', cat: '热能及三大营养素' },
+  { key: 'carb', name: '碳水化合物', unit: 'g', cat: '热能及三大营养素' }
+].concat(
+  MICRO_FIELDS.map((f) => ({
+    key: f.key,
+    name: f.label,
+    unit: unitDisplay(f.unit),
+    cat: f.group
+  }))
+)
 
 function num(v) {
   const n = Number(v)
@@ -42,7 +42,30 @@ function round2(v) {
 
 function emptyNutrients() {
   const o = {}
-  ANALYSIS_ROW_DEFS.forEach((r) => { o[r.key] = 0 })
+  NUTRIENT_KEYS.forEach((k) => { o[k] = 0 })
+  return o
+}
+
+/** 兼容 energyKcal / 设定 targets / 订单 nutrientSnapshot */
+export function normalizeNutrientMap(raw) {
+  const o = emptyNutrients()
+  if (!raw || typeof raw !== 'object') return o
+  if (raw.energy != null || raw.energyKcal != null) {
+    o.energy = num(raw.energy != null ? raw.energy : raw.energyKcal)
+  }
+  if (raw.protein != null || raw.proteinG != null) {
+    o.protein = num(raw.protein != null ? raw.protein : raw.proteinG)
+  }
+  if (raw.fat != null || raw.fatG != null) {
+    o.fat = num(raw.fat != null ? raw.fat : raw.fatG)
+  }
+  if (raw.carb != null || raw.carbG != null) {
+    o.carb = num(raw.carb != null ? raw.carb : raw.carbG)
+  }
+  NUTRIENT_KEYS.forEach((k) => {
+    if (['energy', 'protein', 'fat', 'carb'].indexOf(k) >= 0) return
+    if (raw[k] != null && raw[k] !== '') o[k] = num(raw[k])
+  })
   return o
 }
 
@@ -63,24 +86,41 @@ export function typeChannelLabel(channel) {
 
 function itemNutrients(item) {
   const n = lineNutrients(item)
-  const o = emptyNutrients()
-  o.energyKcal = n.energyKcal
-  o.proteinG = n.proteinG
-  o.fatG = n.fatG
-  o.carbG = n.carbG
-  return o
+  return normalizeNutrientMap({
+    energyKcal: n.energyKcal,
+    proteinG: n.proteinG,
+    fatG: n.fatG,
+    carbG: n.carbG,
+    ...item
+  })
 }
 
 function mergeNutrients(a, b) {
   const out = emptyNutrients()
-  ANALYSIS_ROW_DEFS.forEach((r) => {
-    out[r.key] = round2(num(a[r.key]) + num(b[r.key]))
+  NUTRIENT_KEYS.forEach((k) => {
+    out[k] = round2(num(a[k]) + num(b[k]))
   })
   return out
 }
 
 function hasAnyNutrient(n) {
-  return ANALYSIS_ROW_DEFS.some((r) => num(n[r.key]) > 0)
+  return NUTRIENT_KEYS.some((k) => num(n[k]) > 0)
+}
+
+function nutrientsFromOrder(order) {
+  if (!order) return emptyNutrients()
+  const snap = order.nutrientSnapshot
+  const fromSnap = normalizeNutrientMap(snap)
+  if (snap && hasAnyNutrient(fromSnap)) {
+    return fromSnap
+  }
+  let acc = emptyNutrients()
+  ;(order.items || []).forEach((it) => {
+    const n = itemNutrients(it)
+    if (!hasAnyNutrient(n)) return
+    acc = mergeNutrients(acc, n)
+  })
+  return acc
 }
 
 export function aggregateActiveOrders(orders, options) {
@@ -98,18 +138,10 @@ export function aggregateActiveOrders(orders, options) {
     if (excludeId && order.id === excludeId) return
     const ch = channelFromCategory(order.category)
     if (ch === 'other') return
-    const snap = order.nutrientSnapshot
-    if (snap && hasAnyNutrient(toAnalysisIntake(snap))) {
-      result[ch] = mergeNutrients(result[ch], toAnalysisIntake(snap))
-      result.has[ch] = true
-      return
-    }
-    ;(order.items || []).forEach((it) => {
-      const n = itemNutrients(it)
-      if (!hasAnyNutrient(n)) return
-      result[ch] = mergeNutrients(result[ch], n)
-      result.has[ch] = true
-    })
+    const n = nutrientsFromOrder(order)
+    if (!hasAnyNutrient(n)) return
+    result[ch] = mergeNutrients(result[ch], n)
+    result.has[ch] = true
   })
   result.total = mergeNutrients(
     mergeNutrients(result.enteral, result.parenteral),
@@ -119,35 +151,52 @@ export function aggregateActiveOrders(orders, options) {
 }
 
 function draftNutrients(items) {
-  return sumNutrients(items || [])
+  return normalizeNutrientMap(sumNutrients(items || []))
 }
 
 function toAnalysisIntake(totals) {
-  const o = emptyNutrients()
-  if (!totals) return o
-  ANALYSIS_ROW_DEFS.forEach((r) => {
-    o[r.key] = num(totals[r.key])
-  })
-  return o
+  return normalizeNutrientMap(totals)
 }
 
 export function settingDeviation(setting) {
-  const d = setting && setting.deviationPct != null ? num(setting.deviationPct) : 10
+  const params = (setting && setting.params) || {}
+  let d = params.deviation != null ? num(params.deviation) : NaN
+  if (!Number.isFinite(d)) {
+    d = setting && setting.deviationPct != null ? num(setting.deviationPct) : 10
+  }
   return d / 100
+}
+
+/** 与 1216 mock：占比优先读 params，再读设定表字段 */
+function channelRatioPct(setting, channel) {
+  const params = (setting && setting.params) || {}
+  let ratioPct
+  if (channel === 'parenteral') {
+    ratioPct = params.parenteralRatio != null ? params.parenteralRatio : setting && setting.parenteralRatio
+  } else if (channel === 'diet') {
+    ratioPct = params.dietRatio != null ? params.dietRatio : setting && setting.dietRatio
+  } else {
+    ratioPct = params.enteralRatio != null ? params.enteralRatio : setting && setting.enteralRatio
+  }
+  let ratio = Number(ratioPct)
+  if (!(ratio > 0)) {
+    if (channel === 'enteral' || channel === 'diet' || channel === 'parenteral') ratio = 100
+    else ratio = 0
+  }
+  return ratio
 }
 
 function targetsMapFromSetting(setting) {
   const o = emptyNutrients()
   if (!setting) return o
   const t = setting.targets && typeof setting.targets === 'object' ? setting.targets : {}
-  o.energyKcal = num(t.energy != null ? t.energy : setting.energyKcal)
-  o.proteinG = num(t.protein != null ? t.protein : setting.proteinG)
-  o.fatG = num(t.fat != null ? t.fat : setting.fatG)
-  o.carbG = num(t.carb != null ? t.carb : setting.carbG)
-  Object.keys(SETTING_ANALYSIS_MAP).forEach((sk) => {
-    const ak = SETTING_ANALYSIS_MAP[sk]
-    if (['energyKcal', 'proteinG', 'fatG', 'carbG'].indexOf(ak) >= 0) return
-    if (t[sk] != null && t[sk] !== '') o[ak] = num(t[sk])
+  o.energy = num(t.energy != null ? t.energy : setting.energyKcal)
+  o.protein = num(t.protein != null ? t.protein : setting.proteinG)
+  o.fat = num(t.fat != null ? t.fat : setting.fatG)
+  o.carb = num(t.carb != null ? t.carb : setting.carbG)
+  NUTRIENT_KEYS.forEach((k) => {
+    if (['energy', 'protein', 'fat', 'carb'].indexOf(k) >= 0) return
+    if (t[k] != null && t[k] !== '') o[k] = num(t[k])
   })
   return o
 }
@@ -156,51 +205,35 @@ function scaleTargetIntake(base, ratio) {
   const o = emptyNutrients()
   const r = Number(ratio)
   if (!(r > 0)) return o
-  ANALYSIS_ROW_DEFS.forEach((row) => {
-    o[row.key] = round2(num(base[row.key]) * r)
+  NUTRIENT_KEYS.forEach((k) => {
+    o[k] = round2(num(base[k]) * r)
   })
   return o
 }
 
 function enteralTargetsFromSetting(setting) {
-  const p = setting && setting.params ? setting.params : null
-  const raw = p && p.enteralTargets ? p.enteralTargets : null
+  if (!setting) return null
+  const p = setting.params || {}
+  const raw = setting.enteralTargets || p.enteralTargets
   if (!raw || typeof raw !== 'object') return null
-  const o = emptyNutrients()
-  Object.keys(SETTING_ANALYSIS_MAP).forEach((sk) => {
-    const ak = SETTING_ANALYSIS_MAP[sk]
-    if (raw[sk] != null && raw[sk] !== '') o[ak] = num(raw[sk])
-  })
-  return o
+  return normalizeNutrientMap(raw)
 }
 
 export function fullTargets(setting) {
   return targetsMapFromSetting(setting)
 }
 
+export function dietTargets(setting) {
+  const t = typeTargets(setting, 'diet')
+  if (num(t.energy) > 0) return t
+  return fullTargets(setting)
+}
+
 export function typeTargets(setting, channel) {
   const full = fullTargets(setting)
   if (channel === 'other') return emptyNutrients()
-  let ratioPct = 0
-  if (channel === 'parenteral') ratioPct = setting && setting.parenteralRatio
-  else if (channel === 'diet') ratioPct = setting && setting.dietRatio
-  else ratioPct = setting && setting.enteralRatio
-  let ratio = Number(ratioPct)
-  if (!(ratio > 0)) {
-    if (channel === 'enteral' || channel === 'diet' || channel === 'parenteral') ratio = 100
-    else ratio = 0
-  }
-  const scaled = scaleTargetIntake(full, ratio / 100)
-  if (channel === 'enteral') {
-    const et = enteralTargetsFromSetting(setting)
-    if (et && ANALYSIS_ROW_DEFS.some((r) => num(et[r.key]) > 0)) {
-      return Object.assign({}, scaled, et)
-    }
-    if (!(Number(setting && setting.enteralRatio) > 0)) {
-      return scaleTargetIntake(full, 0.2)
-    }
-  }
-  return scaled
+  const ratio = channelRatioPct(setting, channel)
+  return scaleTargetIntake(full, ratio / 100)
 }
 
 function distributeMealEnergy(item, mealMap) {
@@ -291,12 +324,14 @@ function mealMapFromObject(src) {
 
 /** @param opts {{ orders, setting, scope, channel, fromCreate, draftItems, draftChannel, editingOrderId, draftNutrientSnapshot?, draftMealEnergy? }} */
 export function buildAnalysisContext(opts) {
-  const scope = opts.scope || 'all'
+  const scopeRaw = opts.scope || 'all'
+  const scope = scopeRaw === 'overall' ? 'all' : scopeRaw
   const channel = opts.channel || 'enteral'
   const typeLabel = typeChannelLabel(channel)
   const deviation = settingDeviation(opts.setting)
   const full = fullTargets(opts.setting)
-  const chTargets = typeTargets(opts.setting, channel)
+  const chTargets =
+    channel === 'diet' ? dietTargets(opts.setting) : typeTargets(opts.setting, channel)
   const draft = opts.draftNutrientSnapshot
     ? toAnalysisIntake(opts.draftNutrientSnapshot)
     : toAnalysisIntake(draftNutrients(opts.draftItems))
@@ -379,21 +414,24 @@ export function buildAnalysisContext(opts) {
   }
 }
 
-export function buildDetailTableRows(ctx) {
+export function buildDetailTableRows(ctx, scopeOverride) {
   const groups = {}
   ANALYSIS_ROW_DEFS.forEach((row) => {
     if (!groups[row.cat]) groups[row.cat] = []
     groups[row.cat].push(row)
   })
   const rows = []
-  const scope = ctx.scope
+  const rawScope = scopeOverride != null ? scopeOverride : ctx.scope
+  const scope = rawScope === 'overall' ? 'all' : rawScope
   const dev = ctx.deviation
+  const fullT = ctx.fullTargets || {}
+  const chT = ctx.chTargets || {}
 
   Object.keys(groups).forEach((cat) => {
     const list = groups[cat]
     list.forEach((row, i) => {
       if (scope === 'all') {
-        const set = num(ctx.targets[row.key])
+        const set = num(fullT[row.key] != null ? fullT[row.key] : ctx.targets[row.key])
         const en = num(ctx.overall.enteral[row.key])
         const pn = num(ctx.overall.parenteral[row.key])
         const di = num(ctx.overall.diet[row.key])
@@ -419,7 +457,7 @@ export function buildDetailTableRows(ctx) {
         })
       } else {
         const got = num(ctx.intake[row.key])
-        const set = num(ctx.targets[row.key])
+        const set = num(chT[row.key] != null ? chT[row.key] : ctx.targets[row.key])
         const low = round2(set * (1 - dev))
         const high = round2(set * (1 + dev))
         const remain = round2(set - got)
@@ -443,9 +481,9 @@ export function buildDetailTableRows(ctx) {
 }
 
 export function macroEnergyShare(intake) {
-  const pG = num(intake.proteinG)
-  const fG = num(intake.fatG)
-  const cG = num(intake.carbG)
+  const pG = num(intake.protein)
+  const fG = num(intake.fat)
+  const cG = num(intake.carb)
   const proteinKcal = pG * 4
   const fatKcal = fG * 9
   const carbKcal = cG * 4
@@ -464,50 +502,155 @@ export function macroEnergyShare(intake) {
   }
 }
 
+export function normalizeAnalysisScope(scopeKey) {
+  if (scopeKey === 'overall') return 'all'
+  return scopeKey || 'all'
+}
+
+function cloneNutrients(n) {
+  const o = emptyNutrients()
+  if (!n || typeof n !== 'object') return o
+  NUTRIENT_KEYS.forEach((k) => { o[k] = num(n[k]) })
+  return o
+}
+
+/** 占比 / 餐次：按当前维度取摄入（与 1216 anaMacroIntakeCol + intake 分支一致） */
+export function intakeByAnalysisScope(ctx, scopeKey) {
+  const scope = normalizeAnalysisScope(scopeKey != null ? scopeKey : (ctx && ctx.scope))
+  if (!ctx) return emptyNutrients()
+  if (scope === 'rx') {
+    return cloneNutrients(ctx.intake)
+  }
+  if (scope === 'all') {
+    return cloneNutrients((ctx.overall && ctx.overall.total) || ctx.intake)
+  }
+  const ch = ctx.channel || 'enteral'
+  if (ctx.overall && ctx.overall[ch]) {
+    return cloneNutrients(ctx.overall[ch])
+  }
+  return cloneNutrients(ctx.intake)
+}
+
+/**
+ * 餐次能量：按维度筛选通道（整体=all；类型=当前通道）
+ * @param opts 与 buildAnalysisContext 中餐次聚合一致
+ */
+export function mealMapByAnalysisScope(ctx, scopeKey, orders, opts) {
+  const scope = normalizeAnalysisScope(scopeKey != null ? scopeKey : (ctx && ctx.scope))
+  const o = opts || {}
+  if (scope === 'rx') {
+    if (o.draftMealEnergy && typeof o.draftMealEnergy === 'object') {
+      return mealMapFromObject(o.draftMealEnergy)
+    }
+    return draftMealMap(o.draftItems || [])
+  }
+  const channel = (ctx && ctx.channel) || 'enteral'
+  const filter = scope === 'all' ? 'all' : channel
+  return aggregateMealMap(orders || [], {
+    channelFilter: filter,
+    excludeOrderId: o.excludeOrderId,
+    draftItems: o.draftItems,
+    draftMealEnergy: o.draftMealEnergy,
+    draftChannel: o.draftChannel,
+    mergeDraft: o.mergeDraft
+  })
+}
+
 export function macroIntakeColumnLabel(scope, typeLabel) {
-  if (scope === 'rx') return '处方合计摄入'
-  if (scope === 'all') return '总摄入'
+  const s = normalizeAnalysisScope(scope)
+  if (s === 'rx') return '处方合计摄入'
+  if (s === 'all') return '总摄入'
   return typeLabel + '合计摄入'
 }
 
-export function buildMacroItems(ctx) {
-  const share = macroEnergyShare(ctx.intake)
-  const intake = ctx.intake || {}
+/** SVG path fill 用实色（属性内 var() 部分浏览器不解析） */
+const MACRO_CHART_COLORS = {
+  protein: '#00a478',
+  fat: '#e6a23c',
+  carb: '#3d8f9e'
+}
+
+/** 占比 / 餐次：按医嘱池与维度直接汇总（不依赖 buildAnalysisContext） */
+export function macroMealIntakeFromOrders(orders, scopeKey, channel, opts) {
+  const o = opts || {}
+  const scope = normalizeAnalysisScope(scopeKey)
+  const ch = channel || 'enteral'
+  let agg = aggregateActiveOrders(orders || [], { excludeOrderId: o.excludeOrderId })
+  const draft = o.draftIntake ? cloneNutrients(normalizeNutrientMap(o.draftIntake)) : null
+  if (o.mergeDraft && draft && hasAnyNutrient(draft)) {
+    const dch = o.draftChannel || ch
+    if (dch === 'enteral') {
+      agg.enteral = mergeNutrients(agg.enteral, draft)
+      agg.has.enteral = true
+    } else if (dch === 'parenteral') {
+      agg.parenteral = mergeNutrients(agg.parenteral, draft)
+      agg.has.parenteral = true
+    } else if (dch === 'diet') {
+      agg.diet = mergeNutrients(agg.diet, draft)
+      agg.has.diet = true
+    }
+    agg.total = mergeNutrients(
+      mergeNutrients(agg.enteral, agg.parenteral),
+      agg.diet
+    )
+  }
+  if (scope === 'rx') {
+    return draft && hasAnyNutrient(draft) ? draft : emptyNutrients()
+  }
+  if (scope === 'all') {
+    return cloneNutrients(agg.total)
+  }
+  return cloneNutrients(agg[ch] || emptyNutrients())
+}
+
+export function buildMacroItemsFromIntake(intake) {
+  const share = macroEnergyShare(intake || emptyNutrients())
+  const src = intake || emptyNutrients()
   return [
     {
       key: 'protein',
       name: '蛋白质',
       unit: 'g',
-      grams: round2(num(intake.proteinG)),
+      grams: round2(num(src.protein)),
       kcal: share.proteinKcal,
       pct: share.protein,
-      color: 'var(--hy-chart-protein)'
+      color: MACRO_CHART_COLORS.protein
     },
     {
       key: 'fat',
       name: '脂肪',
       unit: 'g',
-      grams: round2(num(intake.fatG)),
+      grams: round2(num(src.fat)),
       kcal: share.fatKcal,
       pct: share.fat,
-      color: 'var(--hy-chart-fat)'
+      color: MACRO_CHART_COLORS.fat
     },
     {
       key: 'carb',
       name: '碳水化合物',
       unit: 'g',
-      grams: round2(num(intake.carbG)),
+      grams: round2(num(src.carb)),
       kcal: share.carbKcal,
       pct: share.carb,
-      color: 'var(--hy-chart-carb)'
+      color: MACRO_CHART_COLORS.carb
     }
   ]
+}
+
+export function buildMacroItems(ctx, scopeKey) {
+  const intake = intakeByAnalysisScope(ctx, scopeKey)
+  return buildMacroItemsFromIntake(intake)
 }
 
 export function buildMacroDonutSvg(items) {
   const total = items.reduce((s, it) => s + num(it.pct), 0)
   if (total <= 0) {
-    return '<div class="thr-ana-empty">暂无供能数据</div>'
+    return (
+      '<div class="thr-ana-macro__chart thr-ana-macro__chart--empty">' +
+      '<svg viewBox="0 0 400 300" class="thr-ana-macro-svg" aria-hidden="true">' +
+      '<circle cx="200" cy="150" r="72" fill="none" stroke="var(--hy-color-border-light)" stroke-width="24"/>' +
+      '</svg><span class="thr-ana-macro__empty-tip">暂无供能数据</span></div>'
+    )
   }
   const cx = 200
   const cy = 150

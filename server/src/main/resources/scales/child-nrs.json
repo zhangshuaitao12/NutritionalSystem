@@ -1,0 +1,116 @@
+{
+  "code": "child-nrs",
+  "bizType": "screening",
+  "name": "儿童营养风险筛查表",
+  "fullName": "儿童营养风险筛查表",
+  "category": "儿童",
+  "version": "v1.0",
+  "refSource": "儿童住院患者营养风险筛查实践规范（行业参考）",
+  "description": "疾病风险、饮食、体重变化、人体测量",
+  "needAnthropometry": true,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
+  "resultRules": [
+    {
+      "key": "低风险",
+      "minScore": 0,
+      "maxScore": 0,
+      "result": "低风险",
+      "risk": "low",
+      "text": "低风险"
+    },
+    {
+      "key": "潜在风险",
+      "minScore": 1,
+      "maxScore": 2,
+      "result": "潜在风险",
+      "risk": "mid",
+      "text": "潜在风险"
+    },
+    {
+      "key": "有营养风险",
+      "minScore": 3,
+      "maxScore": 30,
+      "result": "有营养风险",
+      "risk": "high",
+      "text": "有营养风险"
+    }
+  ],
+  "sections": [
+    {
+      "id": "child",
+      "title": "筛查条目",
+      "items": [
+        {
+          "id": "disease",
+          "type": "radio",
+          "required": true,
+          "label": "疾病营养风险",
+          "options": [
+            {
+              "value": "0",
+              "label": "低风险疾病",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "中风险疾病",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "高风险疾病",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "intake",
+          "type": "radio",
+          "required": true,
+          "label": "近期饮食摄入",
+          "options": [
+            {
+              "value": "0",
+              "label": "良好",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "减少",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "明显减少/禁食",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "growth",
+          "type": "radio",
+          "required": true,
+          "label": "体重/生长变化",
+          "options": [
+            {
+              "value": "0",
+              "label": "稳定/增长",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "增长缓慢",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "下降",
+              "score": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

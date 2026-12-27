@@ -3,7 +3,7 @@
     <div class="diag-split__list">
       <div class="diag-split__list-hd">
         <span class="diag-split__list-title">诊断记录</span>
-        <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="startNew">新增</button>
+        <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="startNew">新增营养诊断</button>
       </div>
       <div v-loading="loading" class="diag-list-body">
         <div v-if="!list.length" class="diag-list-empty">暂无诊断记录</div>
@@ -27,10 +27,9 @@
             >{{ row.status === 'void' ? '已作废' : (row.signed ? '已签名' : '未签名') }}</span>
           </div>
           <div class="diag-list-item__meta">
-            <span class="diag-code">{{ row.icdCode }}</span>
             <span class="diag-list-item__operator">{{ row.operatorName || '-' }}</span>
+            <span class="diag-list-item__time">{{ row.diagnosedAt }}</span>
           </div>
-          <div class="diag-list-item__time">{{ row.diagnosedAt }}</div>
         </button>
       </div>
     </div>
@@ -42,8 +41,15 @@
       </div>
 
       <template v-else-if="mode === 'detail' && current">
+        <div class="diag-panel-page">
         <div class="diag-panel-hd">
-          <strong>诊断详情</strong>
+          <div>
+            <div class="screen-title">诊断详情</div>
+            <div class="screen-hint">
+              {{ current.diagnosedAt }} · {{ current.operatorName || '-' }} ·
+              {{ current.status === 'void' ? '已作废' : (current.signed ? '已签名' : '未签名') }}
+            </div>
+          </div>
           <div class="diag-panel-hd__ops">
             <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="mode = 'empty'; selectedId = null">返回</button>
             <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="onPrint">打印</button>
@@ -62,73 +68,86 @@
           </div>
         </div>
         <div class="diag-panel-body">
-          <div class="diag-field"><em>诊断名称</em><span>{{ current.icdName }}</span></div>
-          <div class="diag-field"><em>ICD</em><span class="diag-code">{{ current.icdCode }}</span></div>
-          <div class="diag-field"><em>分类</em><span>{{ current.category || '-' }}</span></div>
-          <div class="diag-field">
-            <em>状态</em>
-            <span>{{ current.status === 'void' ? '已作废' : (current.signed ? '已签名' : '未签名') }}</span>
+          <div class="diag-detail-meta">
+            <div><span class="diag-detail-meta__label">诊断名称</span><b>{{ current.icdName }}</b></div>
+            <div><span class="diag-detail-meta__label">ICD 编码</span><span class="diag-code">{{ current.icdCode }}</span></div>
+            <div><span class="diag-detail-meta__label">数据来源</span>本系统</div>
+            <div>
+              <span class="diag-detail-meta__label">状态</span>
+              <span
+                class="diag-list-status"
+                :class="{
+                  'is-void': current.status === 'void',
+                  'is-done': current.status !== 'void' && current.signed,
+                  'is-pending': current.status !== 'void' && !current.signed
+                }"
+              >{{ current.status === 'void' ? '已作废' : (current.signed ? '已签名' : '未签名') }}</span>
+            </div>
           </div>
-          <div class="diag-field"><em>诊断人</em><span>{{ current.operatorName || '-' }}</span></div>
-          <div class="diag-field"><em>时间</em><span>{{ current.diagnosedAt }}</span></div>
-          <div class="diag-field is-block"><em>诊断依据</em><div class="basis-text">{{ current.basis || '-' }}</div></div>
+          <div class="diag-detail-block">
+            <h4>诊断依据</h4>
+            <div class="diag-detail-text diag-basis-html" v-html="formatBasisViewHtml(current.basis)" />
+          </div>
+        </div>
         </div>
       </template>
 
       <template v-else-if="mode === 'form'">
+        <div class="diag-panel-page">
         <div class="diag-panel-hd">
-          <strong>新建营养诊断</strong>
+          <div><div class="screen-title">新建营养诊断</div></div>
           <div class="diag-panel-hd__ops">
             <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="cancelForm">返回</button>
           </div>
         </div>
         <div class="diag-panel-body">
-          <el-form label-position="top" size="small">
-            <el-form-item required label="诊断名称">
-              <el-select
-                :key="'diag-dict-' + dict.length"
-                v-model="form.icdCode"
-                filterable
-                clearable
-                :loading="dictLoading"
-                placeholder="搜索 ICD / 名称"
-                style="width: 100%"
-                popper-append-to-body
-              >
+          <div class="diag-field">
+            <div class="diag-field__label">
+              <span><span class="is-required">*</span>诊断名称</span>
+            </div>
+            <el-select
+              :key="'diag-dict-' + dict.length"
+              v-model="form.icdCode"
+              class="diag-name-select"
+              filterable
+              clearable
+              :loading="dictLoading"
+              placeholder="诊断名称"
+              popper-append-to-body
+            >
+              <el-option-group v-for="g in dictGroups" :key="g.category" :label="g.category">
                 <el-option
-                  v-for="d in dict"
+                  v-for="d in g.items"
                   :key="d.icdCode"
-                  :label="d.name + '（' + d.icdCode + '）'"
+                  :label="d.icdCode + '  ' + d.name"
                   :value="d.icdCode"
-                >
-                  <span>{{ d.name }}</span>
-                  <span style="float:right;color:#8492a6;font-size:12px;margin-left:12px">{{ d.icdCode }}</span>
-                </el-option>
-              </el-select>
-              <div v-if="!dictLoading && !dict.length" class="dict-empty">
-                诊断字典未加载
-                <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="loadDict">重试</button>
+                />
+              </el-option-group>
+            </el-select>
+            <div v-if="!dictLoading && !dict.length" class="dict-empty">
+              诊断字典未加载（应为 49 条）
+              <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="loadDict">重试</button>
+            </div>
+          </div>
+          <div class="diag-field">
+            <div class="diag-field__label">
+              <span><span class="is-required">*</span>诊断依据</span>
+              <div class="diag-field__ops">
+                <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="$refs.tplModals.openSave()">存为模板</button>
+                <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="$refs.tplModals.openImport()">引入模板</button>
+                <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="snippetVisible = true">插入诊疗数据</button>
               </div>
-            </el-form-item>
-            <el-form-item label="诊断依据">
-              <div class="basis-actions">
-                <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="snippetVisible = true">插入诊疗数据</button>
-                <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="saveBasisTpl">存为依据模板</button>
-                <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="openBasisTpl">引入依据模板</button>
-              </div>
-              <el-input
-                v-model="form.basis"
-                type="textarea"
-                :rows="8"
-                placeholder="可手工填写，或插入诊疗数据 / 选择诊断后自动带入建议依据"
-              />
-            </el-form-item>
-          </el-form>
-          <div class="form-footer">
-            <button type="button" class="hy-btn hy-btn--ghost" @click="cancelForm">取消</button>
+            </div>
+            <diagnosis-basis-rte ref="basisRte" v-model="form.basis" />
+          </div>
+        </div>
+        <div class="diag-panel-footer">
+          <div class="diag-panel-footer__actions">
+            <button type="button" class="hy-btn hy-btn--ghost" @click="cancelForm">返回</button>
             <button type="button" class="hy-btn hy-btn--secondary" :disabled="submitting" @click="submit(false)">确认</button>
             <button type="button" class="hy-btn hy-btn--primary" :disabled="submitting" @click="submit(true)">签名并提交</button>
           </div>
+        </div>
         </div>
       </template>
     </div>
@@ -136,39 +155,45 @@
     <clinical-insert-dialog
       :visible.sync="snippetVisible"
       :encounter-id="encounterId"
+      :existing-html="form.basis"
       :exclude-tabs="['diagnoses']"
       @insert="applySnippets"
     />
 
-    <el-dialog title="引入依据模板" :visible.sync="basisTplVisible" width="560px" append-to-body>
-      <div v-for="t in basisTemplates" :key="t.id" class="tpl-item" @click="applyBasisTpl(t, false)">
-        <div class="tpl-title">{{ t.name }} <em>个人</em></div>
-        <div class="tpl-desc">{{ t.content }}</div>
-        <div class="tpl-ops">
-          <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click.stop="applyBasisTpl(t, true)">追加引入</button>
-          <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click.stop="applyBasisTpl(t, false)">覆盖引入</button>
-        </div>
-      </div>
-      <div v-if="!basisTemplates.length" class="diag-list-empty">暂无个人依据模板，可先「存为依据模板」</div>
-    </el-dialog>
+    <diagnosis-tpl-modals
+      ref="tplModals"
+      :categories="tplCategories"
+      :get-form-state="() => form"
+      :resolve-dict-row="resolveDictRow"
+      @import="onTplImport"
+    />
   </div>
 </template>
 
 <script>
 import {
   listDiagnosesApi,
+  listDiagnosisCategoriesApi,
   listDiagnosisDictApi,
   signDiagnosisApi,
   submitDiagnosisApi,
   voidDiagnosisApi
 } from '@/api'
 import ClinicalInsertDialog from '@/components/ClinicalInsertDialog.vue'
-import { listPersonalTemplates, savePersonalTemplate } from '@/utils/personalTemplates'
+import DiagnosisBasisRte from '@/components/DiagnosisBasisRte.vue'
+import DiagnosisTplModals from '@/components/DiagnosisTplModals.vue'
 import { openPrintPreview } from '@/utils/printPreview'
+import {
+  appendBasisHtml,
+  basisIsEmpty,
+  basisPlainText,
+  formatBasisViewHtml,
+  plainToBasisHtml
+} from '@/utils/diagnosisBasis'
 
 export default {
   name: 'DiagnosisPanel',
-  components: { ClinicalInsertDialog },
+  components: { ClinicalInsertDialog, DiagnosisBasisRte, DiagnosisTplModals },
   props: {
     encounterId: { type: String, required: true }
   },
@@ -184,8 +209,23 @@ export default {
       form: { icdCode: '', basis: '' },
       submitting: false,
       snippetVisible: false,
-      basisTplVisible: false,
-      basisTemplates: []
+      tplCategories: [],
+      skipBasisAutofill: false
+    }
+  },
+  computed: {
+    dictGroups() {
+      const map = {}
+      const order = []
+      ;(this.dict || []).forEach((d) => {
+        const cat = d.category || '其他'
+        if (!map[cat]) {
+          map[cat] = []
+          order.push(cat)
+        }
+        map[cat].push(d)
+      })
+      return order.map((category) => ({ category, items: map[category] }))
     }
   },
   watch: {
@@ -199,12 +239,34 @@ export default {
       }
     },
     'form.icdCode'(code) {
-      if (!code || (this.form.basis && this.form.basis.trim())) return
+      if (this.skipBasisAutofill) return
+      if (!code) {
+        this.form.basis = ''
+        return
+      }
       const hit = this.dict.find((d) => d.icdCode === code)
-      if (hit && hit.suggestedBasis) this.form.basis = hit.suggestedBasis
+      if (hit && hit.suggestedBasis) {
+        this.form.basis = plainToBasisHtml(hit.suggestedBasis)
+      }
     }
   },
+  mounted() {
+    this.loadTplCategories()
+  },
   methods: {
+    formatBasisViewHtml,
+    basisPlainText,
+    resolveDictRow(code) {
+      return (this.dict || []).find((d) => d.icdCode === code) || null
+    },
+    async loadTplCategories() {
+      try {
+        const res = await listDiagnosisCategoriesApi()
+        this.tplCategories = Array.isArray(res.data) ? res.data : []
+      } catch (e) {
+        this.tplCategories = []
+      }
+    },
     isFormEditing() {
       return this.mode === 'form'
     },
@@ -261,7 +323,7 @@ export default {
       this.current = row
     },
     cancelForm() {
-      if (this.form.icdCode || (this.form.basis && this.form.basis.trim())) {
+      if (this.form.icdCode || !basisIsEmpty(this.form.basis)) {
         this.$confirm('当前有未提交内容，确认离开？', '提示', { type: 'warning' })
           .then(() => { this.mode = 'empty' })
           .catch(() => {})
@@ -274,11 +336,15 @@ export default {
         this.$message.warning('请选择诊断名称')
         return
       }
+      if (basisIsEmpty(this.form.basis)) {
+        this.$message.warning('请填写诊断依据')
+        return
+      }
       this.submitting = true
       try {
         const res = await submitDiagnosisApi(this.encounterId, {
           icdCode: this.form.icdCode,
-          basis: this.form.basis,
+          basis: String(this.form.basis || '').trim(),
           signed: !!signed
         })
         this.$message.success(signed ? '已签名并提交' : '诊断已保存')
@@ -308,44 +374,24 @@ export default {
         .catch(() => {})
     },
     applySnippets(texts) {
-      let basis = this.form.basis || ''
-      ;(texts || []).forEach((t) => {
-        if (basis.indexOf(t) === -1) {
-          basis = (basis ? basis.replace(/\s*$/, '') + '\n' : '') + t
+      this.form.basis = appendBasisHtml(this.form.basis, texts)
+      this.$message.success('已插入诊疗数据')
+    },
+    onTplImport({ tpl, mode }) {
+      if (!tpl) return
+      const replace = mode === 'replace'
+      const first = (tpl.items || [])[0]
+      this.skipBasisAutofill = true
+      try {
+        if (replace || !this.form.icdCode) {
+          if (first && first.code) this.form.icdCode = first.code
         }
-      })
-      this.form.basis = basis
-      this.$message.success('已插入')
-    },
-    saveBasisTpl() {
-      if (!this.form.basis || !this.form.basis.trim()) {
-        this.$message.warning('请先填写诊断依据')
-        return
+        if (replace || basisIsEmpty(this.form.basis)) {
+          this.form.basis = plainToBasisHtml(tpl.basis || '')
+        }
+      } finally {
+        this.$nextTick(() => { this.skipBasisAutofill = false })
       }
-      this.$prompt('模板名称', '存为依据模板', {
-        inputValue: '诊断依据模板',
-        confirmButtonText: '保存',
-        cancelButtonText: '取消'
-      }).then(({ value }) => {
-        savePersonalTemplate('diagnosis-basis', {
-          name: value || '诊断依据模板',
-          content: this.form.basis
-        })
-        this.$message.success('已存为个人依据模板')
-      }).catch(() => {})
-    },
-    openBasisTpl() {
-      this.basisTemplates = listPersonalTemplates('diagnosis-basis')
-      this.basisTplVisible = true
-    },
-    applyBasisTpl(t, append) {
-      if (append && this.form.basis && this.form.basis.trim()) {
-        this.form.basis = this.form.basis.replace(/\s*$/, '') + '\n' + (t.content || '')
-      } else {
-        this.form.basis = t.content || ''
-      }
-      this.basisTplVisible = false
-      this.$message.success(append ? '已追加引入' : '已覆盖引入')
     },
     onPrint() {
       if (!this.current) return
@@ -357,7 +403,7 @@ export default {
           { label: 'ICD', value: this.current.icdCode },
           { label: '分类', value: this.current.category || '-' },
           { label: '状态', value: this.current.status === 'void' ? '已作废' : (this.current.signed ? '已签名' : '未签名') },
-          { label: '诊断依据', value: this.current.basis || '-', pre: true }
+          { label: '诊断依据', value: basisPlainText(this.current.basis) || '-', pre: true }
         ]
       })
       if (!ok) this.$message.warning('请允许浏览器弹出窗口后再打印')
@@ -367,89 +413,16 @@ export default {
 </script>
 
 <style scoped>
-.diag-panel-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--hy-color-border-light);
-  background: var(--hy-color-fill);
+.diag-split >>> .diag-name-select {
+  display: block;
+  width: 100%;
 }
-.diag-panel-body {
-  padding: 12px;
-  overflow: auto;
-  flex: 1;
-  min-height: 0;
-}
-.diag-field {
-  display: flex;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px dashed var(--hy-color-border-light);
-  font-size: 13px;
-}
-.diag-field.is-block {
-  flex-direction: column;
-  gap: 6px;
-}
-.diag-field em {
-  font-style: normal;
-  color: var(--hy-color-text-secondary);
-  min-width: 72px;
-}
-.basis-text {
-  white-space: pre-wrap;
-  line-height: 1.6;
-}
-.basis-actions {
-  margin-bottom: 8px;
-}
-.form-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--hy-color-border-light);
+.diag-split >>> .diag-name-select .el-input {
+  width: 100%;
 }
 .dict-empty {
   margin-top: 6px;
   color: var(--hy-color-danger);
   font-size: 12px;
-}
-.tpl-item {
-  padding: 10px;
-  border: 1px solid var(--hy-color-border-light);
-  border-radius: 6px;
-  margin-bottom: 8px;
-  cursor: pointer;
-}
-.tpl-item:hover {
-  border-color: var(--hy-color-primary);
-}
-.tpl-title {
-  font-weight: 600;
-  font-size: 13px;
-}
-.tpl-title em {
-  font-style: normal;
-  font-weight: 400;
-  color: var(--hy-color-text-secondary);
-  margin-left: 8px;
-  font-size: 12px;
-}
-.tpl-desc {
-  font-size: 12px;
-  color: var(--hy-color-text-secondary);
-  margin-top: 4px;
-  white-space: pre-wrap;
-  max-height: 72px;
-  overflow: hidden;
-}
-.tpl-ops {
-  display: flex;
-  gap: 12px;
-  margin-top: 6px;
 }
 </style>

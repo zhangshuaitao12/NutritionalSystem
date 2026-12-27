@@ -1,0 +1,64 @@
+{
+  "code": "preg-weight",
+  "bizType": "assessment",
+  "name": "孕期体重增长评估",
+  "fullName": "孕期体重增长评估",
+  "category": "孕产妇",
+  "version": "v1.0",
+  "refSource": "孕期体重增长评估（行业参考）",
+  "description": "孕前 BMI、孕周、体重增长与推荐范围比较",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
+  "resultRules": [
+    {
+      "result": "孕期体重增长适宜",
+      "risk": "low",
+      "advice": "",
+      "text": "孕期体重增长适宜"
+    },
+    {
+      "result": "孕期体重增长不足",
+      "risk": "low",
+      "advice": "",
+      "text": "孕期体重增长不足"
+    },
+    {
+      "result": "孕期体重增长过快",
+      "risk": "low",
+      "advice": "",
+      "text": "孕期体重增长过快"
+    }
+  ],
+  "sections": [
+    {
+      "id": "preg",
+      "title": "体重增长",
+      "items": [
+        {
+          "id": "gain",
+          "type": "radio",
+          "required": true,
+          "label": "相对推荐范围",
+          "options": [
+            {
+              "value": "0",
+              "label": "在推荐范围内",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "增长不足",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "增长过快",
+              "score": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -118,7 +118,7 @@
 </template>
 
 <script>
-import { listConsultTasksApi, syncConsultApi, toggleConsultStarApi } from '@/api'
+import { listConsultTasksApi, moveConsultToDiseaseApi, syncConsultApi, toggleConsultStarApi } from '@/api'
 
 export default {
   name: 'ConsultList',
@@ -250,16 +250,20 @@ export default {
       }
       this.$message.info('已调用批量打印 ' + n + ' 条（原型）')
     },
-    onBatchDisease() {
-      const n = this.selected.length
-      if (!n) {
+    async onBatchDisease() {
+      const rows = this.selected || []
+      if (!rows.length) {
         this.$message.warning('请先勾选会诊患者')
         return
       }
-      this.$message.success('已批量移入专病 ' + n + ' 人（原型）')
+      const res = await moveConsultToDiseaseApi(rows.map((r) => r.id))
+      this.$message.success((res.data && res.data.message) || '已移入专病')
+      this.load()
     },
-    onDisease() {
-      this.$message.success('已移入专病（原型）')
+    async onDisease(row) {
+      const res = await moveConsultToDiseaseApi([row.id])
+      this.$message.success((res.data && res.data.message) || '已移入专病')
+      this.load()
     },
     goRegister(row) {
       this.$router.push({
@@ -279,7 +283,7 @@ export default {
       this.$router.push({
         name: 'patient-detail',
         params: { id: row.encounterId },
-        query: { tab: 'consult' }
+        query: { tab: 'consult', taskId: row.id }
       })
     }
   }

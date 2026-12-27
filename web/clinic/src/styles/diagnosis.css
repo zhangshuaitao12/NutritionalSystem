@@ -263,6 +263,40 @@
   width: 100%;
 }
 
+.diag-field .el-select {
+  display: block;
+  width: 100%;
+}
+
+.diag-field .diag-rte,
+.diag-field .edu-rte.diag-rte {
+  width: 100%;
+}
+
+.diag-rte {
+  width: 100%;
+}
+
+.diag-rte .diag-rte__body,
+.diag-rte .edu-rte__body {
+  min-height: 220px;
+  max-height: min(52vh, 480px);
+}
+
+.diag-rte .diag-rte__body:empty::before {
+  content: attr(data-placeholder);
+  color: var(--hy-color-text-placeholder);
+  pointer-events: none;
+}
+
+.diag-basis-html {
+  white-space: normal;
+}
+
+.diag-basis-html p {
+  margin: 0 0 8px;
+}
+
 .diag-panel-body .hy-textarea {
   min-height: 200px;
 }

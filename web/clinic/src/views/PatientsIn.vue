@@ -137,15 +137,15 @@
               </div>
               <div class="patient-card__identity">
                 <strong>{{ row.patientName }}</strong>
-                <div class="patient-card__hosp">{{ row.hospNo }} · {{ row.deptName }} / {{ row.bedNo }}</div>
+                <div class="patient-card__hosp">{{ row.hospNo }} · {{ row.deptName }} · {{ row.bedNo }}</div>
               </div>
               <span :class="['patient-card__balance', balanceClass(row.balance)]">
                 {{ formatBalance(row.balance) }}
-                <small>余额</small>
+                <small>元</small>
               </span>
             </header>
             <div class="patient-card__tags">
-              <span v-for="t in (row.tags || [])" :key="t" class="hy-tag hy-tag--primary">{{ t }}</span>
+              <span v-for="t in (row.tags || [])" :key="t" class="hy-tag">{{ t }}</span>
               <span class="hy-tag" :class="'hy-tag--risk-' + (row.risk || 'low')">{{ riskLabel(row.risk) }}风险</span>
             </div>
             <div class="patient-card__summary">
@@ -154,7 +154,6 @@
               <span v-if="row.labAbnormal && row.labAbnormal !== '-'" class="patient-card__chip abnormal">{{ row.labAbnormal }}</span>
             </div>
             <footer class="patient-card__foot">
-              <button type="button" class="star-btn" :class="{ 'is-on': row.starred }" @click="toggleStar(row)">★</button>
               <div class="action-cell">
                 <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openDetail(row)">详情</button>
                 <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="openTimeline(row)">病历总览</button>
@@ -162,6 +161,7 @@
                   {{ row.inWorkbench ? '移出工作台' : '移入工作台' }}
                 </button>
               </div>
+              <button type="button" class="star-btn" :class="{ 'is-on': row.starred }" @click="toggleStar(row)">★</button>
             </footer>
           </article>
         </div>

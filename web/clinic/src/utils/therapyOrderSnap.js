@@ -21,6 +21,24 @@ function dietDaysWithLines(dietDays) {
   return (dietDays || []).filter((d) => (d.lines || []).length > 0)
 }
 
+/** 宣教食谱方案 → 与治疗膳食一致的 dietDays 结构（用于营养素分析） */
+export function recipePlanToDietDays(plan) {
+  return (plan || []).map((day, idx) => ({
+    day: day.day != null ? day.day : idx + 1,
+    lines: (day.items || []).map((it) => ({
+      productId: it.productId,
+      productName: it.productName || it.dish || '-',
+      meal: it.meal || '早餐',
+      qty: Number(it.qty) || 1,
+      unit: it.unit || '份',
+      energyKcal: Number(it.energyKcal != null ? it.energyKcal : it.energy) || 0,
+      proteinG: Number(it.proteinG != null ? it.proteinG : it.protein) || 0,
+      fatG: Number(it.fatG != null ? it.fatG : it.fat) || 0,
+      carbG: Number(it.carbG != null ? it.carbG : it.carb) || 0
+    }))
+  }))
+}
+
 export function dietPlanAverageIntake(dietDays) {
   const days = dietDaysWithLines(dietDays)
   if (!days.length) return sumNutrients([])

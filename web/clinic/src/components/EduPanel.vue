@@ -2,53 +2,229 @@
   <div class="edu-panel-root">
   <!-- 结构化新建：整页（对齐原型 / 开嘱） -->
   <div
-    v-if="mode === 'form' && isStructured"
+    v-if="mode === 'form' && isFullPageForm"
     class="screen-form-page thr-order-page"
     :class="{
+      'edu-form-page edu-edu-page': form.eduType === 'edu',
+      'thr-diet-page edu-exercise-page': form.eduType === 'exercise',
       'thr-diet-page edu-recipe-page': form.eduType === 'recipe',
       'edu-form-page edu-exch-page': form.eduType === 'exchange',
       'edu-form-page edu-pagoda-page': form.eduType === 'pagoda'
     }"
   >
     <div class="screen-toolbar edu-form-toolbar">
-      <strong>新建{{ currentTypeLabel }}</strong>
-      <div class="ops edu-form-toolbar__ops">
-        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="cancelForm">返回</button>
-        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="openTemplates">选择资料模板</button>
-        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="saveTpl">存为模板</button>
-        <button
-          v-if="form.eduType === 'recipe'"
-          type="button"
-          class="hy-btn hy-btn--secondary hy-btn--sm"
-          @click="planDaysVisible = true"
-        >调整方案</button>
-        <button
-          v-if="form.eduType === 'recipe'"
-          type="button"
-          class="hy-btn hy-btn--primary hy-btn--sm"
-          @click="smartVisible = true"
-        >快捷生成</button>
-        <button
-          v-if="form.eduType === 'exchange'"
-          type="button"
-          class="hy-btn hy-btn--primary hy-btn--sm"
-          @click="openExchangeParams"
-        >快捷生成</button>
-        <button
-          type="button"
-          class="hy-btn hy-btn--ghost hy-btn--sm"
-          :class="{ 'is-on': recommendOpen }"
-          @click="toggleRecommend"
-        >智能推荐</button>
+      <div class="screen-toolbar__main">
+        <div class="screen-title">{{ formPageTitle }}</div>
       </div>
     </div>
 
-    <!-- 食谱推荐 -->
-    <div v-if="form.eduType === 'recipe'" class="screen-form-layout">
+    <!-- 营养宣教 -->
+    <div v-if="form.eduType === 'edu'" class="screen-form-layout">
+      <div class="screen-form-main thr-order__main">
+        <div class="edu-section-title">
+          <span>宣教内容</span>
+          <div class="edu-field__ops">
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="saveTpl">存为模板</button>
+            <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="openTemplates">引入模板</button>
+          </div>
+        </div>
+        <edu-content-rte ref="eduRte" v-model="form.content" />
+      </div>
+      <aside class="screen-score-panel thr-side-panel">
+        <div class="screen-score-panel__label">宣教汇总</div>
+        <div class="screen-score-panel__body">
+          <div class="thr-summary-row thr-summary-row--stack">
+            <em><span class="is-required">*</span>宣教名称</em>
+            <el-input v-model="form.title" maxlength="50" size="small" placeholder="请输入宣教名称" show-word-limit />
+          </div>
+          <div class="thr-summary-row thr-summary-row--stack">
+            <em>宣教描述</em>
+            <div class="edu-desc-box">
+              <el-input
+                v-model="form.description"
+                type="textarea"
+                :rows="4"
+                maxlength="50"
+                show-word-limit
+                placeholder="请输入宣教描述"
+                class="edu-desc-box__ta"
+              />
+            </div>
+          </div>
+          <div class="thr-summary-rows">
+            <div class="thr-summary-row"><em>开具人</em><span>{{ operatorName }}</span></div>
+            <div class="thr-summary-row">
+              <em>开具科室</em>
+              <el-select v-model="form.deptName" size="mini" style="width:140px">
+                <el-option v-for="d in deptOptions" :key="d" :label="d" :value="d" />
+              </el-select>
+            </div>
+          </div>
+        </div>
+        <div class="screen-form-actions">
+          <button type="button" class="hy-btn hy-btn--ghost" @click="cancelForm">返回</button>
+          <button type="button" class="hy-btn hy-btn--primary" :disabled="submitting" @click="submit">确认</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 运动指导 -->
+    <div v-else-if="form.eduType === 'exercise'" class="screen-form-layout">
       <div class="thr-order__chrome">
         <div class="thr-order__tools">
-          <el-input v-model="recipeKw" size="small" clearable placeholder="商品名称" style="width:200px" @keyup.enter.native="searchRecipeCatalog" />
+          <el-select
+            v-model="exerciseTypeId"
+            clearable
+            filterable
+            placeholder="运动类型"
+            size="small"
+            style="width:200px"
+          >
+            <el-option v-for="t in exerciseTypes" :key="t.id" :label="t.name" :value="t.id" />
+          </el-select>
+          <div class="thr-order__tools-right">
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="saveTpl">存为模板</button>
+            <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="openTemplates">引入模板</button>
+          </div>
+        </div>
+      </div>
+      <div class="screen-form-main thr-order__main">
+        <div class="thr-order__scroll">
+          <div class="thr-diet-workspace edu-ex-workspace">
+            <aside class="thr-diet-catalog edu-ex-catalog">
+              <div class="thr-diet-catalog__list">
+                <div v-if="!exerciseCatalog.length" class="thr-diet-catalog__empty">无匹配运动项目</div>
+                <div v-for="d in exerciseCatalog" :key="d.id" class="thr-diet-catalog__item">
+                  <span class="thr-diet-catalog__name" :title="d.name">
+                    {{ d.name }}
+                    <em class="edu-ex-met">MET {{ d.met }}</em>
+                  </span>
+                  <button type="button" class="hy-btn hy-btn--primary hy-btn--sm hy-btn--icon" @click="addExerciseItem(d)">+</button>
+                </div>
+              </div>
+            </aside>
+            <div class="thr-diet-main">
+              <div v-if="!exerciseItems.length" class="thr-order-empty"><p>从左侧选择运动项目加入方案</p></div>
+              <div v-else class="hy-table-wrap thr-diet-table-wrap">
+                <table class="hy-table edu-ex-table">
+                  <thead>
+                    <tr>
+                      <th class="edu-ex-col-name">运动项目</th>
+                      <th class="edu-ex-col-met is-num">MET</th>
+                      <th class="edu-ex-col-freq">频次</th>
+                      <th class="edu-ex-col-count">次数</th>
+                      <th class="edu-ex-col-dur">min/次</th>
+                      <th class="edu-ex-col-kcal is-num">消耗</th>
+                      <th class="edu-ex-col-ops">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(it, idx) in exerciseItems" :key="it.exerciseId + '-' + idx">
+                      <td class="edu-ex-td-name" :title="it.name">{{ it.name }}</td>
+                      <td class="is-num edu-ex-td-met">{{ it.met }}</td>
+                      <td class="edu-ex-td-freq">
+                        <el-select v-model="it.freqPeriod" size="mini" @change="recomputeExerciseRow(idx)">
+                          <el-option v-for="f in exFreqOpts" :key="f.value" :label="f.label" :value="f.value" />
+                        </el-select>
+                      </td>
+                      <td class="edu-ex-td-count">
+                        <el-input
+                          v-model.number="it.freqCount"
+                          type="number"
+                          size="mini"
+                          class="edu-ex-num-input"
+                          @change="recomputeExerciseRow(idx)"
+                        >
+                          <span slot="suffix" class="edu-ex-input-suffix">次</span>
+                        </el-input>
+                      </td>
+                      <td class="edu-ex-td-dur">
+                        <el-input
+                          v-model.number="it.durationMin"
+                          type="number"
+                          size="mini"
+                          class="edu-ex-num-input"
+                          @change="recomputeExerciseRow(idx)"
+                        >
+                          <span slot="suffix" class="edu-ex-input-suffix">min</span>
+                        </el-input>
+                      </td>
+                      <td class="is-num edu-ex-td-kcal">{{ it.kcal }}</td>
+                      <td class="edu-ex-td-ops">
+                        <button type="button" class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm edu-ex-remove" @click="removeExerciseItem(idx)">移除</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="screen-score-panel thr-side-panel">
+        <div class="screen-score-panel__label">运动汇总</div>
+        <div class="screen-score-panel__body">
+          <div class="thr-summary-row thr-summary-row--stack">
+            <em><span class="is-required">*</span>方案名称</em>
+            <el-input v-model="form.title" maxlength="50" size="small" placeholder="请输入方案名称" show-word-limit />
+          </div>
+          <div class="thr-summary-row thr-summary-row--stack">
+            <em>体重</em>
+            <el-input-number v-model="exerciseWeightKg" :min="1" :step="0.1" size="small" @change="recomputeAllExercise" />
+            <span style="margin-left:4px">kg</span>
+          </div>
+          <div class="thr-summary-rows">
+            <div class="thr-summary-row"><em>运动项目数</em><span>{{ exerciseItems.length }} 项</span></div>
+            <div class="thr-summary-row">
+              <em>运动消耗总量</em>
+              <span class="edu-ex-total-kcal"><b>{{ exerciseTotalKcalDisplay }}</b> kcal</span>
+            </div>
+            <div class="thr-summary-row"><em>开具人</em><span>{{ operatorName }}</span></div>
+            <div class="thr-summary-row">
+              <em>开具科室</em>
+              <el-select v-model="form.deptName" size="mini" style="width:140px">
+                <el-option v-for="d in deptOptions" :key="d" :label="d" :value="d" />
+              </el-select>
+            </div>
+          </div>
+        </div>
+        <div class="screen-form-actions">
+          <button type="button" class="hy-btn hy-btn--ghost" @click="cancelForm">返回</button>
+          <button type="button" class="hy-btn hy-btn--primary" :disabled="submitting" @click="submit">确认</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 食谱推荐 -->
+    <div v-else-if="form.eduType === 'recipe'" class="screen-form-layout">
+      <div class="thr-order__chrome">
+        <div class="thr-order__tools">
+          <el-input v-model="recipeKw" size="small" clearable placeholder="商品名称" class="thr-search" style="width:200px" @keyup.enter.native="searchRecipeCatalog" />
           <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="searchRecipeCatalog">搜索</button>
+          <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="recipeFilterMore = !recipeFilterMore">
+            {{ recipeFilterMore ? '收起筛选' : '高级搜索' }}
+          </button>
+          <div class="thr-order__tools-right">
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="planDaysVisible = true">调整方案</button>
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="saveTpl">存为模板</button>
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="openTemplates">引入模板</button>
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="printRecipeDraft">打印</button>
+            <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="smartDialogVisible = true">快捷生成</button>
+          </div>
+        </div>
+        <div v-if="recipeFilterMore" class="thr-diet-filters thr-diet-filters--top">
+          <div v-for="f in dietAdvFilterDefs" :key="f.key" class="thr-diet-filter__item">
+            <el-select
+              v-model="recipeAdv[f.key]"
+              size="mini"
+              clearable
+              class="thr-diet-filter__select"
+              :placeholder="'请选择' + f.label"
+              @change="onRecipeAdvChange"
+            >
+              <el-option v-for="opt in f.options" :key="f.key + '-' + opt" :label="opt" :value="opt" />
+            </el-select>
+          </div>
         </div>
       </div>
       <div class="screen-form-main thr-order__main">
@@ -60,8 +236,8 @@
                 <button type="button" :class="{ 'is-active': recipeCatalogTab === '食品' }" @click="setRecipeCatalogTab('食品')">食品</button>
               </div>
               <div class="thr-diet-catalog__list">
-                <div v-if="!recipeCatalog.length" class="thr-diet-catalog__empty">无匹配商品</div>
-                <div v-for="d in recipeCatalog" :key="d.id" class="thr-diet-catalog__item">
+                <div v-if="!displayRecipeCatalog.length" class="thr-diet-catalog__empty">无匹配商品</div>
+                <div v-for="d in displayRecipeCatalog" :key="d.id" class="thr-diet-catalog__item">
                   <span class="thr-diet-catalog__name" :title="d.name">{{ d.name }}</span>
                   <button type="button" class="hy-btn hy-btn--primary hy-btn--sm hy-btn--icon" @click="addRecipeItem(d)">+</button>
                 </div>
@@ -76,12 +252,12 @@
                     type="button"
                     :class="{ 'is-active': recipeActiveDay === i }"
                     @click="recipeActiveDay = i"
-                  >{{ day.dateLabel }}</button>
+                  >第{{ day.day || (i + 1) }}日</button>
                 </div>
               </div>
-              <div v-if="!activeRecipeItems.length" class="thr-order-empty"><p>暂无菜品，请从左侧添加或快捷生成</p></div>
+              <div v-if="!activeRecipeItems.length" class="thr-order-empty"><p>从左侧选择菜品/食品加入当日方案</p></div>
               <div v-else class="hy-table-wrap thr-diet-table-wrap">
-                <table class="hy-table">
+                <table class="hy-table edu-recipe-table hy-table--sticky-ops">
                   <thead>
                     <tr>
                       <th class="thr-diet-col-meal">餐次</th>
@@ -89,30 +265,77 @@
                       <th class="thr-diet-col-name">品名</th>
                       <th class="thr-diet-col-qty">数量</th>
                       <th class="thr-diet-col-unit">规格</th>
-                      <th class="thr-diet-col-num">热量</th>
+                      <th class="thr-diet-col-ing">食材说明</th>
+                      <th class="thr-diet-col-num">热量(kcal)</th>
+                      <th class="thr-diet-col-num">蛋白质(g)</th>
+                      <th class="thr-diet-col-num">脂肪(g)</th>
+                      <th class="thr-diet-col-num">碳水(g)</th>
                       <th class="thr-diet-col-ops">操作</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="(line, idx) in activeRecipeItems" :key="line._key || idx">
                       <td class="thr-diet-td-meal">
-                        <el-select v-model="line.meal" size="mini" style="width:88px">
+                        <el-select v-model="line.meal" size="mini" class="edu-recipe-meal-select">
                           <el-option v-for="m in recipeMeals" :key="m" :label="m" :value="m" />
                         </el-select>
                       </td>
-                      <td><span class="hy-tag">{{ line.kind || recipeCatalogTab }}</span></td>
-                      <td class="thr-diet-td-name">{{ line.productName }}</td>
-                      <td class="thr-diet-td-qty">
-                        <el-input-number v-model="line.qty" :min="0.5" :step="0.5" size="mini" controls-position="right" class="thr-qty-input" />
+                      <td class="thr-diet-td-kind">
+                        <span
+                          class="hy-tag edu-recipe-kind-tag"
+                          :title="line.kind || recipeCatalogTab"
+                        >{{ line.kind || recipeCatalogTab }}</span>
                       </td>
-                      <td>{{ line.unit || '份' }}</td>
+                      <td class="thr-diet-td-name">
+                        <div class="thr-diet-namecell edu-recipe-namecell">
+                          <overflow-tooltip
+                            :text="recipeDishName(line)"
+                            text-class="thr-diet-namecell__text"
+                          />
+                        </div>
+                      </td>
+                      <td class="thr-diet-td-qty">
+                        <el-input-number
+                          v-model="line.qty"
+                          :min="0.5"
+                          :step="0.5"
+                          size="mini"
+                          controls-position="right"
+                          class="thr-qty-input edu-recipe-qty-input"
+                        />
+                      </td>
+                      <td class="tx-muted edu-recipe-unit-td" :title="line.unit || line.amount || '份'">{{ line.unit || line.amount || '份' }}</td>
+                      <td class="thr-diet-ing" :title="recipeFoodDesc(line)">{{ recipeFoodDesc(line) }}</td>
                       <td class="thr-diet-num">{{ recipeLineEnergy(line) }}</td>
-                      <td>
-                        <button type="button" class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm" @click="removeRecipeItem(idx)">删除</button>
+                      <td class="thr-diet-num">{{ recipeLineMacro(line, 'protein') }}</td>
+                      <td class="thr-diet-num">{{ recipeLineMacro(line, 'fat') }}</td>
+                      <td class="thr-diet-num">{{ recipeLineMacro(line, 'carb') }}</td>
+                      <td class="thr-diet-td-ops">
+                        <div class="action-cell">
+                          <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="dupRecipeItem(idx)">添加</button>
+                          <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="swapRecipeItem(idx)">快捷换菜</button>
+                          <button type="button" class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm" @click="removeRecipeItem(idx)">删除</button>
+                        </div>
                       </td>
                     </tr>
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="thr-nutri-block">
+          <div class="thr-nutri-block__head">
+            <div class="thr-energy__title">营养素对照<span class="thr-nutri-block__hint">（当日摄入/营养设定）</span></div>
+            <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="openRecipeAnalysis">营养素分析</button>
+          </div>
+          <div class="thr-nutri-cards">
+            <div v-for="row in recipeNutriCards" :key="row.label" class="thr-nutri-card">
+              <div class="thr-nutri-card__name">{{ row.label }}</div>
+              <div class="thr-nutri-card__vals">
+                <b>{{ row.current }}</b>
+                <em>/ {{ row.target }}</em>
+                <i>{{ row.unit }}</i>
               </div>
             </div>
           </div>
@@ -128,8 +351,7 @@
           <div class="thr-summary-rows">
             <div class="thr-summary-row"><em>菜品总数</em><span>{{ recipeItemTotal }} 种</span></div>
             <div class="thr-summary-row"><em>方案天数</em><span>{{ recipePlan.length }} 天</span></div>
-            <div class="thr-summary-row"><em>合计热量</em><span>{{ recipeNutri.energy }} kcal</span></div>
-            <div class="thr-summary-row"><em>蛋白 / 脂肪 / 碳水</em><span>{{ recipeNutri.protein }} / {{ recipeNutri.fat }} / {{ recipeNutri.carb }} g</span></div>
+            <div class="thr-summary-row"><em>开具人</em><span>{{ operatorName }}</span></div>
             <div class="thr-summary-row"><em>开具科室</em>
               <el-select v-model="form.deptName" size="mini" style="width:140px">
                 <el-option v-for="d in deptOptions" :key="d" :label="d" :value="d" />
@@ -147,7 +369,14 @@
     <!-- 食物交换份 -->
     <div v-else-if="form.eduType === 'exchange'" class="screen-form-layout">
       <div class="screen-form-main thr-order__main">
-        <div class="edu-section-title"><span>食谱清单</span></div>
+        <div class="edu-section-title">
+          <span>食谱清单</span>
+          <div class="edu-field__ops">
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="saveTpl">存为模板</button>
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="openTemplates">引入模板</button>
+            <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="openExchangeParams">快捷生成</button>
+          </div>
+        </div>
         <div v-if="!hasExchPlan" class="edu-exch-meal-hint">请先「快捷生成」食谱清单</div>
         <div v-else class="edu-exch-plan">
           <div class="edu-exch-plan__block">
@@ -215,6 +444,7 @@
             <div class="thr-summary-row"><em>蛋白质</em><span>{{ hasExchPlan && exchPortions ? exchPortions.totals.protein + ' g' : '-' }}</span></div>
             <div class="thr-summary-row"><em>脂肪</em><span>{{ hasExchPlan && exchPortions ? exchPortions.totals.fat + ' g' : '-' }}</span></div>
             <div class="thr-summary-row"><em>碳水化合物</em><span>{{ hasExchPlan && exchPortions ? exchPortions.totals.carb + ' g' : '-' }}</span></div>
+            <div class="thr-summary-row"><em>开具人</em><span>{{ operatorName }}</span></div>
             <div class="thr-summary-row"><em>开具科室</em>
               <el-select v-model="form.deptName" size="mini" style="width:140px">
                 <el-option v-for="d in deptOptions" :key="d" :label="d" :value="d" />
@@ -232,47 +462,19 @@
     <!-- 膳食宝塔 -->
     <div v-else-if="form.eduType === 'pagoda'" class="screen-form-layout">
       <div class="screen-form-main thr-order__main">
-        <div class="edu-section-title"><span>宝塔层设置</span></div>
+        <div class="edu-section-title">
+          <span>膳食宝塔</span>
+          <div class="edu-field__ops">
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="saveTpl">存为模板</button>
+            <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="openTemplates">引入模板</button>
+          </div>
+        </div>
         <div class="edu-pagoda-main">
-          <div class="edu-pagoda-visual">
-            <div v-for="(l, i) in pagoda.layers" :key="i" class="edu-pagoda-visual__row">
-              {{ l.name }} · {{ l.defValue }}{{ l.unit }}
-            </div>
-          </div>
-          <div class="hy-table-wrap edu-pagoda-table-wrap">
-            <table class="hy-table edu-pagoda-table">
-              <thead>
-                <tr>
-                  <th class="edu-pagoda-col-name">层级</th>
-                  <th class="edu-pagoda-col-detail">明细</th>
-                  <th class="edu-pagoda-col-def">默认值</th>
-                  <th class="edu-pagoda-col-range">建议范围</th>
-                  <th class="edu-pagoda-col-energy">能量系数</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(l, idx) in pagoda.layers" :key="idx">
-                  <td class="edu-pagoda-td-name">{{ l.name }}</td>
-                  <td><el-input v-model="l.detail" size="mini" /></td>
-                  <td>
-                    <el-input-number v-model="l.defValue" size="mini" :controls="false" style="width:70px" />
-                    <span class="edu-pagoda-range__sep">{{ l.unit }}</span>
-                  </td>
-                  <td>
-                    <div class="edu-pagoda-range">
-                      <el-input-number v-model="l.rangeMin" size="mini" :controls="false" style="width:64px" />
-                      <span class="edu-pagoda-range__sep">~</span>
-                      <el-input-number v-model="l.rangeMax" size="mini" :controls="false" style="width:64px" />
-                    </div>
-                  </td>
-                  <td>
-                    <el-input-number v-model="l.energyPer" :step="0.1" size="mini" :controls="false" style="width:70px" />
-                    <span class="edu-pagoda-range__sep">kcal</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <edu-pagoda-workspace
+            :levels="pagodaLevels"
+            :active-level.sync="pagodaActiveLevel"
+            @change="onPagodaLevelsChange"
+          />
         </div>
       </div>
       <aside class="screen-score-panel thr-side-panel">
@@ -280,17 +482,19 @@
         <div class="screen-score-panel__body">
           <div class="thr-summary-row thr-summary-row--stack">
             <em><span class="is-required">*</span>方案名称</em>
-            <el-input v-model="form.title" maxlength="50" size="small" placeholder="请输入方案名称" />
+            <el-input v-model="form.title" maxlength="50" size="small" placeholder="请输入方案名称" show-word-limit />
           </div>
           <div class="thr-summary-row thr-summary-row--stack">
             <em>宝塔方案</em>
-            <el-select v-model="pagodaId" size="small" style="width:100%" @change="onPagodaPresetChange">
+            <el-select v-model="pagodaId" filterable size="small" style="width:100%" placeholder="搜索并选择宝塔方案" @change="applyPagodaPreset">
               <el-option v-for="p in pagodaPresets" :key="p.id" :label="p.name" :value="p.id" />
             </el-select>
           </div>
           <div class="thr-summary-rows">
             <div class="thr-summary-row"><em>适用人群</em><span>{{ pagodaCrowdLabel }}</span></div>
-            <div class="thr-summary-row"><em>层级数</em><span>{{ (pagoda.layers || []).length }} 层</span></div>
+            <div class="thr-summary-row"><em>层级数</em><span>{{ pagodaLevels.length }} 层</span></div>
+            <div class="thr-summary-row"><em>食物类型</em><span>{{ pagodaItemCount }} 项</span></div>
+            <div class="thr-summary-row"><em>开具人</em><span>{{ operatorName }}</span></div>
             <div class="thr-summary-row"><em>开具科室</em>
               <el-select v-model="form.deptName" size="mini" style="width:140px">
                 <el-option v-for="d in deptOptions" :key="d" :label="d" :value="d" />
@@ -305,23 +509,33 @@
       </aside>
     </div>
 
-    <aside v-if="recommendOpen" class="thr-recommend-float is-open">
+    <div class="thr-recommend-float" :class="{ 'is-open': recommendOpen }">
+      <button type="button" class="thr-recommend-float__tab" @click="toggleRecommend">智能推荐</button>
       <div class="thr-recommend-float__panel">
         <div class="thr-recommend-float__head">
           <strong>智能推荐</strong>
-          <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="recommendOpen = false">收起</button>
+          <button type="button" class="hy-modal__close" aria-label="关闭" @click="recommendOpen = false">×</button>
         </div>
-        <el-input v-model="recommendKeyword" size="small" clearable placeholder="搜索推荐模板" @keyup.enter.native="loadRecommend" />
-        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" style="margin-top:8px" @click="loadRecommend">查询</button>
+        <el-input
+          v-model="recommendKeyword"
+          size="small"
+          clearable
+          placeholder="搜索推荐模板"
+          class="thr-recommend__search"
+          @keyup.enter.native="loadRecommend"
+        />
         <div v-loading="recommendLoading" class="edu-rec-list">
-          <button v-for="t in recommendList" :key="t.id" type="button" class="edu-recommend__item" @click="applyRecommend(t)">
-            <div class="tpl-title">{{ t.name }} <em>{{ t.category }}</em></div>
-            <div class="tpl-desc">{{ t.description }}</div>
-          </button>
-          <div v-if="!recommendLoading && !recommendList.length" class="diag-list-empty">暂无推荐</div>
+          <div v-if="!recommendLoading && !recommendList.length" class="thr-tpl-side-empty">暂无匹配推荐</div>
+          <div v-for="t in recommendList" :key="t.id" class="thr-rec-card">
+            <div class="edu-rec-card__top"><strong>{{ t.name }}</strong></div>
+            <p>{{ t.reason || t.description || t.desc || t.category || '-' }}</p>
+            <div class="thr-rec-card__ops">
+              <button type="button" class="hy-btn hy-btn--primary hy-btn--sm" @click="applyRecommend(t)">应用</button>
+            </div>
+          </div>
         </div>
       </div>
-    </aside>
+    </div>
 
     <el-dialog title="调整方案" :visible.sync="planDaysVisible" width="400px" append-to-body>
       <el-form label-position="top" size="small">
@@ -336,96 +550,149 @@
       </span>
     </el-dialog>
 
-    <el-dialog title="快捷生成食谱" :visible.sync="smartVisible" width="640px" append-to-body custom-class="edu-smart-dialog">
-      <div class="edu-smart-filters edu-smart-filters--modal">
-        <el-form-item label="天数"><el-input-number v-model="smart.days" :min="1" :max="7" size="small" /></el-form-item>
-        <el-form-item label="人群"><el-input v-model="smart.crowd" size="small" /></el-form-item>
-        <el-form-item label="忌口"><el-input v-model="smart.avoid" size="small" placeholder="如：鱼" /></el-form-item>
-        <el-form-item label="口味"><el-input v-model="smart.taste" size="small" /></el-form-item>
-      </div>
-      <span slot="footer" class="dialog-footer">
-        <button type="button" class="hy-btn hy-btn--ghost" @click="smartVisible = false">取消</button>
-        <button type="button" class="hy-btn hy-btn--primary" @click="applySmartRecipe">生成</button>
-      </span>
-    </el-dialog>
+    <edu-smart-recipe-dialog
+      v-model="smartDialogVisible"
+      :smart="smart"
+      @generate="onSmartRecipeGenerate"
+    />
 
-    <el-dialog title="快捷生成 · 食物交换份" :visible.sync="exchParamsVisible" width="720px" append-to-body>
-      <div class="edu-cond-grid">
-        <el-form-item label="目标热量 (kcal)">
-          <el-input-number v-model="exchKcalDraft" :min="800" :max="4000" :step="50" size="small" />
-        </el-form-item>
-        <el-form-item label="蛋白供能比 (%)">
-          <el-input-number v-model="exchPDraft" :min="0" :max="100" :step="1" size="small" />
-        </el-form-item>
-        <el-form-item label="脂肪供能比 (%)">
-          <el-input-number v-model="exchFDraft" :min="0" :max="100" :step="1" size="small" />
-        </el-form-item>
-        <el-form-item label="碳水供能比 (%)">
-          <el-input-number v-model="exchCDraft" :min="0" :max="100" :step="1" size="small" />
-        </el-form-item>
+    <el-dialog
+      title="快捷生成"
+      :visible.sync="exchParamsVisible"
+      width="760px"
+      append-to-body
+      custom-class="edu-exch-params-dialog hy-scroll-dialog"
+      top="8vh"
+    >
+      <div class="edu-cond-grid edu-exch-params-grid">
+        <div class="hy-field">
+          <span class="hy-field__label">目标热量 (kcal)</span>
+          <el-input-number
+            v-model="exchKcalDraft"
+            :min="800"
+            :max="4000"
+            :step="50"
+            size="small"
+            controls-position="right"
+            class="edu-exch-param-counter"
+          />
+        </div>
+        <div class="hy-field">
+          <span class="hy-field__label">蛋白质供能比 (%)</span>
+          <el-input-number
+            v-model="exchPDraft"
+            :min="0"
+            :max="100"
+            :step="1"
+            size="small"
+            controls-position="right"
+            class="edu-exch-param-counter"
+          />
+        </div>
+        <div class="hy-field">
+          <span class="hy-field__label">脂肪供能比 (%)</span>
+          <el-input-number
+            v-model="exchFDraft"
+            :min="0"
+            :max="100"
+            :step="1"
+            size="small"
+            controls-position="right"
+            class="edu-exch-param-counter"
+          />
+        </div>
+        <div class="hy-field">
+          <span class="hy-field__label">碳水供能比 (%)</span>
+          <el-input-number
+            v-model="exchCDraft"
+            :min="0"
+            :max="100"
+            :step="1"
+            size="small"
+            controls-position="right"
+            class="edu-exch-param-counter"
+          />
+        </div>
       </div>
-      <div v-if="exchPortionsDraft" class="edu-exch-params__foot">
-        建议总份数 <b>{{ exchPortionsDraft.totalServings }}</b>，
-        合计能量 <b>{{ exchPortionsDraft.totals.energy }}</b> kcal
-        （实际供能比 P{{ exchPortionsDraft.actualRatios.protein }}% / F{{ exchPortionsDraft.actualRatios.fat }}% / C{{ exchPortionsDraft.actualRatios.carb }}%）
+      <div class="edu-exch-params__actions">
+        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="importExchFromNutritionSetting">
+          从营养设定带入
+        </button>
+        <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="onRecalcExchDraftClick">
+          计算每日建议份数
+        </button>
       </div>
-      <div v-if="exchPortionsDraft" class="hy-table-wrap" style="max-height:280px;overflow:auto;margin-top:8px">
-        <table class="hy-table">
-          <thead>
-            <tr><th>类型</th><th class="is-num">份数</th><th class="is-num">能量</th><th class="is-num">蛋白</th><th class="is-num">脂肪</th><th class="is-num">碳水</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="(r, idx) in exchPortionsDraft.rows" :key="r.key">
-              <td>{{ r.name }}</td>
-              <td class="is-num">
-                <el-input-number
-                  v-model="r.servings"
-                  :min="0"
-                  size="mini"
-                  :controls="false"
-                  style="width:64px"
-                  @change="(v) => onExchServChange(idx, v)"
-                />
-              </td>
-              <td class="is-num">{{ r.energy }}</td>
-              <td class="is-num">{{ r.protein }}</td>
-              <td class="is-num">{{ r.fat }}</td>
-              <td class="is-num">{{ r.carb }}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div
+        v-if="exchPortionsDraft && exchPortionsDraft.rows && exchPortionsDraft.rows.length"
+        :key="'exch-draft-' + exchPortionsRev"
+        class="edu-exch-params__result"
+      >
+        <div class="edu-section-title"><span>类型份数</span></div>
+        <div class="edu-exch-params__foot">
+          <div>
+            合计 <b>{{ exchPortionsDraft.totals.energy }}</b> kcal
+            · 蛋白 <b>{{ exchPortionsDraft.totals.protein }}</b> g
+            · 脂肪 <b>{{ exchPortionsDraft.totals.fat }}</b> g
+            · 碳水 <b>{{ exchPortionsDraft.totals.carb }}</b> g
+          </div>
+          <div class="edu-exch-params__ratio">
+            目标供能比 {{ exchDraftTargetRatio }}
+            · 实际 {{ exchDraftActualRatio }}
+          </div>
+        </div>
+        <div class="hy-table-wrap edu-exch-params-table">
+          <table class="hy-table">
+            <thead>
+              <tr>
+                <th>食物类型</th>
+                <th class="is-num edu-exch-col-serv">份数</th>
+                <th class="is-num">能量</th>
+                <th class="is-num">蛋白</th>
+                <th class="is-num">脂肪</th>
+                <th class="is-num">碳水</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(r, idx) in exchPortionsDraft.rows" :key="r.key + '-' + exchPortionsRev">
+                <td>{{ r.name }}</td>
+                <td class="is-num">
+                  <el-input-number
+                    v-model="r.servings"
+                    :min="0"
+                    :step="1"
+                    size="mini"
+                    controls-position="right"
+                    class="edu-exch-portion-input"
+                    @change="(v) => onExchServChange(idx, v)"
+                  />
+                </td>
+                <td class="is-num">{{ r.energy }}</td>
+                <td class="is-num">{{ r.protein }}</td>
+                <td class="is-num">{{ r.fat }}</td>
+                <td class="is-num">{{ r.carb }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
       <span slot="footer" class="dialog-footer">
         <button type="button" class="hy-btn hy-btn--ghost" @click="exchParamsVisible = false">取消</button>
-        <button type="button" class="hy-btn hy-btn--secondary" @click="recalcExchDraft">重新计算</button>
-        <button type="button" class="hy-btn hy-btn--primary" @click="confirmExchangeParams">生成清单</button>
+        <button type="button" class="hy-btn hy-btn--primary" @click="confirmExchangeParams">确定</button>
       </span>
     </el-dialog>
 
-    <el-dialog title="宣教资料模板" :visible.sync="tplVisible" width="720px" append-to-body>
-      <div class="tpl-toolbar">
-        <el-input v-model="tplKeyword" clearable placeholder="搜索名称 / 分类" size="small" style="width:240px" @keyup.enter.native="loadTemplates" />
-        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="loadTemplates">查询</button>
-      </div>
-      <div v-loading="tplLoading" class="tpl-list">
-        <div v-for="t in mergedTemplates" :key="t.id" class="tpl-item">
-          <div class="tpl-title">{{ t.name }} <em>{{ t.scope === 'personal' ? '个人' : '公共' }} · {{ t.category || '-' }}</em></div>
-          <div class="tpl-desc">{{ t.description || t.content }}</div>
-          <div class="tpl-ops">
-            <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="applyTpl(t, true)">追加引入</button>
-            <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="applyTpl(t, false)">覆盖引入</button>
-          </div>
-        </div>
-        <div v-if="!tplLoading && !mergedTemplates.length" class="diag-list-empty">暂无模板</div>
-      </div>
-    </el-dialog>
+    <clinical-insert-dialog
+      :visible.sync="snippetVisible"
+      :encounter-id="encounterId"
+      @insert="applySnippets"
+    />
   </div>
 
-  <!-- 列表 / 详情 / 运动指导等 -->
-  <div v-else class="diag-split">
-    <div class="diag-split__list">
-      <div class="diag-split__list-hd">
-        <span class="diag-split__list-title">宣教记录</span>
+  <!-- 列表 / 详情 -->
+  <div v-else class="edu-split">
+    <div class="edu-split__list">
+      <div class="edu-split__list-hd">
+        <span class="edu-split__list-title">宣教记录</span>
         <el-dropdown trigger="click" @command="startNew">
           <button type="button" class="hy-btn hy-btn--primary hy-btn--sm">
             新增 <span style="opacity:.75">▾</span>
@@ -435,60 +702,105 @@
           </el-dropdown-menu>
         </el-dropdown>
       </div>
-      <div v-loading="loading" class="diag-list-body">
-        <div v-if="!list.length" class="diag-list-empty">暂无宣教记录</div>
+      <div v-loading="loading" class="edu-list-body">
+        <div v-if="!list.length" class="edu-list-empty">暂无宣教记录</div>
         <button
           v-for="row in list"
           :key="row.id"
           type="button"
-          class="diag-list-item"
+          class="edu-list-item"
           :class="{ 'is-active': selectedId === row.id }"
           @click="openDetail(row)"
         >
-          <div class="diag-list-item__top">
-            <span class="diag-list-item__name">{{ row.title }}</span>
-            <span class="diag-list-status is-done">{{ row.typeLabel || '宣教' }}</span>
+          <div class="edu-list-item__top">
+            <div class="edu-list-item__name" :title="row.title">{{ row.title }}</div>
+            <span
+              class="edu-list-item__type"
+              :class="'edu-list-item__type--' + (row.eduType || 'edu')"
+            >{{ typeShort(row.eduType) }}</span>
           </div>
-          <div class="diag-list-item__meta">
-            <span>{{ row.operatorName || '-' }}</span>
-            <span>{{ row.deptName || '-' }}</span>
+          <div class="edu-list-item__meta">
+            <span>{{ row.eduTime || '-' }}</span>
           </div>
-          <div class="diag-list-item__time">{{ row.eduTime }}</div>
         </button>
       </div>
     </div>
 
-    <div class="diag-split__main">
-      <div v-if="mode === 'empty'" class="diag-split__empty">
-        <p>请选择左侧记录，或新增营养宣教</p>
-        <el-dropdown trigger="click" @command="startNew">
-          <button type="button" class="hy-btn hy-btn--primary">
-            新增 <span style="opacity:.75">▾</span>
-          </button>
-          <el-dropdown-menu slot="dropdown">
-            <el-dropdown-item v-for="t in eduTypes" :key="t.type" :command="t.type">{{ t.label }}</el-dropdown-item>
-          </el-dropdown-menu>
-        </el-dropdown>
+    <div class="edu-split__main">
+      <div v-if="mode === 'empty'" class="edu-split__empty">
+        <p>暂无选中记录</p>
+        <button type="button" class="hy-btn hy-btn--primary" @click="startNew('edu')">新增营养宣教</button>
       </div>
 
       <template v-else-if="mode === 'detail' && current">
-        <div class="diag-panel-hd">
-          <strong>宣教详情</strong>
-          <div class="diag-panel-hd__ops">
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="mode = 'empty'; selectedId = null">返回</button>
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="onPrint">打印</button>
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--danger hy-btn--sm" @click="onVoid">作废</button>
+        <div class="edu-panel-page">
+          <div class="edu-panel-hd">
+            <div>
+              <div class="screen-title">{{ current.title || '营养宣教详情' }}</div>
+              <div class="screen-hint">
+                {{ current.eduTime || '-' }} · {{ current.operatorName || '-' }} · {{ current.deptName || '-' }}
+              </div>
+            </div>
+            <div class="ops edu-panel-hd__ops">
+              <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="mode = 'empty'; selectedId = null">返回</button>
+              <button type="button" class="hy-btn hy-btn--secondary hy-btn--sm" @click="onPrint">打印</button>
+              <button type="button" class="hy-btn hy-btn--link hy-btn--danger hy-btn--sm" @click="onVoid">作废</button>
+            </div>
           </div>
-        </div>
-        <div class="diag-panel-body">
-          <div class="diag-field"><em>类型</em><span>{{ current.typeLabel }}</span></div>
-          <div class="diag-field"><em>标题</em><span>{{ current.title }}</span></div>
-          <div class="diag-field"><em>科室</em><span>{{ current.deptName || '-' }}</span></div>
-          <div class="diag-field"><em>宣教人</em><span>{{ current.operatorName || '-' }}</span></div>
-          <div class="diag-field"><em>时间</em><span>{{ current.eduTime }}</span></div>
+          <div class="edu-panel-body">
+          <!-- 营养宣教详情 -->
+          <template v-if="detailStruct.kind === 'edu' || current.eduType === 'edu'">
+            <div class="edu-detail-meta">
+              <div>
+                <span class="edu-detail-meta__label">宣教描述</span>
+                {{ current.description || '-' }}
+              </div>
+            </div>
+            <div class="edu-section-title"><span>宣教内容</span></div>
+            <div class="edu-content-view" v-html="detailEduHtml" />
+          </template>
+
+          <!-- 运动指导详情 -->
+          <template v-else-if="detailStruct.kind === 'exercise' || current.eduType === 'exercise'">
+            <div class="edu-detail-meta">
+              <div>
+                <span class="edu-detail-meta__label">体重</span>
+                {{ detailStruct.weightKg != null ? detailStruct.weightKg : '-' }} kg
+              </div>
+              <div>
+                <span class="edu-detail-meta__label">运动消耗总量</span>
+                <b>{{ detailExerciseTotal }}</b> kcal
+              </div>
+            </div>
+            <div v-if="!detailExerciseItems.length" class="basis-text">{{ detailStruct.text || current.content || '-' }}</div>
+            <div v-else class="hy-table-wrap">
+              <table class="hy-table edu-ex-table">
+                <thead>
+                  <tr>
+                    <th>运动项目</th>
+                    <th class="is-num">MET</th>
+                    <th>频次</th>
+                    <th class="is-num">次数</th>
+                    <th class="is-num">min/次</th>
+                    <th class="is-num">单次消耗</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(it, idx) in detailExerciseItems" :key="idx">
+                    <td>{{ it.name }}</td>
+                    <td class="is-num">{{ it.met }}</td>
+                    <td>{{ freqPeriodLabel(it.freqPeriod) }}</td>
+                    <td class="is-num">{{ it.freqCount || '-' }}</td>
+                    <td class="is-num">{{ it.durationMin != null ? it.durationMin : it.duration }}</td>
+                    <td class="is-num">{{ it.kcal }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </template>
 
           <!-- 食谱详情 -->
-          <template v-if="detailStruct.kind === 'recipe'">
+          <template v-else-if="detailStruct.kind === 'recipe'">
             <div class="edu-detail-meta">
               <div><span class="edu-detail-meta__label">能量</span><b>{{ detailRecipeNutri.energy }}</b> kcal</div>
               <div><span class="edu-detail-meta__label">蛋白质</span><b>{{ detailRecipeNutri.protein }}</b> g</div>
@@ -504,25 +816,32 @@
                     type="button"
                     :class="{ 'is-active': detailRecipeDay === i }"
                     @click="detailRecipeDay = i"
-                  >{{ day.dateLabel || ('第' + day.day + '天') }}</button>
+                  >第{{ day.day || (i + 1) }}日</button>
                 </div>
               </div>
-              <div v-if="!detailRecipeDayItems.length" class="thr-order-empty"><p>该日暂无菜品</p></div>
-              <div v-else class="hy-table-wrap">
-                <table class="hy-table">
+              <div v-if="!detailRecipeDayItems.length" class="thr-order-empty"><p>暂无食谱明细</p></div>
+              <div v-else class="hy-table-wrap thr-diet-table-wrap">
+                <table class="hy-table edu-recipe-table">
                   <thead>
                     <tr>
-                      <th>餐次</th><th>分类</th><th>品名</th><th class="is-num">数量</th><th>规格</th><th class="is-num">热量</th>
+                      <th>餐次</th><th>分类</th><th>品名</th><th class="is-num">数量</th><th>规格</th>
+                      <th>食材说明</th><th class="is-num">热量(kcal)</th><th class="is-num">蛋白质(g)</th><th class="is-num">脂肪(g)</th><th class="is-num">碳水(g)</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="(line, idx) in detailRecipeDayItems" :key="idx">
                       <td>{{ line.meal || '-' }}</td>
                       <td>{{ line.kind || '-' }}</td>
-                      <td>{{ line.productName || line.dish || '-' }}</td>
+                      <td class="thr-diet-td-name">
+                        <overflow-tooltip :text="recipeDishName(line)" text-class="thr-diet-namecell__text" />
+                      </td>
                       <td class="is-num">{{ line.qty != null ? line.qty : 1 }}</td>
-                      <td>{{ line.unit || '份' }}</td>
+                      <td>{{ line.unit || line.amount || '份' }}</td>
+                      <td class="thr-diet-ing">{{ recipeFoodDesc(line) }}</td>
                       <td class="is-num">{{ recipeLineEnergy(line) }}</td>
+                      <td class="is-num">{{ recipeLineMacro(line, 'protein') }}</td>
+                      <td class="is-num">{{ recipeLineMacro(line, 'fat') }}</td>
+                      <td class="is-num">{{ recipeLineMacro(line, 'carb') }}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -602,34 +921,18 @@
           </template>
 
           <!-- 宝塔详情 -->
-          <template v-else-if="detailStruct.kind === 'pagoda' && detailStruct.pagoda">
-            <div class="edu-pagoda-main" style="overflow:visible;max-height:none">
+          <template v-else-if="detailStruct.kind === 'pagoda'">
+            <edu-pagoda-workspace
+              v-if="detailPagodaLevels.length"
+              :levels="detailPagodaLevels"
+              :active-level.sync="detailPagodaActiveLevel"
+              :readonly="true"
+            />
+            <div v-else-if="detailStruct.pagoda && detailStruct.pagoda.layers" class="edu-pagoda-main" style="overflow:visible;max-height:none">
               <div class="edu-pagoda-visual">
                 <div v-for="(l, i) in detailStruct.pagoda.layers" :key="i" class="edu-pagoda-visual__row">
                   {{ l.name }} · {{ l.defValue }}{{ l.unit }}
                 </div>
-              </div>
-              <div class="hy-table-wrap edu-pagoda-table-wrap">
-                <table class="hy-table edu-pagoda-table">
-                  <thead>
-                    <tr>
-                      <th class="edu-pagoda-col-name">层级</th>
-                      <th class="edu-pagoda-col-detail">明细</th>
-                      <th class="edu-pagoda-col-def">默认值</th>
-                      <th class="edu-pagoda-col-range">建议范围</th>
-                      <th class="edu-pagoda-col-energy">能量系数</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(l, idx) in detailStruct.pagoda.layers" :key="idx">
-                      <td class="edu-pagoda-td-name">{{ l.name }}</td>
-                      <td>{{ l.detail || '-' }}</td>
-                      <td>{{ l.defValue }}{{ l.unit }}</td>
-                      <td>{{ l.rangeMin }} ~ {{ l.rangeMax }}{{ l.unit }}</td>
-                      <td>{{ l.energyPer != null ? l.energyPer + ' kcal' : '-' }}</td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
             </div>
           </template>
@@ -639,123 +942,100 @@
             <em>内容</em>
             <div class="basis-text">{{ detailStruct.text || current.content || '-' }}</div>
           </div>
-        </div>
-      </template>
-
-      <template v-else-if="mode === 'form'">
-        <div class="diag-panel-hd">
-          <strong>新建{{ currentTypeLabel }}</strong>
-          <div class="diag-panel-hd__ops">
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="cancelForm">返回</button>
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="openTemplates">选择资料模板</button>
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="saveTpl">存为模板</button>
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="snippetVisible = true">插入诊疗数据</button>
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" :class="{ 'is-on': recommendOpen }" @click="toggleRecommend">智能推荐</button>
           </div>
-        </div>
-        <div class="edu-form-layout" :class="{ 'has-recommend': recommendOpen }">
-          <div class="diag-panel-body">
-            <el-form label-position="top" size="small">
-              <el-form-item label="宣教类型">
-                <el-select v-model="form.eduType" style="width:100%">
-                  <el-option v-for="t in eduTypes" :key="t.type" :label="t.label" :value="t.type" />
-                </el-select>
-              </el-form-item>
-              <el-form-item label="宣教时间">
-                <el-date-picker
-                  v-model="form.eduTime"
-                  type="datetime"
-                  value-format="yyyy-MM-dd HH:mm"
-                  format="yyyy-MM-dd HH:mm"
-                  style="width:100%"
-                />
-              </el-form-item>
-              <el-form-item required label="标题">
-                <el-input v-model="form.title" :placeholder="currentTypeLabel + '标题'" />
-              </el-form-item>
-              <el-form-item label="简介">
-                <el-input v-model="form.description" placeholder="可选" />
-              </el-form-item>
-              <el-form-item label="科室">
-                <el-input v-model="form.deptName" />
-              </el-form-item>
-              <el-form-item required label="宣教内容">
-                <el-input
-                  v-model="form.content"
-                  type="textarea"
-                  :rows="12"
-                  :placeholder="contentPlaceholder"
-                />
-              </el-form-item>
-            </el-form>
-            <div class="form-footer">
-              <button type="button" class="hy-btn hy-btn--ghost" @click="cancelForm">取消</button>
-              <button type="button" class="hy-btn hy-btn--primary" :disabled="submitting" @click="submit">提交</button>
-            </div>
-          </div>
-          <aside v-if="recommendOpen" class="edu-recommend">
-            <div class="edu-recommend__hd">
-              <strong>智能推荐</strong>
-              <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="recommendOpen = false">收起</button>
-            </div>
-            <el-input
-              v-model="recommendKeyword"
-              size="small"
-              clearable
-              placeholder="搜索推荐模板"
-              @keyup.enter.native="loadRecommend"
-            />
-            <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm edu-recommend__search" @click="loadRecommend">查询</button>
-            <div v-loading="recommendLoading" class="edu-recommend__list">
-              <button
-                v-for="t in recommendList"
-                :key="t.id"
-                type="button"
-                class="edu-recommend__item"
-                @click="applyRecommend(t)"
-              >
-                <div class="tpl-title">{{ t.name }} <em>{{ t.category }}</em></div>
-                <div class="tpl-desc">{{ t.description }}</div>
-              </button>
-              <div v-if="!recommendLoading && !recommendList.length" class="diag-list-empty">暂无推荐</div>
-            </div>
-          </aside>
         </div>
       </template>
     </div>
 
-    <el-dialog title="宣教资料模板" :visible.sync="tplVisible" width="720px" append-to-body>
-      <div class="tpl-toolbar">
-        <el-input v-model="tplKeyword" clearable placeholder="搜索名称 / 分类" size="small" style="width:240px" @keyup.enter.native="loadTemplates" />
-        <button type="button" class="hy-btn hy-btn--ghost hy-btn--sm" @click="loadTemplates">查询</button>
-      </div>
-      <div v-loading="tplLoading" class="tpl-list">
-        <div v-for="t in mergedTemplates" :key="t.id" class="tpl-item">
-          <div class="tpl-title">{{ t.name }} <em>{{ t.scope === 'personal' ? '个人' : '公共' }} · {{ t.category || '-' }}</em></div>
-          <div class="tpl-desc">{{ t.description || t.content }}</div>
-          <div class="tpl-ops">
-            <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="applyTpl(t, true)">追加引入</button>
-            <button type="button" class="hy-btn hy-btn--link hy-btn--sm" @click="applyTpl(t, false)">覆盖引入</button>
-          </div>
-        </div>
-        <div v-if="!tplLoading && !mergedTemplates.length" class="diag-list-empty">暂无模板</div>
-      </div>
-    </el-dialog>
-
-    <clinical-insert-dialog
-      :visible.sync="snippetVisible"
-      :encounter-id="encounterId"
-      @insert="applySnippets"
-    />
   </div>
+
+  <edu-tpl-import-modal
+    ref="eduTplModal"
+    :edu-type="form.eduType"
+    :weight-kg="exerciseWeightKg"
+    @import="onTplImport"
+  />
+  <edu-tpl-save-modal ref="eduTplSaveModal" />
+
+  <nutrient-analysis-dialog
+    :visible.sync="recipeAnalysisVisible"
+    :orders="recipeAnalysisOrders"
+    :setting="recipeActiveSetting"
+    :diet-days="recipeDietDaysForAnalysis"
+    :from-create="true"
+    create-category="膳食"
+    channel="diet"
+  />
   </div>
 </template>
 
 <script>
-import { listEduRecordsApi, listEduTemplatesApi, submitEduApi, voidEduApi, listProductsApi } from '@/api'
+import {
+  listEduRecordsApi,
+  listEduTemplatesApi,
+  submitEduApi,
+  voidEduApi,
+  listProductsApi,
+  activeSettingApi,
+  listOrdersApi
+} from '@/api'
+import { getUser } from '@/auth/session'
 import ClinicalInsertDialog from '@/components/ClinicalInsertDialog.vue'
-import { listPersonalTemplates, savePersonalTemplate } from '@/utils/personalTemplates'
+import EduContentRte from '@/components/EduContentRte.vue'
+import EduPagodaWorkspace from '@/components/EduPagodaWorkspace.vue'
+import EduTplImportModal from '@/components/EduTplImportModal.vue'
+import EduTplSaveModal from '@/components/EduTplSaveModal.vue'
+import EduSmartRecipeDialog from '@/components/EduSmartRecipeDialog.vue'
+import NutrientAnalysisDialog from '@/components/NutrientAnalysisDialog.vue'
+import OverflowTooltip from '@/components/OverflowTooltip.vue'
+import {
+  dietProductMatchesAdv,
+  buildDietAdvFilterDefs,
+  enrichDietProducts,
+  emptyDietAdvFilters
+} from '@/utils/therapyProductAdv'
+import { defaultSmartRecipeState } from '@/utils/smartRecipeConstants'
+import {
+  PAGODA_PRESETS,
+  getPagodaPresetById,
+  clonePagodaLevels,
+  countPagodaItems,
+  formatPagodaCrowd,
+  matchPagodaPatient
+} from '@/utils/pagodaPresets'
+import {
+  getExerciseTypes,
+  searchExerciseLib,
+  EX_FREQ_OPTS,
+  normalizeExerciseItem,
+  recomputeExerciseKcals,
+  exerciseTotalKcal,
+  calcExerciseKcal,
+  freqPeriodLabel
+} from '@/utils/exerciseCatalog'
+import {
+  hasPersonalTemplateName,
+  listPersonalTemplates,
+  savePersonalTemplate
+} from '@/utils/personalTemplates'
+import {
+  personalTplBiz,
+  parseExerciseTemplate,
+  parseRecipeTemplate,
+  parseExchangeTemplate,
+  serializeExerciseTemplate,
+  serializeExchangeTemplate,
+  rankEduRecommendations,
+  eduSaveTplMeta,
+  mergePagodaTemplateSources,
+  parsePagodaTemplate,
+  serializePagodaTemplate
+} from '@/utils/eduTemplateHelpers'
+import { draftFromStoredRow } from '@/utils/nutritionSettingUi'
+import { defaultMicros } from '@/utils/nutritionSettingCalc'
 import { openPrintPreview } from '@/utils/printPreview'
+import { recipePlanPrintSections, formatRecipePrintTitle } from '@/utils/recipePrint'
+import { recipePlanToDietDays } from '@/utils/therapyOrderSnap'
 import {
   isStructuredEduType,
   emptyRecipeDays,
@@ -764,16 +1044,15 @@ import {
   sumPlanNutrients,
   generateSmartRecipe,
   RECIPE_MEALS,
-  PAGODA_PRESETS,
-  clonePagoda,
   calcExchangePortions,
   updateExchangePortionServings,
   buildExchangeMealList,
+  normalizeExchangeMeals,
   hasExchangePlan,
   validateExchangeRatios,
+  normalizeExchangeRatios,
   EXCHANGE_MEAL_SLOTS,
   serializeRecipeContent,
-  serializeExchangeContent,
   serializePagodaContent,
   packEduContent,
   parseEduContent,
@@ -782,9 +1061,19 @@ import {
 
 export default {
   name: 'EduPanel',
-  components: { ClinicalInsertDialog },
+  components: {
+    ClinicalInsertDialog,
+    EduContentRte,
+    EduPagodaWorkspace,
+    EduTplImportModal,
+    EduTplSaveModal,
+    EduSmartRecipeDialog,
+    NutrientAnalysisDialog,
+    OverflowTooltip
+  },
   props: {
-    encounterId: { type: String, required: true }
+    encounterId: { type: String, required: true },
+    patientProfile: { type: Object, default: null }
   },
   data() {
     return {
@@ -794,6 +1083,7 @@ export default {
       selectedId: null,
       current: null,
       eduTypes: [
+        { type: 'edu', label: '营养宣教' },
         { type: 'exercise', label: '运动指导' },
         { type: 'recipe', label: '食谱推荐' },
         { type: 'exchange', label: '食谱推荐-食物交换份法' },
@@ -817,13 +1107,19 @@ export default {
       recipePlan: [],
       recipeActiveDay: 0,
       recipeCatalogTab: '膳食',
-      recipeCatalog: [],
+      recipeCatalogRaw: [],
       recipeKw: '',
+      recipeFilterMore: false,
+      recipeAdv: emptyDietAdvFilters(),
+      recipeSettingTargets: null,
+      recipeAnalysisVisible: false,
+      recipeAnalysisOrders: [],
+      recipeActiveSetting: null,
       recipeLineSeq: 0,
       planDaysVisible: false,
       planDaysDraft: 3,
-      smartVisible: false,
-      smart: { days: 3, crowd: '糖尿病', avoid: '', taste: '清淡' },
+      smartDialogVisible: false,
+      smart: defaultSmartRecipeState(),
       // exchange
       exchKcal: 1800,
       exchP: 15,
@@ -837,12 +1133,21 @@ export default {
       exchFDraft: 25,
       exchCDraft: 60,
       exchPortionsDraft: null,
+      exchPortionsRev: 0,
       exchMealSlots: EXCHANGE_MEAL_SLOTS,
       // pagoda
       pagodaPresets: PAGODA_PRESETS,
-      pagodaId: 'pg-adult',
-      pagoda: clonePagoda('pg-adult'),
-      detailRecipeDay: 0
+      pagodaId: 'pg-resident',
+      pagodaLevels: clonePagodaLevels(((getPagodaPresetById('pg-resident') || {}).levels) || []),
+      pagodaActiveLevel: 0,
+      detailPagodaActiveLevel: 0,
+      detailRecipeDay: 0,
+      // exercise form
+      exerciseTypes: getExerciseTypes(),
+      exFreqOpts: EX_FREQ_OPTS,
+      exerciseTypeId: '',
+      exerciseItems: [],
+      exerciseWeightKg: 60
     }
   },
   computed: {
@@ -868,6 +1173,54 @@ export default {
     isStructured() {
       return isStructuredEduType(this.form.eduType)
     },
+    isFullPageForm() {
+      const t = this.form.eduType
+      return isStructuredEduType(t) || t === 'edu' || t === 'exercise'
+    },
+    exerciseCatalog() {
+      return searchExerciseLib({ typeId: this.exerciseTypeId || '' })
+    },
+    exerciseTotalKcalDisplay() {
+      return exerciseTotalKcal(this.exerciseItems)
+    },
+    detailEduHtml() {
+      if (!this.current) return ''
+      const s = this.detailStruct
+      if (s.html) return s.html
+      const raw = String(this.current.content || '').trim()
+      if (s.kind === 'edu' && s.text && !s.html) {
+        return this.plainTextToDetailHtml(s.text)
+      }
+      if ((s.kind === 'plain' || !s.html) && (this.current.eduType === 'edu' || !this.current.eduType)) {
+        if (raw.charAt(0) === '{') return this.plainTextToDetailHtml(s.text || '')
+        return this.plainTextToDetailHtml(raw)
+      }
+      return s.html || this.plainTextToDetailHtml(s.text || raw)
+    },
+    detailExerciseItems() {
+      const s = this.detailStruct
+      if (s.kind === 'exercise' && s.items && s.items.length) {
+        return recomputeExerciseKcals(s.items, s.weightKg)
+      }
+      return []
+    },
+    detailExerciseTotal() {
+      const items = this.detailExerciseItems
+      return exerciseTotalKcal(items)
+    },
+    formPageTitle() {
+      const t = this.form.eduType
+      if (t === 'edu') return '新建营养宣教'
+      if (t === 'exercise') return '新建运动指导'
+      if (t === 'recipe') return '新建食谱推荐'
+      if (t === 'exchange') return '新建食谱 · 食物交换份法'
+      if (t === 'pagoda') return '新建膳食宝塔方案'
+      return '新建' + this.currentTypeLabel
+    },
+    operatorName() {
+      const u = getUser()
+      return (u && u.displayName) || '李营养（demo）'
+    },
     currentTypeLabel() {
       const hit = this.eduTypes.find((t) => t.type === this.form.eduType)
       return hit ? hit.label : '营养宣教'
@@ -892,14 +1245,77 @@ export default {
     hasExchPlan() {
       return hasExchangePlan(this.exchMeals)
     },
-    pagodaCrowdLabel() {
-      const p = this.pagoda
-      if (!p) return '-'
-      let s = p.crowd || ''
-      if (p.ageMin != null) {
-        s += ' · ' + p.ageMin + (p.ageMax != null ? '–' + p.ageMax : '+') + ' 岁'
+    exchDraftTargetRatio() {
+      const p = this.exchPortionsDraft
+      const r = p && p.ratios
+      if (r && r.protein != null && r.fat != null && r.carb != null) {
+        return r.protein + '/' + r.fat + '/' + r.carb
       }
-      return s || '-'
+      return this.exchPDraft + '/' + this.exchFDraft + '/' + this.exchCDraft
+    },
+    exchDraftActualRatio() {
+      const p = this.exchPortionsDraft
+      const a = p && p.actualRatios
+      if (!a) return '0/0/0'
+      return a.protein + '/' + a.fat + '/' + a.carb
+    },
+    pagodaCrowdLabel() {
+      return formatPagodaCrowd(getPagodaPresetById(this.pagodaId))
+    },
+    pagodaItemCount() {
+      return countPagodaItems(this.pagodaLevels)
+    },
+    detailPagodaLevels() {
+      const s = this.detailStruct
+      if (s.levels && s.levels.length) return s.levels
+      return []
+    },
+    recipeDayNutri() {
+      const day = this.recipePlan[this.recipeActiveDay]
+      return sumPlanNutrients(day ? [day] : [])
+    },
+    dietAdvFilterDefs() {
+      return buildDietAdvFilterDefs(this.recipeCatalogRaw)
+    },
+    recipeDietDaysForAnalysis() {
+      return recipePlanToDietDays(this.recipePlan)
+    },
+    displayRecipeCatalog() {
+      return (this.recipeCatalogRaw || []).filter((p) => dietProductMatchesAdv(p, this.recipeAdv))
+    },
+    recipeTargets() {
+      const t = this.recipeSettingTargets
+      if (t && Number(t.energy) > 0) {
+        return {
+          energy: Number(t.energy) || 1800,
+          protein: Number(t.protein) || 70,
+          fat: Number(t.fat) || 60,
+          carb: Number(t.carb) || 250
+        }
+      }
+      return { energy: 1800, protein: 70, fat: 60, carb: 250 }
+    },
+    recipeNutriCards() {
+      const cur = this.recipeDayNutri
+      const tgt = this.recipeTargets
+      return [
+        { label: '能量', current: cur.energy, target: tgt.energy, unit: 'kcal' },
+        { label: '蛋白质', current: cur.protein, target: tgt.protein, unit: 'g' },
+        { label: '脂肪', current: cur.fat, target: tgt.fat, unit: 'g' },
+        { label: '碳水', current: cur.carb, target: tgt.carb, unit: 'g' }
+      ]
+    },
+    recipeMealEnergyList() {
+      const day = this.recipePlan[this.recipeActiveDay]
+      const map = {}
+      ;(this.recipeMeals || []).forEach((m) => { map[m] = 0 })
+      ;((day && day.items) || []).forEach((line) => {
+        const m = line.meal || '午餐'
+        map[m] = (map[m] || 0) + this.recipeLineEnergy(line)
+      })
+      return Object.keys(map)
+        .filter((k) => map[k] > 0)
+        .map((meal) => ({ meal, kcal: map[meal] }))
     }
   },
   watch: {
@@ -914,10 +1330,58 @@ export default {
       if (isStructuredEduType(type) && type !== prev) {
         this.initStructuredDraft(type)
       }
+      if (type === 'exercise' && type !== prev) {
+        this.initExerciseDraft()
+      }
+      if (type === 'edu' && type !== prev) {
+        this.form.content = ''
+      }
+      this.recommendList = []
       if (this.recommendOpen) this.loadRecommend()
     }
   },
   methods: {
+    freqPeriodLabel,
+    plainTextToDetailHtml(text) {
+      const s = String(text || '')
+      if (!s) return ''
+      if (/<[a-z][\s\S]*>/i.test(s)) return s
+      return s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>')
+    },
+    typeShort(eduType) {
+      const m = { edu: '宣教', exercise: '运动', recipe: '食谱', exchange: '交换份', pagoda: '宝塔' }
+      return m[eduType] || '宣教'
+    },
+    initExerciseDraft() {
+      this.exerciseItems = []
+      this.exerciseWeightKg = 60
+      this.exerciseTypeId = ''
+    },
+    addExerciseItem(row) {
+      if (!row || !row.id) return
+      const it = normalizeExerciseItem({ exerciseId: row.id })
+      it.kcal = this.exerciseSessionKcal(it)
+      this.exerciseItems.push(it)
+    },
+    removeExerciseItem(idx) {
+      this.exerciseItems.splice(idx, 1)
+    },
+    exerciseSessionKcal(it) {
+      return calcExerciseKcal(it.met, it.durationMin, this.exerciseWeightKg)
+    },
+    recomputeExerciseRow(idx) {
+      const it = this.exerciseItems[idx]
+      if (!it) return
+      it.kcal = this.exerciseSessionKcal(it)
+      this.$set(this.exerciseItems, idx, Object.assign({}, it))
+    },
+    recomputeAllExercise() {
+      this.exerciseItems = recomputeExerciseKcals(this.exerciseItems, this.exerciseWeightKg)
+    },
     isFormEditing() {
       return this.mode === 'form'
     },
@@ -968,6 +1432,9 @@ export default {
         this.recipeActiveDay = 0
         this.recipeCatalogTab = '膳食'
         this.recipeKw = ''
+        this.recipeFilterMore = false
+        this.recipeAdv = emptyDietAdvFilters()
+        this.loadRecipeSettingTargets()
         this.searchRecipeCatalog()
       } else if (type === 'exchange') {
         this.exchKcal = 1800
@@ -977,8 +1444,13 @@ export default {
         this.exchPortions = null
         this.exchMeals = null
       } else if (type === 'pagoda') {
-        this.pagodaId = 'pg-adult'
-        this.pagoda = clonePagoda('pg-adult')
+        const pg = matchPagodaPatient(this.patientProfile) || getPagodaPresetById('pg-resident')
+        this.pagodaId = (pg && pg.id) || 'pg-resident'
+        this.pagodaLevels = clonePagodaLevels((pg && pg.levels) || [])
+        this.pagodaActiveLevel = 0
+        if (pg && pg.name) {
+          this.form.title = pg.name
+        }
       }
     },
     startNew(type) {
@@ -986,7 +1458,8 @@ export default {
       this.mode = 'form'
       this.selectedId = null
       this.current = null
-      this.recommendOpen = false
+      this.recommendOpen = true
+      this.recommendKeyword = ''
       this.form = {
         eduType,
         eduTime: this.nowStr(),
@@ -997,17 +1470,36 @@ export default {
       }
       if (isStructuredEduType(eduType)) {
         this.initStructuredDraft(eduType)
+      } else if (eduType === 'exercise') {
+        this.initExerciseDraft()
+        const w = this.patientProfile && this.patientProfile.weightKg
+        if (w) this.exerciseWeightKg = Number(w) || 60
       }
+      this.recommendList = []
+      this.loadRecommend()
     },
     toggleRecommend() {
       this.recommendOpen = !this.recommendOpen
-      if (this.recommendOpen) this.loadRecommend()
+      if (this.recommendOpen && !this.recommendList.length) this.loadRecommend()
     },
     async loadRecommend() {
       this.recommendLoading = true
       try {
-        const res = await listEduTemplatesApi({ keyword: this.recommendKeyword || undefined })
-        this.recommendList = res.data || []
+        const eduType = this.form.eduType || 'edu'
+        const res = await listEduTemplatesApi({
+          scope: 'public',
+          eduType,
+          keyword: this.recommendKeyword || undefined
+        })
+        let pool = res.data || []
+        if (eduType === 'pagoda') {
+          pool = mergePagodaTemplateSources(pool)
+        }
+        this.recommendList = rankEduRecommendations(pool, {
+          eduType,
+          patient: this.patientProfile,
+          keyword: this.recommendKeyword
+        }).slice(0, 12)
       } finally {
         this.recommendLoading = false
       }
@@ -1020,14 +1512,26 @@ export default {
       this.selectedId = row.id
       this.current = row
       this.detailRecipeDay = 0
+      this.detailPagodaActiveLevel = 0
     },
     cancelForm() {
-      const dirty = this.isStructured
-        ? (this.form.eduType === 'recipe' && this.recipeItemTotal > 0)
-          || (this.form.eduType === 'exchange' && this.hasExchPlan)
-          || (this.form.eduType === 'pagoda')
-          || (this.form.title && this.form.title.trim() && this.form.title !== this.defaultTitle(this.form.eduType))
-        : ((this.form.title && this.form.title.trim()) || (this.form.content && this.form.content.trim()))
+      const t = this.form.eduType
+      const titleDirty = this.form.title && this.form.title.trim() && this.form.title !== this.defaultTitle(t)
+      let dirty = false
+      if (t === 'recipe') {
+        dirty = this.recipeItemTotal > 0 || titleDirty
+      } else if (t === 'exchange') {
+        dirty = this.hasExchPlan || titleDirty
+      } else if (t === 'pagoda') {
+        dirty = titleDirty || (this.pagodaLevels && this.pagodaLevels.length > 0)
+      } else if (t === 'edu') {
+        const plain = String(this.form.content || '').replace(/<[^>]+>/g, '').trim()
+        dirty = titleDirty || !!plain || !!(this.form.description && this.form.description.trim())
+      } else if (t === 'exercise') {
+        dirty = titleDirty || this.exerciseItems.length > 0
+      } else {
+        dirty = titleDirty || !!(this.form.content && this.form.content.trim())
+      }
       if (dirty) {
         this.$confirm('当前有未提交内容，确认离开？', '提示', { type: 'warning' })
           .then(() => { this.mode = 'empty' })
@@ -1036,10 +1540,12 @@ export default {
       }
       this.mode = 'empty'
     },
-    async openTemplates() {
-      this.tplVisible = true
-      this.personalTemplates = listPersonalTemplates('edu')
-      await this.loadTemplates()
+    openTemplates() {
+      const modal = this.$refs.eduTplModal
+      if (modal) modal.open()
+    },
+    onTplImport({ tpl, mode }) {
+      this.applyTpl(tpl, mode === 'merge')
     },
     async loadTemplates() {
       this.tplLoading = true
@@ -1063,42 +1569,218 @@ export default {
         })
       }
       if (this.form.eduType === 'pagoda') {
+        const preset = getPagodaPresetById(this.pagodaId)
         return packEduContent('pagoda', {
-          pagoda: Object.assign({}, this.pagoda, { name: this.form.title || this.pagoda.name })
+          pagodaId: this.pagodaId,
+          levels: this.pagodaLevels,
+          name: this.form.title || (preset && preset.name),
+          crowd: preset && preset.crowd
+        })
+      }
+      if (this.form.eduType === 'edu') {
+        return packEduContent('edu', { html: this.form.content })
+      }
+      if (this.form.eduType === 'exercise') {
+        this.recomputeAllExercise()
+        return packEduContent('exercise', {
+          items: this.exerciseItems,
+          weightKg: this.exerciseWeightKg
         })
       }
       return this.form.content || ''
     },
     buildTplText() {
       if (this.form.eduType === 'recipe') return serializeRecipeContent(this.recipePlan)
-      if (this.form.eduType === 'exchange') return serializeExchangeContent(this.exchMeals, this.exchPortions)
+      if (this.form.eduType === 'exchange') {
+        return serializeExchangeTemplate(this.exchMeals, this.exchPortions, {
+          kcal: this.exchKcal,
+          proteinPct: this.exchP,
+          fatPct: this.exchF,
+          carbPct: this.exchC
+        })
+      }
       if (this.form.eduType === 'pagoda') {
-        return serializePagodaContent(Object.assign({}, this.pagoda, { name: this.form.title || this.pagoda.name }))
+        const preset = getPagodaPresetById(this.pagodaId)
+        return serializePagodaContent({
+          name: this.form.title || (preset && preset.name),
+          crowd: preset && preset.crowd,
+          levels: this.pagodaLevels
+        })
       }
       return this.form.content || ''
     },
     saveTpl() {
-      const content = this.isStructured ? this.buildTplText() : this.form.content
+      const eduType = this.form.eduType || 'edu'
+      let content = ''
+      if (eduType === 'exercise') {
+        if (!String(this.form.title || '').trim()) {
+          this.$message.warning('请先填写方案名称')
+          return
+        }
+        if (!this.exerciseItems.length) {
+          this.$message.warning('请先添加运动项目')
+          return
+        }
+        this.recomputeAllExercise()
+        content = serializeExerciseTemplate(this.exerciseItems, '')
+      } else if (eduType === 'exchange') {
+        if (!this.exchPortions) {
+          this.$message.warning('请先计算每日建议份数')
+          return
+        }
+        content = serializeExchangeTemplate(this.exchMeals, this.exchPortions, {
+          kcal: this.exchKcal,
+          proteinPct: this.exchP,
+          fatPct: this.exchF,
+          carbPct: this.exchC
+        })
+      } else if (eduType === 'recipe') {
+        if (!String(this.form.title || '').trim()) {
+          this.$message.warning('请先填写食谱名称')
+          return
+        }
+        if (!this.recipeItemTotal) {
+          this.$message.warning('请添加菜品或快捷生成食谱')
+          return
+        }
+        content = JSON.stringify({ crowd: '', plan: this.recipePlan })
+      } else if (eduType === 'pagoda') {
+        if (!this.pagodaLevels || !this.pagodaLevels.length) {
+          this.$message.warning('请先配置膳食宝塔')
+          return
+        }
+        const preset = getPagodaPresetById(this.pagodaId)
+        content = serializePagodaTemplate(this.pagodaLevels, {
+          pagodaId: this.pagodaId,
+          name: this.form.title || (preset && preset.name),
+          crowd: (preset && preset.crowd) || ''
+        })
+      } else if (eduType === 'edu') {
+        const plain = String(this.form.content || '').replace(/<[^>]+>/g, '').trim()
+        if (!String(this.form.title || '').trim() && !plain) {
+          this.$message.warning('请先填写宣教内容')
+          return
+        }
+        content = this.form.content || ''
+      } else {
+        content = this.isStructured ? this.buildTplText() : this.form.content
+      }
       if (!content || !String(content).trim()) {
         this.$message.warning('请先填写宣教内容')
         return
       }
-      this.$prompt('模板名称', '存为模板', {
-        inputValue: this.form.title || this.currentTypeLabel + '模板',
-        confirmButtonText: '保存',
-        cancelButtonText: '取消'
-      }).then(({ value }) => {
-        savePersonalTemplate('edu', {
-          name: value || this.form.title || '宣教模板',
-          category: this.currentTypeLabel,
-          description: this.form.description || '',
-          content
-        })
-        this.personalTemplates = listPersonalTemplates('edu')
-        this.$message.success('已存为个人模板')
-      }).catch(() => {})
+      const biz = personalTplBiz(eduType)
+      const meta = eduSaveTplMeta(eduType)
+      const modal = this.$refs.eduTplSaveModal
+      if (!modal) return
+      const payloadContent = content
+      modal.open({
+        title: meta.title,
+        categories: meta.categories,
+        defaultCategory: meta.defaultCategory,
+        defaultName: this.form.title || '',
+        defaultDesc: this.form.description || '',
+        nameMax: meta.nameMax,
+        descMax: meta.descMax,
+        onSave: (form) => {
+          if (hasPersonalTemplateName(biz, form.name)) {
+            this.$message.warning('模板名称已存在，请更换名称')
+            return false
+          }
+          savePersonalTemplate(biz, {
+            name: form.name,
+            category: form.category,
+            description: form.desc,
+            desc: form.desc,
+            content: payloadContent
+          })
+          this.$message.success('已存为个人模板：' + form.name)
+          return true
+        }
+      })
     },
     applyTpl(t, append) {
+      if (this.form.eduType === 'edu') {
+        const replace = !append
+        if (replace || !String(this.form.title || '').trim()) this.form.title = t.name
+        if (replace || !String(this.form.description || '').trim()) {
+          this.form.description = t.description || t.desc || t.name || ''
+        }
+        const emptyContent = !String(this.form.content || '').replace(/<[^>]+>/g, '').trim()
+        if (replace || emptyContent) {
+          this.form.content = t.content || ''
+        } else {
+          this.form.content = (this.form.content || '') + (t.content || '')
+        }
+        this.$message.success(append ? '已追加引入' : '已覆盖引入')
+        return
+      }
+      if (this.form.eduType === 'recipe') {
+        const replace = !append
+        const { plan } = parseRecipeTemplate(t)
+        if (!plan.length) {
+          this.$message.warning('模板暂无食谱明细')
+          return
+        }
+        const days = plan.map((d, i) => ({
+          day: d.day || i + 1,
+          label: d.label || '方案' + (d.day || i + 1),
+          dateKey: d.dateKey,
+          dateLabel: d.dateLabel,
+          items: JSON.parse(JSON.stringify(d.items || []))
+        }))
+        if (replace || !this.recipeItemTotal) {
+          this.recipePlan = resizeRecipePlan(days, days.length)
+        } else {
+          days.forEach((d) => {
+            const exist = this.recipePlan.find((x) => x.day === d.day)
+            if (exist) exist.items = (exist.items || []).concat(d.items || [])
+            else this.recipePlan.push(d)
+          })
+          this.recipePlan.sort((a, b) => a.day - b.day)
+          this.recipePlan = resizeRecipePlan(this.recipePlan, this.recipePlan.length)
+        }
+        if (replace || !String(this.form.title || '').trim()) this.form.title = t.name
+        this.recipeActiveDay = 0
+        this.$message.success(append ? '已追加引入' : '已覆盖引入')
+        return
+      }
+      if (this.form.eduType === 'exercise') {
+        const replace = !append
+        const { items } = parseExerciseTemplate(t)
+        if (!items.length) {
+          this.$message.warning('模板暂无运动项目')
+          return
+        }
+        const rows = recomputeExerciseKcals(items, this.exerciseWeightKg)
+        if (replace || !this.exerciseItems.length) {
+          this.exerciseItems = rows
+        } else {
+          this.exerciseItems = this.exerciseItems.concat(rows)
+        }
+        if (replace || !String(this.form.title || '').trim()) {
+          this.form.title = t.name
+        }
+        if (replace || !String(this.form.description || '').trim()) {
+          this.form.description = t.description || t.desc || ''
+        }
+        this.$message.success(append ? '已追加引入' : '已覆盖引入')
+        return
+      }
+      if (this.form.eduType === 'exchange') {
+        if (append) {
+          this.$message.info('交换份方案暂不支持追加合并，已按覆盖引入')
+        }
+        this.applyExchangeTemplate(t)
+        return
+      }
+      if (this.form.eduType === 'pagoda') {
+        if (append) {
+          this.$message.info('膳食宝塔暂不支持追加合并，已按覆盖引入')
+        }
+        this.applyPagodaFromTemplate(t)
+        return
+      }
       if (this.isStructured) {
         if (!append && t.name) this.form.title = t.name
         if (!append && t.description) this.form.description = t.description
@@ -1121,29 +1803,61 @@ export default {
         this.form.content = t.content || ''
         if (!this.form.title && t.name) this.form.title = t.name
       }
-      this.tplVisible = false
       this.$message.success(append ? '已追加引入' : '已覆盖引入')
     },
     applySnippets(texts) {
-      let content = this.form.content || ''
-      ;(texts || []).forEach((t) => {
-        if (content.indexOf(t) === -1) {
-          content = (content ? content.replace(/\s*$/, '') + '\n' : '') + t
-        }
-      })
-      this.form.content = content
+      const esc = (s) => String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+      if (this.form.eduType === 'edu') {
+        const rte = this.$refs.eduRte
+        ;(texts || []).forEach((t) => {
+          if (rte) rte.appendHtml('<p>' + esc(t) + '</p>')
+          else this.form.content = (this.form.content || '') + '<p>' + esc(t) + '</p>'
+        })
+      } else {
+        let content = this.form.content || ''
+        ;(texts || []).forEach((t) => {
+          if (content.indexOf(t) === -1) {
+            content = (content ? content.replace(/\s*$/, '') + '\n' : '') + t
+          }
+        })
+        this.form.content = content
+      }
       this.$message.success('已插入')
     },
     async setRecipeCatalogTab(tab) {
       this.recipeCatalogTab = tab
       await this.searchRecipeCatalog()
     },
+    onRecipeAdvChange() {
+      /* 客户端筛选 displayRecipeCatalog */
+    },
+    async loadRecipeSettingTargets() {
+      if (!this.encounterId) return
+      try {
+        const res = await activeSettingApi(this.encounterId)
+        const row = res.data
+        const t = row && row.targets ? row.targets : row
+        if (t && Number(t.energy) > 0) {
+          this.recipeSettingTargets = {
+            energy: t.energy,
+            protein: t.protein,
+            fat: t.fat,
+            carb: t.carb
+          }
+        }
+      } catch (e) {
+        this.recipeSettingTargets = null
+      }
+    },
     async searchRecipeCatalog() {
       const res = await listProductsApi({
         category: this.recipeCatalogTab,
         keyword: this.recipeKw || undefined
       })
-      this.recipeCatalog = res.data || []
+      this.recipeCatalogRaw = enrichDietProducts(res.data || [])
     },
     addRecipeItem(row) {
       if (!row || !row.id) return
@@ -1161,7 +1875,9 @@ export default {
         energy: Number(row.energyKcal) || 0,
         protein: Number(row.proteinG) || 0,
         fat: Number(row.fatG) || 0,
-        carb: Number(row.carbG) || 0
+        carb: Number(row.carbG) || 0,
+        food: row.spec || row.remark || row.amount || '-',
+        amount: row.spec || row.dose || ''
       })
     },
     removeRecipeItem(idx) {
@@ -1179,34 +1895,126 @@ export default {
       this.planDaysVisible = false
       this.$message.success('已调整为 ' + n + ' 天方案')
     },
-    applySmartRecipe() {
+    onSmartRecipeGenerate(payload) {
+      this.smart = Object.assign({}, this.smart, payload)
       const gen = generateSmartRecipe(this.smart)
       this.recipePlan = gen.plan
       this.recipeActiveDay = 0
       if (!this.form.title || this.form.title === this.defaultTitle('recipe')) {
         this.form.title = gen.title
       }
-      this.smartVisible = false
       this.$message.success('已生成智能食谱')
+    },
+    applyExchangeTemplate(t) {
+      if (!t) return
+      const parsed = parseExchangeTemplate(t)
+      const kcal = parsed.kcal != null ? parsed.kcal : this.exchKcal
+      const p = parsed.proteinPct != null ? parsed.proteinPct : this.exchP
+      const f = parsed.fatPct != null ? parsed.fatPct : this.exchF
+      const c = parsed.carbPct != null ? parsed.carbPct : this.exchC
+      this.form.title = t.name || this.form.title
+      if (t.description || t.desc) this.form.description = t.description || t.desc
+      this.exchKcal = kcal
+      this.exchP = p
+      this.exchF = f
+      this.exchC = c
+      if (parsed.portions && parsed.portions.rows && parsed.portions.rows.length) {
+        this.exchPortions = JSON.parse(JSON.stringify(parsed.portions))
+      } else {
+        const v = validateExchangeRatios(p, f, c)
+        if (!v.ok) {
+          this.$message.warning(v.message)
+          return
+        }
+        this.exchPortions = calcExchangePortions(kcal, p, f, c)
+      }
+      const plan = parsed.meals
+        ? normalizeExchangeMeals(JSON.parse(JSON.stringify(parsed.meals)))
+        : null
+      this.exchMeals = plan || buildExchangeMealList(this.exchPortions.rows)
+      this.$message.success('已应用「' + (t.name || '模板') + '」')
+    },
+    syncExchDraftRatios() {
+      const n = normalizeExchangeRatios(this.exchPDraft, this.exchFDraft, this.exchCDraft)
+      this.exchPDraft = n.protein
+      this.exchFDraft = n.fat
+      this.exchCDraft = n.carb
     },
     openExchangeParams() {
       this.exchKcalDraft = this.exchKcal
       this.exchPDraft = this.exchP
       this.exchFDraft = this.exchF
       this.exchCDraft = this.exchC
-      this.recalcExchDraft()
+      this.syncExchDraftRatios()
+      if (this.exchPortions && this.exchPortions.rows && this.exchPortions.rows.length) {
+        this.setExchPortionsDraft(JSON.parse(JSON.stringify(this.exchPortions)))
+      } else {
+        this.applyExchPortionsDraft(true)
+      }
       this.exchParamsVisible = true
     },
-    recalcExchDraft() {
+    setExchPortionsDraft(next) {
+      this.exchPortionsRev += 1
+      this.$set(this, 'exchPortionsDraft', next)
+    },
+    applyExchPortionsDraft(silent) {
+      if (!(Number(this.exchKcalDraft) > 0)) {
+        if (!silent) this.$message.warning('请填写有效的目标热量')
+        return false
+      }
+      this.syncExchDraftRatios()
       const v = validateExchangeRatios(this.exchPDraft, this.exchFDraft, this.exchCDraft)
       if (!v.ok) {
-        this.$message.warning(v.message)
-        return
+        if (!silent) this.$message.warning(v.message)
+        return false
       }
-      this.exchPortionsDraft = calcExchangePortions(this.exchKcalDraft, this.exchPDraft, this.exchFDraft, this.exchCDraft)
+      const next = calcExchangePortions(
+        this.exchKcalDraft,
+        this.exchPDraft,
+        this.exchFDraft,
+        this.exchCDraft
+      )
+      this.setExchPortionsDraft(JSON.parse(JSON.stringify(next)))
+      if (!silent) this.$message.success('已计算每日建议份数')
+      return true
+    },
+    onRecalcExchDraftClick() {
+      this.applyExchPortionsDraft(false)
+    },
+    async importExchFromNutritionSetting() {
+      try {
+        const res = await activeSettingApi(this.encounterId)
+        const row = res.data
+        if (!row) {
+          this.$message.warning('暂无生效中的营养设定')
+          return
+        }
+        const prof = this.patientProfile || {}
+        const age = Number(prof.ageYears) || 40
+        const sex = prof.sex || '男'
+        const draft = draftFromStoredRow(row, defaultMicros, sex, age)
+        const energyRaw = draft.energy != null ? draft.energy : row.energyKcal
+        const energy = Math.round(Number(energyRaw) || 0)
+        if (energy > 0) this.exchKcalDraft = energy
+        if (draft.proteinRatio != null && draft.proteinRatio !== '') {
+          this.exchPDraft = Number(draft.proteinRatio)
+        }
+        if (draft.fatRatio != null && draft.fatRatio !== '') {
+          this.exchFDraft = Number(draft.fatRatio)
+        }
+        if (draft.carbRatio != null && draft.carbRatio !== '') {
+          this.exchCDraft = Number(draft.carbRatio)
+        }
+        this.syncExchDraftRatios()
+        if (!this.applyExchPortionsDraft(true)) return
+        this.$message.success('已从营养设定带入并计算')
+      } catch (e) {
+        this.$message.warning('读取营养设定失败')
+      }
     },
     onExchServChange(idx, v) {
-      this.exchPortionsDraft = updateExchangePortionServings(this.exchPortionsDraft, idx, v)
+      const next = updateExchangePortionServings(this.exchPortionsDraft, idx, v)
+      this.$set(this, 'exchPortionsDraft', next)
     },
     confirmExchangeParams() {
       const v = validateExchangeRatios(this.exchPDraft, this.exchFDraft, this.exchCDraft)
@@ -1214,7 +2022,10 @@ export default {
         this.$message.warning(v.message)
         return
       }
-      if (!this.exchPortionsDraft) this.recalcExchDraft()
+      if (!this.exchPortionsDraft || !(this.exchPortionsDraft.rows && this.exchPortionsDraft.rows.length)) {
+        this.$message.warning('请先计算每日建议份数')
+        return
+      }
       this.exchKcal = this.exchKcalDraft
       this.exchP = this.exchPDraft
       this.exchF = this.exchFDraft
@@ -1222,7 +2033,7 @@ export default {
       this.exchPortions = this.exchPortionsDraft
       this.exchMeals = buildExchangeMealList(this.exchPortions.rows)
       this.exchParamsVisible = false
-      this.$message.success('已生成交换份清单')
+      this.$message.success('已生成食谱清单')
     },
     guideMeta(g) {
       const meta = []
@@ -1233,11 +2044,132 @@ export default {
       if (g.carb != null && Number(g.carb) > 0) meta.push('碳水 ' + g.carb + 'g')
       return meta.join(' · ')
     },
-    onPagodaPresetChange(id) {
-      this.pagoda = clonePagoda(id)
-      if (!this.form.title || this.form.title === this.defaultTitle('pagoda')) {
-        this.form.title = this.pagoda.name
+    applyPagodaFromTemplate(t) {
+      if (!t) return
+      const parsed = parsePagodaTemplate(t)
+      let pg = parsed.pagodaId ? getPagodaPresetById(parsed.pagodaId) : null
+      if (!pg && t.id && String(t.id).indexOf('pg-') === 0) {
+        pg = getPagodaPresetById(t.id)
       }
+      const levels =
+        parsed.levels && parsed.levels.length
+          ? parsed.levels
+          : (pg && pg.levels) || []
+      if (!levels.length) {
+        this.$message.warning('模板暂无宝塔层级')
+        return
+      }
+      this.pagodaId = (pg && pg.id) || parsed.pagodaId || this.pagodaId
+      this.pagodaLevels = clonePagodaLevels(levels)
+      this.pagodaActiveLevel = 0
+      const nm = t.name || (pg && pg.name)
+      if (nm) this.form.title = nm
+      const d = t.description || t.desc || parsed.crowd || (pg && pg.crowd)
+      if (d) this.form.description = d
+      this.$message.success('已应用「' + (nm || '模板') + '」')
+    },
+    applyPagodaPreset(id) {
+      const pid = id || this.pagodaId
+      const pg = getPagodaPresetById(pid)
+      if (!pg) return
+      this.pagodaId = pg.id
+      this.pagodaLevels = clonePagodaLevels(pg.levels)
+      this.pagodaActiveLevel = 0
+      if (!this.form.title || this.form.title === this.defaultTitle('pagoda')) {
+        this.form.title = pg.name
+      }
+    },
+    onPagodaLevelsChange(levels) {
+      this.pagodaLevels = levels || []
+    },
+    recipeDishName(line) {
+      return (line && (line.dish || line.productName)) || '-'
+    },
+    recipeFoodDesc(line) {
+      if (!line) return '-'
+      return line.food || line.amount || '-'
+    },
+    recipeLineMacro(line, key) {
+      const q = Number(line && line.qty) || 1
+      const v = Number(line && line[key]) || 0
+      return key === 'energy' ? Math.round(v * q) : +(v * q).toFixed(1)
+    },
+    dupRecipeItem(idx) {
+      const day = this.recipePlan[this.recipeActiveDay]
+      if (!day || !day.items || !day.items[idx]) return
+      const copy = Object.assign({}, day.items[idx], { _key: 'r-' + (++this.recipeLineSeq) })
+      day.items.splice(idx + 1, 0, copy)
+    },
+    /** 对齐原型 data-recipe-swap：当前分类目录中随机换一道，保留餐次 */
+    swapRecipeItem(idx) {
+      const day = this.recipePlan[this.recipeActiveDay]
+      if (!day || !day.items || !day.items[idx]) return
+      let pool = (this.displayRecipeCatalog.length ? this.displayRecipeCatalog : this.recipeCatalogRaw || []).slice()
+      if (!pool.length) {
+        this.$message.warning('当前分类无可换菜品')
+        return
+      }
+      const line = day.items[idx]
+      const curId = line.productId
+      const curName = line.dish || line.productName
+      const alt = pool.filter((d) => d.id !== curId && d.name !== curName)
+      if (alt.length) pool = alt
+      const pick = pool[Math.floor(Math.random() * pool.length)]
+      const meal = line.meal || '午餐'
+      const swapped = {
+        _key: line._key || 'r-' + (++this.recipeLineSeq),
+        productId: pick.id,
+        productName: pick.name,
+        dish: pick.name,
+        meal,
+        kind: pick.category || line.kind || this.recipeCatalogTab,
+        unit: pick.unit || pick.doseUnit || line.unit || '份',
+        qty: line.qty != null ? line.qty : 1,
+        energy: Number(pick.energyKcal) || 0,
+        protein: Number(pick.proteinG) || 0,
+        fat: Number(pick.fatG) || 0,
+        carb: Number(pick.carbG) || 0,
+        food: pick.spec || pick.remark || pick.amount || '-',
+        amount: pick.spec || pick.dose || ''
+      }
+      this.$set(day.items, idx, swapped)
+      this.$message.success('已快捷换菜为「' + this.recipeDishName(swapped) + '」')
+    },
+    async openRecipeAnalysis() {
+      if (!this.recipeItemTotal) {
+        this.$message.warning('请先添加菜品或快捷生成食谱')
+        return
+      }
+      try {
+        const [setRes, ordRes] = await Promise.all([
+          activeSettingApi(this.encounterId),
+          listOrdersApi(this.encounterId, { status: 'active' })
+        ])
+        this.recipeActiveSetting = setRes.data || null
+        this.recipeAnalysisOrders = ordRes.data || []
+      } catch (e) {
+        this.recipeActiveSetting = null
+        this.recipeAnalysisOrders = []
+      }
+      this.recipeAnalysisVisible = true
+    },
+    printRecipeDraft() {
+      if (!this.recipeItemTotal) {
+        this.$message.warning('暂无食谱内容可打印')
+        return
+      }
+      const { nutri, sections } = recipePlanPrintSections(this.recipePlan)
+      const ok = openPrintPreview({
+        title: formatRecipePrintTitle(this.form.title || '未命名'),
+        subtitle: (this.form.deptName || '-') + ' · ' + (this.operatorName || '-'),
+        fields: [
+          { label: '方案天数', value: String(this.recipePlan.length) },
+          { label: '合计能量', value: nutri.energy + ' kcal' },
+          { label: '蛋白/脂肪/碳水', value: nutri.protein + ' / ' + nutri.fat + ' / ' + nutri.carb + ' g' }
+        ],
+        sections
+      })
+      if (!ok) this.$message.warning('请允许浏览器弹出窗口后再打印')
     },
     onPrint() {
       if (!this.current) return
@@ -1249,32 +2181,12 @@ export default {
       ]
       const sections = []
       if (s.kind === 'recipe') {
-        const nutri = sumPlanNutrients(s.plan || [])
+        const { nutri, sections: daySections } = recipePlanPrintSections(s.plan || [])
         baseFields.push(
           { label: '能量', value: nutri.energy + ' kcal' },
           { label: '蛋白/脂肪/碳水', value: nutri.protein + ' / ' + nutri.fat + ' / ' + nutri.carb + ' g' }
         )
-        ;(s.plan || []).forEach((day) => {
-          sections.push({
-            title: '第' + day.day + '天 ' + (day.dateKey || day.dateLabel || ''),
-            table: {
-              columns: [
-                { key: 'meal', label: '餐次' },
-                { key: 'productName', label: '品名' },
-                { key: 'qty', label: '数量' },
-                { key: 'unit', label: '规格' },
-                { key: 'energy', label: '热量' }
-              ],
-              rows: (day.items || []).map((it) => ({
-                meal: it.meal || '-',
-                productName: it.productName || it.dish || '-',
-                qty: it.qty != null ? it.qty : 1,
-                unit: it.unit || '份',
-                energy: this.recipeLineEnergy(it)
-              }))
-            }
-          })
-        })
+        sections.push(...daySections)
       } else if (s.kind === 'exchange') {
         const ratios = (s.portions && s.portions.ratios) || {}
         baseFields.push(
@@ -1297,27 +2209,87 @@ export default {
             })
           }
         })
-      } else if (s.kind === 'pagoda' && s.pagoda) {
-        baseFields.push({ label: '适用', value: s.pagoda.crowd || '-' })
-        sections.push({
-          title: '宝塔层级',
-          table: {
-            columns: [
-              { key: 'name', label: '层级' },
-              { key: 'detail', label: '明细' },
-              { key: 'def', label: '默认值' },
-              { key: 'range', label: '建议范围' },
-              { key: 'energy', label: '能量系数' }
-            ],
-            rows: (s.pagoda.layers || []).map((l) => ({
-              name: l.name,
-              detail: l.detail || '-',
-              def: String(l.defValue) + (l.unit || ''),
-              range: l.rangeMin + ' ~ ' + l.rangeMax + (l.unit || ''),
-              energy: l.energyPer != null ? l.energyPer + ' kcal' : '-'
-            }))
-          }
-        })
+      } else if (s.kind === 'pagoda') {
+        baseFields.push({ label: '适用', value: s.crowd || (s.pagoda && s.pagoda.crowd) || '-' })
+        const rows = []
+        if (s.levels && s.levels.length) {
+          s.levels.forEach((lv) => {
+            ;(lv.items || []).forEach((it) => {
+              rows.push({
+                name: (lv.label || '') + ' / ' + (it.name || ''),
+                suggest: (it.suggest != null ? it.suggest : '-') + (it.unit || '克'),
+                range: it.rangeLabel || '-',
+                exchange: it.exchange != null ? it.exchange : '-',
+                note: it.note || '-'
+              })
+            })
+          })
+          sections.push({
+            title: '宝塔食物建议',
+            table: {
+              columns: [
+                { key: 'name', label: '食物类型' },
+                { key: 'suggest', label: '建议用量' },
+                { key: 'range', label: '参考范围' },
+                { key: 'exchange', label: '交换份' },
+                { key: 'note', label: '说明' }
+              ],
+              rows
+            }
+          })
+        } else if (s.pagoda && s.pagoda.layers) {
+          sections.push({
+            title: '宝塔层级',
+            table: {
+              columns: [
+                { key: 'name', label: '层级' },
+                { key: 'detail', label: '明细' },
+                { key: 'def', label: '默认值' },
+                { key: 'range', label: '建议范围' }
+              ],
+              rows: (s.pagoda.layers || []).map((l) => ({
+                name: l.name,
+                detail: l.detail || '-',
+                def: String(l.defValue) + (l.unit || ''),
+                range: l.rangeMin + ' ~ ' + l.rangeMax + (l.unit || '')
+              }))
+            }
+          })
+        }
+      } else if (s.kind === 'exercise' || this.current.eduType === 'exercise') {
+        baseFields.push(
+          { label: '体重', value: (s.weightKg != null ? s.weightKg : '-') + ' kg' },
+          { label: '运动消耗总量', value: this.detailExerciseTotal + ' kcal' }
+        )
+        const items = this.detailExerciseItems
+        if (items.length) {
+          sections.push({
+            title: '运动方案',
+            table: {
+              columns: [
+                { key: 'name', label: '运动项目' },
+                { key: 'met', label: 'MET' },
+                { key: 'freq', label: '频次' },
+                { key: 'freqCount', label: '次数' },
+                { key: 'duration', label: 'min/次' },
+                { key: 'kcal', label: '单次消耗' }
+              ],
+              rows: items.map((it) => ({
+                name: it.name,
+                met: it.met,
+                freq: this.freqPeriodLabel(it.freqPeriod),
+                freqCount: it.freqCount || '-',
+                duration: it.durationMin != null ? it.durationMin : it.duration,
+                kcal: it.kcal
+              }))
+            }
+          })
+        } else {
+          baseFields.push({ label: '内容', value: s.text || displayEduText(this.current.content, this.current.eduType), pre: true })
+        }
+      } else if (s.kind === 'edu' || this.current.eduType === 'edu') {
+        baseFields.push({ label: '宣教描述', value: this.current.description || '-' })
+        baseFields.push({ label: '宣教内容', value: displayEduText(this.current.content, this.current.eduType), pre: true })
       } else {
         baseFields.push({ label: '宣教内容', value: displayEduText(this.current.content, this.current.eduType), pre: true })
       }
@@ -1348,6 +2320,23 @@ export default {
         }
         content = this.buildContentForSave()
       } else if (this.form.eduType === 'pagoda') {
+        if (!this.pagodaLevels || !this.pagodaLevels.length) {
+          this.$message.warning('请配置膳食宝塔')
+          return
+        }
+        content = this.buildContentForSave()
+      } else if (this.form.eduType === 'edu') {
+        const plain = String(this.form.content || '').replace(/<[^>]+>/g, '').trim()
+        if (!plain) {
+          this.$message.warning('请填写宣教内容')
+          return
+        }
+        content = this.buildContentForSave()
+      } else if (this.form.eduType === 'exercise') {
+        if (!this.exerciseItems.length) {
+          this.$message.warning('请从左侧添加运动项目')
+          return
+        }
         content = this.buildContentForSave()
       }
       if (!content || !String(content).trim()) {
@@ -1395,7 +2384,7 @@ export default {
   display: flex;
   flex-direction: column;
 }
-.edu-panel-root > .diag-split,
+.edu-panel-root > .edu-split,
 .edu-panel-root > .screen-form-page {
   flex: 1;
   min-height: 0;

@@ -1,0 +1,149 @@
+{
+  "code": "nutric",
+  "bizType": "screening",
+  "name": "Nutric",
+  "fullName": "重症营养风险 Nutric",
+  "category": "重症",
+  "version": "v1.0",
+  "refSource": "Nutrition Risk in the Critically Ill（NUTRIC）",
+  "description": "年龄、APACHE、器官衰竭、并发症、ICU 时间等",
+  "needAnthropometry": false,
+  "scoreUnit": "分",
+  "scoringStrategy": "sum",
+  "resultRules": [
+    {
+      "key": "低营养风险",
+      "minScore": 0,
+      "maxScore": 4,
+      "result": "低营养风险",
+      "risk": "low",
+      "text": "低营养风险"
+    },
+    {
+      "key": "高营养风险",
+      "minScore": 5,
+      "maxScore": 30,
+      "result": "高营养风险",
+      "risk": "high",
+      "text": "高营养风险"
+    }
+  ],
+  "sections": [
+    {
+      "id": "nutric",
+      "title": "筛查条目",
+      "items": [
+        {
+          "id": "age",
+          "type": "radio",
+          "required": true,
+          "label": "年龄",
+          "options": [
+            {
+              "value": "0",
+              "label": "<50",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "50~74",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "≥75",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "apache",
+          "type": "radio",
+          "required": true,
+          "label": "APACHE II",
+          "options": [
+            {
+              "value": "0",
+              "label": "<15",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "15~19",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "20~27",
+              "score": 2
+            },
+            {
+              "value": "3",
+              "label": "≥28",
+              "score": 3
+            }
+          ]
+        },
+        {
+          "id": "sofa",
+          "type": "radio",
+          "required": true,
+          "label": "SOFA",
+          "options": [
+            {
+              "value": "0",
+              "label": "<6",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "6~9",
+              "score": 1
+            },
+            {
+              "value": "2",
+              "label": "≥10",
+              "score": 2
+            }
+          ]
+        },
+        {
+          "id": "comorbid",
+          "type": "radio",
+          "required": true,
+          "label": "合并症数",
+          "options": [
+            {
+              "value": "0",
+              "label": "0~1",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "≥2",
+              "score": 1
+            }
+          ]
+        },
+        {
+          "id": "icuDays",
+          "type": "radio",
+          "required": true,
+          "label": "入院至 ICU 天数",
+          "options": [
+            {
+              "value": "0",
+              "label": "0~1 天",
+              "score": 0
+            },
+            {
+              "value": "1",
+              "label": "≥2 天",
+              "score": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
